@@ -59,3 +59,22 @@ Rules:
 - A feature imports another feature only through that feature's public files, never its internals.
 - No `utils/`, `helpers/` or `types/` dump folders. Shared code goes in the feature that owns it.
 - The same rule applies to `packages/react/src/` (`data-table/`, `data-grid/`) and any later framework package.
+
+## Primitive bases
+
+Tablewright supports three shadcn bases: Base UI (`base`, the default), Radix (`radix`) and React Aria (`aria`). Each has a UI package: `@repo/ui-base`, `@repo/ui-radix`, `@repo/ui-aria`.
+
+- A UI file in `packages/react/src/<feature>/` stays shared only if every shadcn component it uses has the same API in all three bases. Shared files import from `@repo/ui-base`.
+- Every other UI file has one copy per base in `base/`, `radix/` and `aria/` subfolders. Same file names, same exported names and props. Each copy imports only its own `@repo/ui-<base>` package.
+- Hooks and pure helpers (`use-data-table.ts`, `sort-state.ts`, `page-sizes.ts`) are always shared, so behavior cannot drift.
+- The Vitest suite runs against every base. Change a per-base file, change its siblings and run the tests.
+- The registry and CLI copy only the user's base and rewrite `@repo/ui-<base>/...` to the user's aliases. `components.json` has no raw `base` field, so the CLI uses the `base` shadcn itself resolves from its config. Do not prefix-match `style`: legacy `new-york` and `default` are Radix.
+- The Data Table is always a native `<table>`, in every base (spec §2 rule 1). shadcn's `aria` table is React Aria's `role="grid"`, so `aria/data-table.tsx` renders native elements and uses `@repo/ui-aria` only for interactive parts.
+
+# UI design
+
+- Use the `/ui-ux-pro-max` skill for every UI task: layout, interaction patterns, icons, accessibility and UX checks. Run its `--stack shadcn` and `--domain ux` / `--domain icons` searches before building a component.
+- Build from shadcn components, not custom markup: `DropdownMenu`, `Drawer`, `Dialog`, `Popover`, `Command`, `Sheet`, `Tooltip`, `Badge`, `Skeleton` and the rest. Add a missing one with `bunx shadcn@latest add <name>` in each `packages/ui-<base>` package, so all three bases have it.
+- Pick the shadcn component that fits the screen size: for example a `Dialog` or `Popover` on desktop and a `Drawer` on mobile for the same filter or action.
+- Icons: `lucide-react` only (the shadcn icon library). Icon-only buttons need an `aria-label`; decorative icons get `aria-hidden`. No emoji as icons.
+- Do not hardcode colors or ship a custom palette. Tablewright styles on top of the user's shadcn CSS variables (spec §10), so `/ui-ux-pro-max` color and font output is advice for the playground and docs only, never for copied components.

@@ -1,21 +1,21 @@
 import type { RowData } from "@tanstack/react-table";
-import { MAX_PER_PAGE } from "@tablewright/core";
-import { Button } from "@repo/ui/components/button";
+import { Button } from "@repo/ui-base/components/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@repo/ui/components/select";
-import { cn } from "@repo/ui/lib/utils";
+} from "@repo/ui-base/components/select";
+import { cn } from "@repo/ui-base/lib/utils";
 import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
-import type { DataTableInstance } from "./use-data-table";
+import { pageSizeChoices } from "../page-sizes";
+import type { DataTableInstance } from "../use-data-table";
 
 interface DataTablePaginationProps<TData extends RowData> {
   table: DataTableInstance<TData>;
@@ -29,10 +29,7 @@ export function DataTablePagination<TData extends RowData>({
   className,
 }: DataTablePaginationProps<TData>) {
   const { pageIndex, pageSize } = table.state.pagination;
-  // `parse` caps the page size at MAX_PER_PAGE, so larger options would render a smaller page.
-  const sizes = [...new Set([...pageSizeOptions, pageSize])]
-    .filter((size) => Number.isInteger(size) && size >= 1 && size <= MAX_PER_PAGE)
-    .sort((a, b) => a - b);
+  const sizes = pageSizeChoices(pageSizeOptions, pageSize);
   const pageRows = table.getRowModel().rows;
 
   return (
@@ -51,7 +48,8 @@ export function DataTablePagination<TData extends RowData>({
           <span aria-hidden>Rows per page</span>
           <Select
             value={String(pageSize)}
-            onValueChange={(value) => table.setPageSize(Number(value))}
+            items={sizes.map((size) => ({ label: String(size), value: String(size) }))}
+            onValueChange={(value) => value && table.setPageSize(Number(value))}
           >
             <SelectTrigger size="sm" aria-label="Rows per page">
               <SelectValue />

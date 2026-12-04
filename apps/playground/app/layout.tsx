@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import "@repo/ui/globals.css";
+import "@repo/ui-base/globals.css";
 
 export const metadata: Metadata = {
   title: "Tablewright playground",

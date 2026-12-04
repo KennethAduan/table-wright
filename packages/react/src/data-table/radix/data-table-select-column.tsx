@@ -1,6 +1,6 @@
 import type { RowData } from "@tanstack/react-table";
-import { Checkbox } from "@repo/ui/components/checkbox";
-import type { DataTableColumnDef } from "./use-data-table";
+import { Checkbox } from "@repo/ui-radix/components/checkbox";
+import type { DataTableColumnDef } from "../use-data-table";
 
 /** Checkbox column: "Select all" (indeterminate when some rows are selected) and "Select row N". */
 export function selectColumn<

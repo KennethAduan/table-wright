@@ -11,7 +11,9 @@
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@repo/ui": "*",
+    "@repo/ui-aria": "*",
+    "@repo/ui-base": "*",
+    "@repo/ui-radix": "*",
     "@tablewright/react": "*",
     "next": "16.3.8",
     "nuqs": "2.10.3",

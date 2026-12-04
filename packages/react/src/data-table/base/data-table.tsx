@@ -1,4 +1,4 @@
-import type { Column, RowData } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import {
   Table,
   TableBody,
@@ -6,35 +6,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@repo/ui/components/table";
-import { cn } from "@repo/ui/lib/utils";
+} from "@repo/ui-base/components/table";
+import { cn } from "@repo/ui-base/lib/utils";
 import type { ReactNode } from "react";
-import { shownDirection } from "./data-table-column-header";
-import type { DataTableFeatures, DataTableInstance } from "./use-data-table";
-
-const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
-
-type AnyColumn<TData extends RowData> = Column<DataTableFeatures, TData, unknown>;
-
-/** Sort ids that match a real sortable column, in priority order. Stale URL ids are skipped. */
-function effectiveSortIds<TData extends RowData>(table: DataTableInstance<TData>) {
-  const sortable = new Set(
-    table.getAllLeafColumns().filter((c) => c.getCanSort()).map((c) => c.id),
-  );
-  return table.state.sorting.map((s) => s.id).filter((id) => sortable.has(id));
-}
-
-// `aria-sort` belongs to the primary sort only; other sorted columns get a hidden priority note.
-function ariaSort<TData extends RowData>(column: AnyColumn<TData>, sortIds: string[]) {
-  const sorted = shownDirection(column);
-  return sorted && sortIds.indexOf(column.id) === 0 ? ARIA_SORT[sorted] : undefined;
-}
-
-function sortPriority<TData extends RowData>(column: AnyColumn<TData>, sortIds: string[]) {
-  const sorted = shownDirection(column);
-  const index = sortIds.indexOf(column.id);
-  return sorted && index > 0 ? `(sort priority ${index + 1}, ${ARIA_SORT[sorted]})` : null;
-}
+import { ariaSort, effectiveSortIds, sortPriority } from "../sort-state";
+import type { DataTableInstance } from "../use-data-table";
 
 interface DataTableProps<TData extends RowData> {
   table: DataTableInstance<TData>;

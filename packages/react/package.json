@@ -12,7 +12,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@repo/ui": "*",
+    "@repo/ui-aria": "*",
+    "@repo/ui-base": "*",
+    "@repo/ui-radix": "*",
     "@tablewright/core": "*",
     "@tanstack/react-table": "9.3.1",
     "lucide-react": "1.87.0",

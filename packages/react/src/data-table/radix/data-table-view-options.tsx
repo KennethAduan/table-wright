@@ -1,5 +1,5 @@
 import type { RowData } from "@tanstack/react-table";
-import { Button } from "@repo/ui/components/button";
+import { Button } from "@repo/ui-radix/components/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -7,10 +7,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu";
-import { cn } from "@repo/ui/lib/utils";
+} from "@repo/ui-radix/components/dropdown-menu";
+import { cn } from "@repo/ui-radix/lib/utils";
 import { SlidersHorizontal } from "lucide-react";
-import type { DataTableInstance } from "./use-data-table";
+import type { DataTableInstance } from "../use-data-table";
 
 interface DataTableViewOptionsProps<TData extends RowData> {
   table: DataTableInstance<TData>;

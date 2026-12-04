@@ -312,6 +312,8 @@ return (
 );
 ```
 
+**Primitive bases.** The shadcn components come in three bases: Base UI (`base`, the default), Radix (`radix`) and React Aria (`aria`). The three differ in API (`asChild` vs `render`, checkbox and select props, `onPress`, React Aria's own table), so every UI file has one copy per base (`base/`, `radix/`, `aria/`). `use-data-table.ts` and the pure sort helpers are shared. The registry ships only the user's base; the files above are what that base's folder contains.
+
 ### Data Grid (v0.1, second)
 
 ```
@@ -380,7 +382,7 @@ Published to npm as `tablewright`. Commands:
 
 | Command | What it does |
 |---|---|
-| `init` | Detects framework (from `package.json`), Tailwind setup, `components.json` aliases. Writes `tablewright.json` config. Copies `core/` and `styles.css`. |
+| `init` | Detects framework (from `package.json`), Tailwind setup, `components.json` aliases and the shadcn base (`base`, `radix` or `aria`). `components.json` has no raw `base` field, so the CLI uses the `base` that shadcn itself resolves (its loaded config), not a prefix match on `style`: legacy styles such as `new-york` and `default` resolve to Radix without a `radix-` prefix. Base UI only when shadcn cannot resolve one. Writes `tablewright.json` config. Copies `core/` and `styles.css`. |
 | `add <item...>` | Copies components (e.g. `data-table`, `data-grid`, `data-table-advanced-filter`) and installs their npm deps (TanStack, nuqs, required shadcn components via the shadcn CLI). |
 | `diff [item]` | Shows what changed upstream since your copied version, file by file. |
 | `update [item]` | Applies upstream changes. Overwrites files you haven't edited; for edited files, writes a `.rej`/three-way merge proposal instead of clobbering. |

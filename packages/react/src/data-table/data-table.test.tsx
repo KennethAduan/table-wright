@@ -4,16 +4,42 @@ import {
   NuqsTestingAdapter,
   type OnUrlUpdateFunction,
 } from "nuqs/adapters/testing";
-import { DataTable } from "./data-table";
-import { DataTableColumnHeader } from "./data-table-column-header";
-import { DataTablePagination } from "./data-table-pagination";
-import { DataTableViewOptions } from "./data-table-view-options";
-import { selectColumn } from "./data-table-select-column";
+import * as ariaHeader from "./aria/data-table-column-header";
+import * as ariaPagination from "./aria/data-table-pagination";
+import * as ariaSelect from "./aria/data-table-select-column";
+import * as ariaTable from "./aria/data-table";
+import * as ariaView from "./aria/data-table-view-options";
+import * as baseHeader from "./base/data-table-column-header";
+import * as basePagination from "./base/data-table-pagination";
+import * as baseSelect from "./base/data-table-select-column";
+import * as baseTable from "./base/data-table";
+import * as baseView from "./base/data-table-view-options";
+import * as radixHeader from "./radix/data-table-column-header";
+import * as radixPagination from "./radix/data-table-pagination";
+import * as radixSelect from "./radix/data-table-select-column";
+import * as radixTable from "./radix/data-table";
+import * as radixView from "./radix/data-table-view-options";
 import {
   useDataTable,
   type DataTableColumnDef,
   type DataTableInstance,
 } from "./use-data-table";
+
+// Every base must pass the same suite: same names, same props, same behavior.
+const variants = {
+  base: { ...baseTable, ...baseHeader, ...basePagination, ...baseSelect, ...baseView },
+  radix: { ...radixTable, ...radixHeader, ...radixPagination, ...radixSelect, ...radixView },
+  aria: { ...ariaTable, ...ariaHeader, ...ariaPagination, ...ariaSelect, ...ariaView },
+};
+
+describe.each(Object.entries(variants))("%s", (name, ui) => {
+const {
+  DataTable,
+  DataTableColumnHeader,
+  DataTablePagination,
+  DataTableViewOptions,
+  selectColumn,
+} = ui;
 
 interface Task {
   id: string;
@@ -86,6 +112,18 @@ function setup(searchParams = "", ui = <Harness />) {
   };
 }
 
+// Radix and Base UI checkboxes are role=checkbox buttons with aria-checked; React Aria's is a native input.
+const expectUnchecked = (box: HTMLElement) =>
+  name === "aria"
+    ? expect(box).not.toBeChecked()
+    : expect(box).toHaveAttribute("aria-checked", "false");
+
+// React Aria's select trigger is a button whose name is "<value> <label>" (aria-labelledby the value and itself); the others are comboboxes named by their label. Tests start at the default size, 10.
+const pageSizeControl = () =>
+  name === "aria"
+    ? screen.getByRole("button", { name: "10 Rows per page" })
+    : screen.getByRole("combobox", { name: "Rows per page" });
+
 const titleHeader = () => screen.getByRole("columnheader", { name: /title/i });
 
 describe("column header", () => {
@@ -131,13 +169,14 @@ describe("row selection", () => {
   it("labels checkboxes and marks selected rows", async () => {
     const { user } = setup();
     const all = screen.getByRole("checkbox", { name: "Select all" });
-    expect(all).toHaveAttribute("aria-checked", "false");
+    expectUnchecked(all);
+    expect(all).not.toBePartiallyChecked();
 
     const row3 = screen.getByRole("checkbox", { name: "Select row 3" });
     await user.click(row3);
     expect(row3).toBeChecked();
     expect(row3.closest("tr")).toHaveAttribute("data-state", "selected");
-    expect(all).toHaveAttribute("aria-checked", "mixed");
+    expect(all).toBePartiallyChecked();
 
     await user.click(all);
     expect(all).toBeChecked();
@@ -169,6 +208,32 @@ describe("pagination", () => {
   });
 });
 
+describe("view options and page size", () => {
+  it("hides a column from the View menu", async () => {
+    function View() {
+      const result = useDataTable({ data, columns, mode: "client" });
+      return (
+        <DataTable table={result.table}>
+          <DataTableViewOptions table={result.table} />
+        </DataTable>
+      );
+    }
+    const { user } = setup("", <View />);
+    await user.click(screen.getByRole("button", { name: "View" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "title" }));
+    expect(screen.queryByRole("columnheader", { name: /title/i })).not.toBeInTheDocument();
+  });
+
+  it("changing rows per page writes perPage to the URL", async () => {
+    const { onUrlUpdate, user } = setup();
+    await user.click(pageSizeControl());
+    await user.click(await screen.findByRole("option", { name: "20" }));
+    expect(onUrlUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ queryString: "?perPage=20" }),
+    );
+  });
+});
+
 describe("review regressions", () => {
   it("server mode: selection does not carry over to the next page", async () => {
     const { user, rerender } = setup(
@@ -181,9 +246,7 @@ describe("review regressions", () => {
     ).toBeChecked();
 
     rerender(<ServerHarness rows={data.slice(10, 20)} pageCount={3} />);
-    expect(
-      screen.getByRole("checkbox", { name: "Select row 1" }),
-    ).not.toBeChecked();
+    expectUnchecked(screen.getByRole("checkbox", { name: "Select row 1" }));
   });
 
   it("hidden columns lose their body cells and the empty state spans visible columns", () => {
@@ -288,9 +351,109 @@ describe("review regressions", () => {
       );
     }
     const { user } = setup("", <Sizes />);
-    await user.click(screen.getByRole("combobox", { name: "Rows per page" }));
-    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    await user.click(pageSizeControl());
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
     expect(options).toEqual(["10", "50"]);
+  });
+
+  it("offers page sizes as plain numbers (and typeahead can match them)", async () => {
+    const { user } = setup();
+    await user.click(pageSizeControl());
+    const options = await screen.findAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["10", "20", "50", "100"]);
+    if (name === "aria") {
+      // React Aria matches typeahead against textValue; ListBoxItem's default needs string children.
+      await user.keyboard("5");
+      expect(screen.getByRole("option", { name: "50" })).toHaveFocus();
+    }
+  });
+
+  it("grouped columns render one header row per level with a spanning group header", () => {
+    const grouped: DataTableColumnDef<Task>[] = [
+      selectColumn<Task>(),
+      {
+        id: "task",
+        header: "Task",
+        columns: [
+          { accessorKey: "title", header: "Title" },
+          { accessorKey: "id", header: "ID" },
+        ],
+      },
+    ];
+    function Grouped() {
+      const result = useDataTable({ data, columns: grouped, mode: "client" });
+      return <DataTable table={result.table} />;
+    }
+    setup("?sort=title.asc", <Grouped />);
+    const rows = screen.getAllByRole("row");
+    const [top, leaf] = [rows[0]!, rows[1]!];
+    const groupTh = within(top).getByRole("columnheader", { name: "Task" });
+    expect(groupTh).toHaveAttribute("colspan", "2");
+    // The select column has no group, so its top cell is a placeholder: no content, no aria-sort.
+    const placeholder = within(top).getAllByRole("columnheader").find((th) => th !== groupTh)!;
+    expect(placeholder).toBeEmptyDOMElement();
+    expect(placeholder).not.toHaveAttribute("aria-sort");
+    expect(groupTh).not.toHaveAttribute("aria-sort");
+    expect(top.querySelectorAll("[aria-sort]")).toHaveLength(0);
+    expect(within(leaf).getByRole("columnheader", { name: "Title" })).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+  });
+
+  it("a sorted standalone column beside a group puts aria-sort on its leaf header only", () => {
+    const grouped: DataTableColumnDef<Task>[] = [
+      { accessorKey: "title", header: "Title" },
+      { id: "meta", header: "Meta", columns: [{ accessorKey: "id", header: "ID" }] },
+    ];
+    function Grouped() {
+      const result = useDataTable({ data, columns: grouped, mode: "client" });
+      return <DataTable table={result.table} />;
+    }
+    setup("?sort=title.asc", <Grouped />);
+    const sorted = document.querySelectorAll("[aria-sort]");
+    expect(sorted).toHaveLength(1);
+    expect(sorted[0]).toHaveTextContent("Title");
+    expect(sorted[0]!.closest("tr")).toBe(screen.getAllByRole("row")[1]);
+  });
+
+  it("a row id equal to a column id does not collide", () => {
+    function Collide() {
+      const result = useDataTable({
+        data: [{ id: "1", title: "Only" }],
+        columns,
+        mode: "client",
+        getRowId: () => "title",
+      });
+      return <DataTable table={result.table} />;
+    }
+    setup("", <Collide />);
+    expect(screen.getByText("Only")).toBeInTheDocument();
+    expect(titleHeader()).toBeInTheDocument();
+  });
+
+  it("hiding the only hideable column of an empty table does not crash", () => {
+    const one: DataTableColumnDef<Task>[] = [
+      selectColumn<Task>(),
+      { accessorKey: "title", header: "Title" },
+    ];
+    let instance!: DataTableInstance<Task>;
+    function Empty() {
+      instance = useDataTable({ data: [], columns: one, mode: "client" }).table;
+      return <DataTable table={instance} />;
+    }
+    setup("", <Empty />);
+    act(() => instance.getColumn("title")!.toggleVisibility(false));
+    expect(screen.getByText("No results.").closest("td")).toHaveAttribute("colspan", "1");
+  });
+
+  it("renders a native table, never a grid", () => {
+    setup();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+    expect(screen.getByRole("table").tagName).toBe("TABLE");
+    expect(titleHeader()).toHaveAttribute("scope", "col");
+    // The select column header is not promoted to a row header.
+    expect(screen.queryAllByRole("rowheader")).toHaveLength(0);
   });
 
   it("puts aria-sort on the primary sort only and names the priority of the rest", () => {
@@ -356,4 +519,6 @@ describe("review regressions", () => {
     setup("?sort=title.asc", <InvertedServer />);
     expect(titleHeader()).toHaveAttribute("aria-sort", "ascending");
   });
+});
+
 });

@@ -4,7 +4,20 @@ React Data Table on TanStack Table v9 (`@tanstack/react-table` 9.3.1, pinned) wi
 
 Components render a real `<table>`. State is in `data-*` attributes (`data-state="selected"` on a row) and `aria-sort` on the `<th>`.
 
-> Components import shadcn/ui from `@repo/ui/components/<name>` and `cn` from `@repo/ui/lib/utils`. The registry build will rewrite these to the user's own aliases.
+## Primitive bases
+
+The Data Table works with all three shadcn bases: Base UI (`base`, the default), Radix (`radix`) and React Aria (`aria`).
+
+| Files | Where | Why |
+|---|---|---|
+| `use-data-table.ts`, `sort-state.ts`, `page-sizes.ts` | shared, `data-table/` | No UI. One copy, so behavior cannot drift. |
+| `data-table.tsx`, `data-table-column-header.tsx`, `data-table-pagination.tsx`, `data-table-select-column.tsx`, `data-table-view-options.tsx` | one copy each in `base/`, `radix/`, `aria/` | The primitives differ: checkbox, select, menu and button APIs (React Aria uses `onPress`, `isDisabled`, `isSelected`/`onChange` and `selectedKeys`). `data-table.tsx` and `data-table-column-header.tsx` are identical in `base/` and `radix/`. |
+
+Every copy has the same file names, exported names and props, and imports only its own `@repo/ui-<base>/components/<name>` and `@repo/ui-<base>/lib/utils`. The Vitest suite runs against all three. The registry and CLI will copy only the user's base and rewrite `@repo/ui-<base>/...` to the user's own aliases. `components.json` has no raw `base` field, so the CLI resolves the base from shadcn's normalized config: the `style` value (`base-nova`, `radix-nova`, `aria-nova`).
+
+The table is a native `<table>` in every base, with `<th scope="col">`, `colSpan` for grouped headers and `aria-sort` (spec §2 rule 1 and §13). `aria/data-table.tsx` does not use `@repo/ui-aria`'s table: that is React Aria's `role="grid"`, reserved for the future Data Grid. It copies the classes and `data-slot`s of shadcn's table instead, and uses React Aria only for the buttons, checkbox, select and menu. Grouped columns work in all bases.
+
+In this repo import by base: `@tablewright/react/data-table/base/data-table`, `@tablewright/react/data-table/radix/data-table`, `@tablewright/react/data-table/aria/data-table`. `use-data-table` stays at `@tablewright/react/data-table/use-data-table`.
 
 ## Public API
 
@@ -13,11 +26,11 @@ Components render a real `<table>`. State is in `data-*` attributes (`data-state
   - `mode: "server"`: `data` is one page, already sorted by the server. `pageCount` and `getRowId` are **required** (the options type enforces it): without `getRowId`, selection follows row position, so a selected row 0 would stay selected on the next page. Sorting and paging are manual and the URL update is not shallow (`shallow: false`), so a Server Component refetches. The hook does not correct the page: the server must clamp `page` itself, and the `pageCount` it returns drives the "Page x of y" label.
   - URL keys: `page`, `perPage`, `sort` (and `filters`, `join`, which are kept but have no UI yet). Defaults are left out: `?page=2&sort=title.asc`. A sort or page size change goes back to page 1. Page size is capped at core `MAX_PER_PAGE` (100): larger values are never written and `DataTablePagination` does not offer them. A page size that is not a whole number from 1 is ignored, page included (TanStack itself turns sizes below 1 into 1). A stale page from the URL (shown clamped) is cleared when sort or page size changes. Several table updates in one batch (two `nextPage()` calls) build on each other, and only the URL keys that changed are written.
   - Needs `NuqsAdapter` in the root layout.
-- `DataTable({ table, className?, children? })`: the `<table>` (hidden columns are removed from header and body), an empty-state row, and a slot above it for a toolbar. With a multi-sort, `aria-sort` is only on the primary sort column (unsorted headers have none; sort ids that match no sortable column are skipped; `invertSorting` columns announce the direction the rows are shown in); other sorted columns get visually hidden text such as "(sort priority 2, descending)" (`data-table.tsx`)
-- `DataTableColumnHeader({ column, title })`: sort button; click cycles none, asc, desc, Shift-click adds a column. Name: "Sort by Title, ascending" (`data-table-column-header.tsx`)
-- `DataTablePagination({ table, pageSizeOptions? })`: page size select, "Page x of y", first/previous/next/last, and "N of M row(s) selected" counted on the current page only, like the header checkbox (`data-table-pagination.tsx`)
-- `DataTableViewOptions({ table })`: column visibility menu; labels come from `meta.label` (`data-table-view-options.tsx`)
-- `selectColumn()`: checkbox column, "Select all" (indeterminate when partial) and "Select row N" (`data-table-select-column.tsx`)
+- `DataTable({ table, className?, children? })`: the `<table>` (hidden columns are removed from header and body), an empty-state row, and a slot above it for a toolbar. With a multi-sort, `aria-sort` is only on the primary sort column (unsorted headers have none; sort ids that match no sortable column are skipped; `invertSorting` columns announce the direction the rows are shown in); other sorted columns get visually hidden text such as "(sort priority 2, descending)" (`<base>/data-table.tsx`)
+- `DataTableColumnHeader({ column, title })`: sort button; click cycles none, asc, desc, Shift-click adds a column. Name: "Sort by Title, ascending" (`<base>/data-table-column-header.tsx`)
+- `DataTablePagination({ table, pageSizeOptions? })`: page size select (sizes come from the shared `pageSizeChoices` in `page-sizes.ts`), "Page x of y", first/previous/next/last, and "N of M row(s) selected" counted on the current page only, like the header checkbox (`<base>/data-table-pagination.tsx`)
+- `DataTableViewOptions({ table })`: column visibility menu; labels come from `meta.label` (`<base>/data-table-view-options.tsx`)
+- `selectColumn()`: checkbox column, "Select all" (indeterminate when partial) and "Select row N" (`<base>/data-table-select-column.tsx`)
 - Types: `DataTableColumnDef<TData>`, `DataTableInstance<TData>`, `DataTableFeatures`
 
 All action buttons are `type="button"`, so the table works inside a `<form>`.
@@ -32,9 +45,9 @@ Limits:
 ```tsx
 "use client";
 
-import { DataTable } from "./data-table";
-import { DataTableColumnHeader } from "./data-table-column-header";
-import { DataTablePagination } from "./data-table-pagination";
+import { DataTable } from "./base/data-table";
+import { DataTableColumnHeader } from "./base/data-table-column-header";
+import { DataTablePagination } from "./base/data-table-pagination";
 import { useDataTable, type DataTableColumnDef } from "./use-data-table";
 
 interface Task {

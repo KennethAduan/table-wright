@@ -18,7 +18,7 @@ Format:
 
 Limits:
 
-- `serialize` throws on an empty sort id or one with a comma (`Sort id cannot contain a comma: <id>`). Column ids are developer-defined, so either is a programming error. Dots are fine (`user.name.desc`).
+- `serialize` throws `Sort id cannot be empty`, `Duplicate sort id: <id>` or `Sort id cannot contain a comma: <id>`. Column ids are developer-defined, so each is a programming error. Dots are fine (`user.name.desc`).
 - `filters` is the JSON array of rules (not the whole model); `join` is a separate param, `and` (default, omitted) or `or`. No base64url fallback yet (§22 of the spec).
 - `parse` clamps `perPage` to `1..MAX_PER_PAGE` (`0` becomes `1`) and falls back to page 1 when `page` or `page * perPage` is not a safe integer.
 

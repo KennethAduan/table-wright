@@ -177,3 +177,14 @@ describe("review boundaries", () => {
     expect(() => serialize({ sort: [{ id: "", desc: false }] })).toThrow("Sort id cannot be empty");
   });
 });
+
+describe("codex round 3", () => {
+  it("drops a non-finite rule value from JSON", () => {
+    const filters = '[{"id":"1","column":"n","operator":"lt","value":1e309}]';
+    expect(parse({ filters }).filters.rules).toEqual([]);
+  });
+
+  it("serialize throws on a duplicate sort id", () => {
+    expect(() => serialize({ sort: [{ id: "x", desc: false }, { id: "x", desc: true }] })).toThrow("Duplicate sort id: x");
+  });
+});

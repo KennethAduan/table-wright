@@ -18,8 +18,10 @@ function compare(a: unknown, b: unknown): number | null {
 const isEmpty = (v: unknown): boolean =>
   v == null || v === "" || (Array.isArray(v) && v.length === 0);
 
+// Only text and numbers can contain text; other cells (objects etc.) never match.
 const contains = (v: unknown, needle: unknown): boolean =>
-  !isEmpty(v) && String(v).toLowerCase().includes(String(needle ?? "").toLowerCase());
+  (typeof v === "string" || typeof v === "number") &&
+  String(v).toLowerCase().includes(String(needle ?? "").toLowerCase());
 
 const isIn = (v: unknown, list: unknown): boolean =>
   Array.isArray(list) && list.some((item) => compare(v, item) === 0);

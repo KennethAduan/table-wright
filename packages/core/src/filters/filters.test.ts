@@ -162,3 +162,15 @@ describe("operand edge cases", () => {
     expect(test({ v: new Date(NaN) }, "eq", "2026-01-01")).toBe(false);
   });
 });
+
+describe("codex round 3", () => {
+  it("contains never throws on an object cell", () => {
+    expect(test({ v: { toString: 5 } }, "contains", "x")).toBe(false);
+    expect(test({ v: { toString: 5 } }, "notContains", "x")).toBe(true);
+  });
+
+  it("rejects Infinity and sparse array operands", () => {
+    expect(test({ v: 1 }, "lt", Infinity)).toBe(false);
+    expect(test({ v: 1 }, "notIn", new Array(1))).toBe(false);
+  });
+});

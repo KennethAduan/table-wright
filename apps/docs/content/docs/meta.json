@@ -1,0 +1,11 @@
+{
+  "title": "Tablewright",
+  "pages": [
+    "index",
+    "installation",
+    "primitive-bases",
+    "data-table",
+    "data-fetching",
+    "core"
+  ]
+}

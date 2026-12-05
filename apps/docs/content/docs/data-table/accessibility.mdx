@@ -1,0 +1,34 @@
+---
+title: Accessibility
+description: The markup and keyboard behavior the Data Table has today, and what is planned.
+---
+
+## What the Data Table does today
+
+- A native `<table>`, `<thead>` and `<th scope="col">`, in every base. Grouped headers use `colSpan`.
+- `aria-sort` on sorted headers. With a multi-sort it is set on the primary sort column, and the other sorted columns get visually hidden text with their priority.
+- Sort buttons have names like "Sort by Title, ascending".
+- Row checkboxes are named "Select row 3". "Select all" shows the indeterminate state.
+- Every control is a real button, checkbox, select or menu from the shadcn base you chose, so it is reachable and operable with the keyboard. The pagination controls have names such as "Go to next page".
+
+## Planned
+
+- Filters reachable and operable by keyboard, with popovers that return focus.
+- A live region that announces result counts after filtering ("24 results").
+- axe-core in CI on every demo page, with a goal of zero violations, and keyboard-only end-to-end tests per feature.
+
+## Check a table yourself
+
+In the browser console, on any page with a Tablewright table:
+
+```js
+const table = document.querySelector("table");
+table.querySelectorAll("thead th[scope=col]").length; // every column header
+[...table.querySelectorAll("[aria-sort]")].map((th) => th.getAttribute("aria-sort"));
+```
+
+The same readings are shown live on the [home page](/#contract-title).
+
+## The Data Grid is different
+
+The future Data Grid follows the WAI-ARIA grid pattern (`role="grid"`, roving tabindex, arrow-key navigation). The Data Table never uses `role="grid"`: it stays a table.

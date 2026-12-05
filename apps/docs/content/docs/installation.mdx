@@ -1,0 +1,98 @@
+---
+title: Installation
+description: Copy the files by hand today. The CLI is not published yet.
+---
+
+<Callout type="warn" title="The CLI is not published yet">
+  `npx tablewright add data-table` is the planned command. It does not work today, and neither
+  does the shadcn registry. This page describes the manual path, which does work.
+</Callout>
+
+Tablewright files are copied into your project, so you read and edit them like your own code. Each step below is something you do yourself today; the CLI will do the same steps for you.
+
+## Requirements
+
+- React 19 and Tailwind CSS v4.
+- A project initialised with [shadcn/ui](https://ui.shadcn.com). Its `components.json` `style` decides your [primitive base](/docs/primitive-bases): `base-nova` (Base UI, the default), `radix-nova` (Radix) or `aria-nova` (React Aria).
+- A router that [nuqs](https://nuqs.dev) supports, such as the Next.js App Router.
+
+<Steps>
+<Step>
+
+### Install the dependencies
+
+```bash
+bun add @tanstack/react-table@9.3.1 nuqs lucide-react
+```
+
+</Step>
+<Step>
+
+### Add the shadcn components your base needs
+
+Base UI and Radix use `button`, `checkbox`, `dropdown-menu`, `select` and `table`. React Aria uses the same list without `table`: its Data Table renders a native `<table>` itself.
+
+```bash
+bunx shadcn@latest add button checkbox dropdown-menu select table
+```
+
+</Step>
+<Step>
+
+### Copy the source
+
+Clone the [repository](https://github.com/KennethAduan/table-wright) and copy two folders. These are the default locations from the spec.
+
+| From | To |
+| --- | --- |
+| `packages/core/src` (without `*.test.ts`) | `src/lib/tablewright` |
+| `packages/react/src/data-table` (without `*.test.*`) | `src/components/tablewright/data-table` |
+
+From `data-table/` keep the three shared files (`use-data-table.ts`, `sort-state.ts`, `page-sizes.ts`) and **only your base's folder** (`base/`, `radix/` or `aria/`). Delete the other two.
+
+</Step>
+<Step>
+
+### Rewrite the imports
+
+The copied files use this repository's workspace names. Point them at your project:
+
+| In the copied files | Replace with |
+| --- | --- |
+| `@repo/ui-<base>/components/<name>` | your shadcn alias, for example `@/components/ui/<name>` |
+| `@repo/ui-<base>/lib/utils` | your `cn` helper, for example `@/lib/utils` |
+| `@tablewright/core` | `@/lib/tablewright` |
+
+The docs use the default locations, so `@/components/tablewright/data-table/base/data-table` and `@/lib/tablewright` in a code sample are the paths after this step.
+
+</Step>
+<Step>
+
+### Add the nuqs adapter
+
+The table reads and writes the URL through nuqs. Wrap your app once in the adapter for your router. For the Next.js App Router:
+
+```tsx title="app/layout.tsx"
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <NuqsAdapter>{children}</NuqsAdapter>
+      </body>
+    </html>
+  );
+}
+```
+
+nuqs reads the URL on the client, so a page that renders a table needs a `<Suspense>` boundary around it.
+
+</Step>
+</Steps>
+
+Now render your first table: see [Data Table](/docs/data-table).
+
+## Later: the CLI
+
+The plan is `npx tablewright add data-table`: it reads your shadcn config, picks your base, copies only that base's files and rewrites the imports above. `npx tablewright diff` and `update` will bring in later fixes. None of this is published yet.

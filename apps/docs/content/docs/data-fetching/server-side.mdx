@@ -1,0 +1,27 @@
+---
+title: Next.js server-side
+description: A Server Component reads searchParams, parses them with core, and fetches one page.
+---
+
+The page is a Server Component. It reads `searchParams`, parses them with core `parse`, turns them into a request with `toQuery`, and passes one page of rows to a Client Component that owns the table. The hook uses the default `shallow: false`, so every sort or page change re-renders the page with fresh rows.
+
+## The page
+
+<include lang="tsx">../../../examples/server/page.tsx</include>
+
+- `parse` never throws, so a hand-edited URL cannot crash the page.
+- **The server clamps the page.** In server mode the hook trusts the URL, so `?page=9` with 3 pages would show an empty table labelled "Page 9 of 3". The redirect sends the visitor to the last page instead.
+- `serialize` leaves defaults out, so the redirect URL stays clean.
+
+## The table
+
+<include lang="tsx">../../../examples/server/tasks-table.tsx</include>
+
+- `mode: "server"` makes sorting and paging manual: the rows you pass are already one sorted page.
+- `pageCount` and `getRowId` are required.
+- `shallow` is not set, so it is `false`. The URL update reaches the server.
+
+<Callout title="Remember the Suspense boundary">
+  nuqs reads the URL on the client. If the page renders `TasksTable` directly and Next.js complains
+  about `useSearchParams`, wrap it in `<Suspense>`.
+</Callout>

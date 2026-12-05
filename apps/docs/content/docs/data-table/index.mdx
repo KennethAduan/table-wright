@@ -1,0 +1,59 @@
+---
+title: Data Table
+description: A native table on TanStack Table v9, with page, page size and sort in the URL.
+---
+
+The Data Table is for lists, admin pages and dashboards. It renders a real `<table>`, keeps state in `data-*` attributes and `aria-sort`, and puts page, page size and sort in the URL through [nuqs](https://nuqs.dev). The URL format comes from the [core `url` feature](/docs/core/url).
+
+<DocsDemo />
+
+## Usage
+
+Client mode: pass every row and TanStack sorts and pages them. Keep `data` and `columns` stable, in module scope or memoized.
+
+<include lang="tsx">../../../components/demo/base-table.tsx</include>
+
+The columns come from one small file that every base shares. Only the select column and the sort header come from the base's own files. It imports `./tasks`, the seeded sample rows:
+
+<include lang="ts">../../../components/demo/tasks.ts</include>
+
+
+`tasks-columns.tsx`:
+
+<include lang="tsx">../../../components/demo/tasks-columns.tsx</include>
+
+<Callout title="Needs the nuqs adapter">
+  `useDataTable` reads the URL through nuqs, so wrap your app in `NuqsAdapter` and render the table
+  inside a `<Suspense>` boundary. See [Installation](/docs/installation).
+</Callout>
+
+## Client or server
+
+| | `mode: "client"` | `mode: "server"` |
+| --- | --- | --- |
+| `data` | every row | one page, already sorted |
+| Sorting and paging | TanStack | your server |
+| `pageCount` | ignored | required |
+| `getRowId` | optional | required |
+| `shallow` | always shallow | default `false` |
+
+For server mode, see [Data fetching](/docs/data-fetching).
+
+## Not built yet
+
+The toolbar, faceted and date filters, the advanced filter builder, the action bar, skeleton and empty-state components are planned. The hook reads and keeps the URL keys `filters` and `join`, but has no filter setter, no UI, and does not filter client rows yet. See [URL format](/docs/data-table/url).
+
+<Cards>
+  <Card title="useDataTable" href="/docs/data-table/use-data-table">
+    Options and return value.
+  </Card>
+  <Card title="Components" href="/docs/data-table/components">
+    DataTable, header, pagination, view options.
+  </Card>
+  <Card title="URL format" href="/docs/data-table/url">
+    What goes in the address bar.
+  </Card>
+  <Card title="Accessibility" href="/docs/data-table/accessibility">
+    Markup and keyboard behavior.
+  </Card>
+</Cards>

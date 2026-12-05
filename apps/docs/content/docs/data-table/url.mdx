@@ -1,0 +1,35 @@
+---
+title: URL format
+description: Which keys the table writes to the address bar, and what is left out.
+---
+
+The URL holds **page, page size and sort**. A link restores that view. Row selection and column visibility are local to the table and are not in the URL. The format is produced by the [core `url` feature](/docs/core/url), so it is the same in every framework.
+
+```
+?page=2&perPage=20&sort=createdAt.desc,title.asc&filters=[{"id":"1","column":"title","operator":"contains","value":"a"}]&join=or
+```
+
+| Key | Meaning | Default (left out of the URL) |
+| --- | --- | --- |
+| `page` | 1-based page number | `1` |
+| `perPage` | Rows per page, at most 100 | `10` |
+| `sort` | Comma-separated `column.asc` or `column.desc`, in priority order | none |
+| `filters` | JSON array of filter rules (the rules only) | none |
+| `join` | `and` or `or` | `and` |
+
+Defaults are omitted, so URLs stay short: `?page=2&sort=title.asc`.
+
+The hook reads `filters` and `join` from the URL and keeps them when page or sort change, and they reach `query.where`. It has **no filter setter and does not filter client rows yet**, and there is no filter UI. To use filters today, write the two keys yourself (for example with core `serialize`) and apply `query.where`: with core `evaluate` in client mode, or in your data layer in server mode.
+
+## Reading it yourself
+
+Use the core helpers anywhere, for example on a server:
+
+```ts
+import { parse, toQuery } from "@/lib/tablewright";
+
+const state = parse({ page: "2", sort: "title.asc" });
+toQuery(state); // { offset: 10, limit: 10, orderBy: [{ column: "title", direction: "asc" }], where: { join: "and", rules: [] } }
+```
+
+`parse` never throws. Invalid values fall back to defaults, and invalid sort items and filter rules are dropped. See [core url](/docs/core/url) for the full contract and limits.

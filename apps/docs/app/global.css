@@ -1,0 +1,55 @@
+@import "@fontsource/fira-sans/latin-400.css";
+@import "@fontsource/fira-sans/latin-500.css";
+@import "@fontsource/fira-sans/latin-600.css";
+@import "@fontsource/fira-sans/latin-700.css";
+@import "@fontsource-variable/fira-code/wght.css";
+@import "@repo/ui-base/globals.css";
+@import "fumadocs-ui/css/shadcn.css";
+@import "fumadocs-ui/css/preset.css";
+
+/* Sources outside this app that the shadcn globals do not list. */
+@source "../components";
+@source "../examples";
+
+@theme inline {
+  --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Fira Code Variable", ui-monospace, monospace;
+  --color-brand: var(--brand);
+}
+
+/* One accent for the site chrome only. Components copied from Tablewright stay on the user's shadcn tokens. */
+:root {
+  --brand: oklch(0.646 0.194 41);
+}
+.dark {
+  --brand: oklch(0.74 0.16 52);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* Hero entrance: runs once on load, off under reduced motion. */
+@keyframes tw-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.tw-enter {
+  animation: tw-enter 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-enter {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

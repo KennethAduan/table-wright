@@ -1,0 +1,4 @@
+{
+  "title": "Data fetching",
+  "pages": ["index", "server-side", "client-side", "react-query"]
+}

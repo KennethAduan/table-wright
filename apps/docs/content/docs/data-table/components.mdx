@@ -1,0 +1,60 @@
+---
+title: Components
+description: DataTable, DataTableColumnHeader, DataTablePagination, DataTableViewOptions and selectColumn.
+---
+
+Components take a `table` instance and render it. They do not fetch data. Every component below exists once per base, with the same name and props, in `data-table/base/`, `data-table/radix/` and `data-table/aria/`. All action buttons are `type="button"`, so a table works inside a `<form>`.
+
+## DataTable
+
+```tsx
+<DataTable table={table} className="…">
+  <DataTableViewOptions table={table} />
+</DataTable>
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `table` | `DataTableInstance<TData>` | From `useDataTable`. |
+| `className` | `string` | Merged with `cn()`. |
+| `children` | `ReactNode` | A slot above the table, for a toolbar. |
+
+Renders a native `<table>`. Hidden columns are removed from the header and the body. An empty table renders an empty-state row.
+
+With a multi-sort, `aria-sort` is only set on the primary sort column. Other sorted columns get visually hidden text such as "(sort priority 2, descending)".
+
+## DataTableColumnHeader
+
+```tsx
+header: ({ column }) => <DataTableColumnHeader column={column} title="Title" />
+```
+
+A sort button. A click cycles none, ascending, descending; Shift-click adds the column to a multi-sort. Its accessible name is "Sort by Title, ascending".
+
+## DataTablePagination
+
+```tsx
+<DataTablePagination table={table} pageSizeOptions={[10, 20, 50]} />
+```
+
+A page size select, "Page x of y", first, previous, next and last buttons, and "N of M row(s) selected". The selected count only covers the current page, like the header checkbox. `pageSizeOptions` is optional; sizes above 100 are dropped.
+
+## DataTableViewOptions
+
+```tsx
+<DataTableViewOptions table={table} />
+```
+
+A column visibility menu. Labels come from each column's `meta.label`.
+
+## selectColumn
+
+```tsx
+const columns = [selectColumn(), /* … */];
+```
+
+A checkbox column. The header checkbox is named "Select all" and shows the indeterminate state when only some rows on the page are selected. Row checkboxes are named "Select row N".
+
+## Types
+
+`DataTableColumnDef<TData>`, `DataTableInstance<TData>` and `DataTableFeatures`, all from `use-data-table`.

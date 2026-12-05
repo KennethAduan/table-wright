@@ -1,36 +1,15 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/create-next-app).
+# docs
 
-## Getting Started
+The Tablewright docs site and landing page: Next.js App Router with [Fumadocs](https://fumadocs.dev) (`fumadocs-core` / `fumadocs-mdx` 16 / 15, Base UI variant of `fumadocs-ui`).
 
-First, run the development server:
+- `app/(home)`: landing page at `/` (sections in `components/landing/`).
+- `app/docs`: docs at `/docs`, from `content/docs/**/*.mdx`. Search is the built-in Orama route at `/api/search`.
+- `components/demo/`: live Data Table demos built from the real `@tablewright/react` components, one file per primitive base.
+- `examples/` and `lib/tasks.ts`: the recipe code shown in the data-fetching pages. They are real TSX, type-checked by `check-types`, and pulled into MDX with `<include>`.
+- Styling: the shadcn CSS variables from `@repo/ui-base` (`app/global.css`), mapped to Fumadocs with `fumadocs-ui/css/shadcn.css`.
+- `@/components/tablewright/*` and `@/lib/tablewright` are `tsconfig` paths to `packages/react/src` and `packages/core/src`, so samples use the default import paths a user gets after copying the files.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun run dev     # http://localhost:3001
+bun run build && bun run start
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load Inter, a custom Google Font.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -1,0 +1,37 @@
+---
+title: columns
+description: Column kinds and metadata that filters and UI layers read.
+---
+
+Filters read a column's kind to decide which operators it supports (`operatorsFor`). UI layers read the rest to render headers and pickers.
+
+## API
+
+| Export | Description |
+| --- | --- |
+| `ColumnKind` | `"text" \| "number" \| "date" \| "enum" \| "boolean"` |
+| `ColumnMeta` | `{ kind, label, options?, unit? }` |
+| `ColumnOption` | `{ label, value, icon? }` |
+
+## Example
+
+```ts
+import type { ColumnMeta } from "@/lib/tablewright";
+
+const status: ColumnMeta = {
+  kind: "enum",
+  label: "Status",
+  options: [{ label: "Open", value: "open" }],
+};
+```
+
+In a table, `meta` goes on the column definition:
+
+```tsx
+{ accessorKey: "estimatedHours", header: "Hours", meta: { kind: "number", label: "Hours", unit: "h" } }
+```
+
+<Callout title="Date columns">
+  For `date` columns, `getValue` must return a `Date`, not an ISO string. Filters then compare by
+  time and sorting orders by time.
+</Callout>

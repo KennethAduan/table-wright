@@ -1,0 +1,37 @@
+---
+title: sorting
+description: Multi-column sort helpers for client mode and header clicks.
+---
+
+## API
+
+| Export | Description |
+| --- | --- |
+| `SortItem` | `{ id, desc }` |
+| `cycleSort(sort, id, multi?)` | A header click: none, ascending, descending, none. Without `multi` the other columns are dropped; with it (Shift-click) they stay. |
+| `compareRows(sort, getValue)` | A comparator. Nulls go last in both directions. |
+| `sortRows(rows, sort, getValue)` | A sorted copy. The sort is stable. |
+
+## Ordering
+
+Mixed types form a total order: type rank first (numbers, then strings, then booleans, then `Date`s), then within the type.
+
+- Strings use `localeCompare`.
+- `Date`s compare by time.
+- Booleans sort `false` first.
+- `null`, `undefined`, `NaN` and invalid `Date`s always go last.
+- Equal values (including equal infinities) tie and fall through to the next sort key.
+
+## Example
+
+```ts
+import { cycleSort, sortRows } from "@/lib/tablewright";
+
+const sort = cycleSort([], "title"); // [{ id: "title", desc: false }]
+const sorted = sortRows(rows, sort, (row, col) => row[col]);
+```
+
+<Callout title="Client and server can order nulls differently">
+  The React hook sorts in client mode with TanStack's sort functions, not `compareRows`. If client
+  and server must order `null` values the same way, sort on the server with `sortRows`.
+</Callout>

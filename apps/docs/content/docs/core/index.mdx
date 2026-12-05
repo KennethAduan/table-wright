@@ -1,0 +1,30 @@
+---
+title: Core
+description: Framework-agnostic TypeScript for columns, filters, sorting and URL state.
+---
+
+The core is plain TypeScript. It never imports React, Vue, nuqs, Next.js or the DOM. Every UI layer builds on it, and it is copied into your project (default `src/lib/tablewright`) like everything else.
+
+| Feature | What it does |
+| --- | --- |
+| [columns](/docs/core/columns) | Column kinds and metadata |
+| [filters](/docs/core/filters) | The filter model and client-side evaluation |
+| [sorting](/docs/core/sorting) | Multi-column sort helpers |
+| [url](/docs/core/url) | Table state to and from URL-safe strings |
+
+One barrel file exports the public API:
+
+```ts
+import {
+  evaluate, operatorsFor, FILTER_OPERATORS,
+  sortRows, compareRows, cycleSort,
+  parse, serialize, toQuery, MAX_PER_PAGE,
+} from "@/lib/tablewright";
+import type {
+  ColumnMeta, ColumnKind, ColumnOption,
+  FilterModel, FilterRule, FilterOperator,
+  SortItem, TableUrlState, TableQuery,
+} from "@/lib/tablewright";
+```
+
+The core only produces strings for the URL. Each framework connects them to its router; the React package uses nuqs.

@@ -1,0 +1,44 @@
+---
+title: filters
+description: The filter model and client-side evaluation.
+---
+
+A filter model is a list of rules joined with `and` or `or`. `evaluate` applies it to a row. In server mode the model is sent to the backend as-is, inside the query from [`toQuery`](/docs/core/url).
+
+<Callout type="warn" title="Not wired into the Data Table yet">
+  The React `useDataTable` hook reads and keeps `filters` and `join` in the URL, and exposes them in `query.where`. It has no filter setter and does not filter rows in client mode. Callers wire that themselves: write the URL keys, then call `evaluate` (client) or send `query.where` to your data layer (server). A filter UI is planned.
+</Callout>
+
+## API
+
+| Export | Description |
+| --- | --- |
+| `FilterOperator`, `FILTER_OPERATORS` | The 13 operators: `eq`, `neq`, `contains`, `notContains`, `lt`, `lte`, `gt`, `gte`, `between`, `in`, `notIn`, `isEmpty`, `isNotEmpty` |
+| `FilterRule` | `{ id, column, operator, value }` |
+| `FilterModel` | `{ join: "and" \| "or", rules: FilterRule[] }` |
+| `operatorsFor(kind)` | The operators a column kind supports |
+| `evaluate(row, model, getValue)` | Does the row match? |
+
+## Rules
+
+- **No rules matches every row.** `join` is `"and"` (every rule) or `"or"` (any rule).
+- **Value shapes.** `contains` and `notContains` take a string. `in` and `notIn` take an array. `between` takes a 2-item array `[low, high]`, inclusive. `isEmpty` and `isNotEmpty` ignore `value`. The rest take a string, number or boolean (or a `Date`).
+- **A rule with the wrong shape never matches.** `evaluate` returns `false` instead of throwing, and `url` `parse` drops the rule.
+- **Empty** means `null`, `undefined`, `""` or `[]`.
+- **Invalid operands are rejected:** `NaN`, `Infinity` and invalid `Date`s, also inside arrays. `NaN` and invalid `Date` row values act like missing values: they fail `eq`, `lt`, `between` and `in`, so they pass `neq` and `notIn`.
+- **Comparisons** (`lt` to `between`) never match `null`, `NaN` or values of a different type.
+- **Dates.** When the row value is a `Date`, every operand is converted with `new Date(x)` and compared by `getTime()`, so ISO strings and `Date`s both work as operands. A string row value is compared as a plain string.
+- **`contains` ignores case** and only matches string and number cells.
+- **URL-safe values.** Rule values must be JSON-safe if they go in the URL, so use ISO strings for dates.
+
+## Example
+
+```ts
+import { evaluate, type FilterModel } from "@/lib/tablewright";
+
+const model: FilterModel = {
+  join: "and",
+  rules: [{ id: "1", column: "age", operator: "between", value: [18, 65] }],
+};
+const adults = people.filter((p) => evaluate(p, model, (row, col) => row[col]));
+```

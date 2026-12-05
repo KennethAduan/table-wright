@@ -1,0 +1,36 @@
+---
+title: Next.js client-side
+description: Fetch from a Client Component with useDataTableQuery, shallow true and plain fetch.
+---
+
+When the table is a Client Component that fetches from an API route, use `useDataTableQuery` to read the request **before** the table exists, and set `shallow: true` so Next.js does not re-render the server page on every change. No fetching library is needed.
+
+## The API route
+
+The client sends the same keys as the page URL, so the server parses them with the same core code. Untrusted input is validated in one place. For a repeated key such as `?page=1&page=2`, the route keeps the **first** value, the same as core `parse` and the page.
+
+`parse` checks the shape of the URL, not your schema. Column allowlists and bounds on rule counts and offsets belong in your data layer (see [Data fetching](/docs/data-fetching)).
+
+<include lang="ts">../../../examples/client/route.ts</include>
+
+## The table
+
+<include lang="tsx">../../../examples/client/tasks-table.tsx</include>
+
+Why it is written this way:
+
+- **`serialize(state)`** turns the parsed URL state back into the URL keys, defaults omitted. The resulting string is a stable effect dependency.
+- **`AbortController`** cancels the previous request when the URL changes or the component unmounts.
+- **The `aborted` check** stops a slow, older response from overwriting a newer one. This is the race-safe part.
+- **`res.ok`** turns an HTTP error into a visible failure instead of parsing an error body as rows.
+- **`NO_ROWS`** keeps the `data` reference stable while the first request is loading.
+- **`shallow: true`** keeps the page URL in sync without a server round trip.
+
+<Callout type="warn" title="JSON turns dates into strings">
+  `res.json()` gives `createdAt` as an ISO string, not a `Date`. Convert it in the fetch step, or
+  render it as a string. Date columns in core need a real `Date` for filtering and sorting.
+</Callout>
+
+The hook does not clamp the page in server mode. A page past the end shows an empty table with the real `pageCount`, and the first and previous buttons recover. You can also clamp it in the route and return the page you used.
+
+If you outgrow this effect (caching, retries, background refetch), move to [React Query](/docs/data-fetching/react-query).

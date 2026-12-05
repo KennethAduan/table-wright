@@ -1,0 +1,70 @@
+---
+title: useDataTable
+description: Options for client and server mode, and what the hook returns.
+---
+
+```ts
+const { table, query } = useDataTable({ data, columns, mode, pageCount, shallow, getRowId });
+```
+
+`useDataTable` builds a TanStack Table v9 instance (`@tanstack/react-table` 9.3.1) whose page, page size and sort live in the URL. It needs [`NuqsAdapter`](/docs/installation).
+
+## Options
+
+| Option | Type | Notes |
+| --- | --- | --- |
+| `data` | `TData[]` | Keep it stable. In client mode every row, in server mode one page. |
+| `columns` | `DataTableColumnDef<TData>[]` | Keep it stable. Column `meta` follows the core [`ColumnMeta`](/docs/core/columns). |
+| `mode` | `"client" \| "server"` | Who sorts and pages. |
+| `pageCount` | `number` | **Server mode only, required.** Total pages. Ignored in client mode. |
+| `getRowId` | `(row, index) => string` | **Required in server mode**, optional in client mode. |
+| `shallow` | `boolean` | **Server mode only**, default `false`. Rejected in client mode. |
+
+### Client mode
+
+`data` is every row, and TanStack sorts and pages it. A page in the URL beyond the last page is clamped while rendering: `?page=9` with 3 pages shows page 3, and the URL is not rewritten.
+
+### Server mode
+
+`data` is one page, already sorted by your server. Sorting and paging are manual.
+
+- **`pageCount`** drives the "Page x of y" label.
+- **`getRowId` is required.** Without it, selection follows row position, so a selected first row would stay selected on the next page.
+- **The hook does not clamp the page.** Your server must clamp `page`; see the [server recipe](/docs/data-fetching/server-side).
+
+### `shallow`
+
+`shallow` is passed to nuqs and only exists in server mode.
+
+| Value | Effect | Use when |
+| --- | --- | --- |
+| `false` (default) | The URL update reaches the server, so a Server Component refetches. | You fetch in a Next.js Server Component. |
+| `true` | Next.js does not re-render the server page. | You fetch on the client. |
+
+Client mode is always shallow.
+
+## Return value
+
+| Field | Description |
+| --- | --- |
+| `table` | The TanStack table instance. Pass it to the components. |
+| `query` | Core `toQuery` of the URL state: `{ offset, limit, orderBy, where }`. In client mode it uses the clamped page, in server mode the unclamped one. It keeps its identity while the URL does not change. |
+
+## `useDataTableQuery()`
+
+```ts
+const { state, query } = useDataTableQuery();
+```
+
+Reads the same URL keys with the same parsers, but does **not** write the URL and does not need a table. Use it when your own fetch hook needs the page, sort and filters before the table exists. `state` is the parsed `TableUrlState`, `query` is `toQuery(state)`, both unclamped. `query` keeps its identity while the URL does not change, so it is safe as a React Query `queryKey`.
+
+See [Next.js client-side](/docs/data-fetching/client-side) and [React Query](/docs/data-fetching/react-query).
+
+## Behavior worth knowing
+
+- A sort or page size change goes back to page 1.
+- Page size is capped at core `MAX_PER_PAGE` (100). Larger values are never written, and the page size select does not offer them.
+- A page size that is not a whole number from 1 is ignored.
+- Several updates in one batch (two `nextPage()` calls) build on each other, and only the URL keys that changed are written.
+- Selection and column visibility are **not** in the URL.
+- Client sorting uses TanStack's sort functions, not core `compareRows`, so the order of `null` values can differ from the server's. If both must match, sort on the server with core `sortRows`.

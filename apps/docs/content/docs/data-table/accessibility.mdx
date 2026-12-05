@@ -19,9 +19,13 @@ description: The markup and keyboard behavior the Data Table has today, and what
 - `DataTableSkeleton` is a native table with `aria-busy="true"` and a hidden "Loading" caption.
 - Reset moves focus to the search box instead of dropping it when the button disappears.
 
+## Tested in CI
+
+Playwright runs the same suite against the playground in every base (Chromium only for now). axe-core reports zero violations on the initial page, with the faceted filter open, with the advanced filter open, with the mobile drawer open (375px) and with the action bar shown. Keyboard-only tests cover sorting, the faceted filter (open, choose, Escape returns focus) and row selection with the action bar.
+
 ## Planned
 
-- axe-core in CI on every demo page, with a goal of zero violations, and keyboard-only end-to-end tests per feature.
+- Keyboard-only end-to-end tests for the features not covered yet (the advanced filter, the date filter, pagination, view options).
 
 ## Check a table yourself
 

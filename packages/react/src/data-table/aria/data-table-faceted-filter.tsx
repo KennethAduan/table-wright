@@ -65,7 +65,7 @@ export function DataTableFacetedList({
                   <span className="flex flex-1 items-center justify-between gap-2">
                     {option.label}
                     {counts && (
-                      <span className="text-xs text-muted-foreground tabular-nums">
+                      <span className="text-xs text-muted-foreground tabular-nums group-data-focused/command-item:text-foreground group-data-selected/command-item:text-foreground">
                         {counts[option.value] ?? 0}
                       </span>
                     )}

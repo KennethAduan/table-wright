@@ -510,7 +510,7 @@ Order only; no dates yet.
 - [ ] Confirm name availability: `npm view tablewright`, GitHub org, `tablewright.dev`
 - [x] Create monorepo: bun workspaces, Turborepo, TS strict base config
 - [x] ESLint + `no-restricted-imports`: no framework imports in `packages/core`
-- [ ] GitHub Actions: typecheck, lint, unit, build (done, `.github/workflows/ci.yml`); e2e, a11y (todo)
+- [x] GitHub Actions: typecheck, lint, unit, build, e2e, a11y (`.github/workflows/ci.yml`; Playwright runs Chromium only for now)
 - [ ] `apps/playground` (Next.js App Router + Tailwind v4 + shadcn init + nuqs adapter)
 - [ ] `apps/docs` skeleton (Next.js + MDX)
 - [ ] MIT `LICENSE`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`, code of conduct

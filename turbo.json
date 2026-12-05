@@ -17,6 +17,11 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "e2e": {
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["PLAYWRIGHT_*", "CI"],
+      "outputs": ["playwright-report/**", "test-results/**"]
     }
   }
 }

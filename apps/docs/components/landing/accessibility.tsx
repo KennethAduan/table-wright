@@ -36,8 +36,8 @@ export function Accessibility() {
           label="Accessibility"
           title="Accessibility lives in the markup."
         >
-          It is built in from the first line, not added by an overlay. The goal in CI is zero axe
-          violations on every demo page; that job is not in place yet.
+          It is built in from the first line, not added by an overlay. CI runs axe in Playwright on
+          every playground route, in all three bases, and fails on any violation.
         </SectionHead>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-xl border bg-card p-5">

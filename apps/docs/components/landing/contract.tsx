@@ -6,8 +6,8 @@ type Status = "In place" | "Partly" | "Planned";
 
 // Spec section 2. Status is what exists in the repo today, not what the spec intends.
 const RULES: { rule: string; check: string; status: Status }[] = [
-  { rule: "Semantic markup: a real <table>, never div soup", check: "Vitest asserts a native table with aria-sort; axe-core in Playwright is planned", status: "Partly" },
-  { rule: "Keyboard first: every mouse action has a key", check: "Native buttons and menus, tested with user-event; keyboard-only e2e planned", status: "Partly" },
+  { rule: "Semantic markup: a real <table>, never div soup", check: "Vitest and Playwright assert a native table with aria-sort; axe-core in Playwright finds zero violations on every playground route and base", status: "In place" },
+  { rule: "Keyboard first: every mouse action has a key", check: "Native buttons and menus, tested with user-event; keyboard-only Playwright tests cover sort, the faceted filter and row selection, the rest is planned", status: "Partly" },
   { rule: "No framework code in core", check: "ESLint fails CI on framework imports or DOM globals in core; a build-time check is planned", status: "In place" },
   { rule: "Derived state is derived: no effect to sync computed state", check: "Review checklist", status: "In place" },
   { rule: "Typed end to end: strict, no any", check: "Strict mode, tsc --noEmit and a no-explicit-any lint rule run in CI", status: "In place" },

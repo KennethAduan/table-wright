@@ -38,7 +38,7 @@ export function TaskActions({ table, onMarkDone, onDelete }: TaskActionsProps) {
         <Check aria-hidden />
         Mark done
       </Button>
-      <Button ref={deleteButton} type="button" variant="destructive" size="sm" onClick={() => setPending(ids)}>
+      <Button ref={deleteButton} type="button" variant="outline" className="text-destructive" size="sm" onClick={() => setPending(ids)}>
         <Trash2 aria-hidden />
         Delete
       </Button>
@@ -61,7 +61,7 @@ export function TaskActions({ table, onMarkDone, onDelete }: TaskActionsProps) {
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
             <Button
               type="button"
-              variant="destructive"
+              variant="outline" className="text-destructive"
               onClick={() => {
                 setPending(undefined);
                 onDelete(target);

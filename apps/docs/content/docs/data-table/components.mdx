@@ -1,6 +1,6 @@
 ---
 title: Components
-description: DataTable, DataTableColumnHeader, DataTablePagination, DataTableViewOptions and selectColumn.
+description: DataTable, DataTableToolbar, the filters, header, pagination, view options and selectColumn.
 ---
 
 Components take a `table` instance and render it. They do not fetch data. Every component below exists once per base, with the same name and props, in `data-table/base/`, `data-table/radix/` and `data-table/aria/`. All action buttons are `type="button"`, so a table works inside a `<form>`.
@@ -9,7 +9,9 @@ Components take a `table` instance and render it. They do not fetch data. Every 
 
 ```tsx
 <DataTable table={table} className="…">
-  <DataTableViewOptions table={table} />
+  <DataTableToolbar table={table} filters={filters} searchColumn="title">
+    <DataTableViewOptions table={table} />
+  </DataTableToolbar>
 </DataTable>
 ```
 
@@ -22,6 +24,40 @@ Components take a `table` instance and render it. They do not fetch data. Every 
 Renders a native `<table>`. Hidden columns are removed from the header and the body. An empty table renders an empty-state row.
 
 With a multi-sort, `aria-sort` is only set on the primary sort column. Other sorted columns get visually hidden text such as "(sort priority 2, descending)".
+
+## DataTableToolbar
+
+```tsx
+<DataTableToolbar table={table} filters={filters} searchColumn="title">
+  <DataTableViewOptions table={table} />
+</DataTableToolbar>
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `table` | `DataTableInstance<TData>` | From `useDataTable`. |
+| `filters` | `DataTableFilters` | From `useDataTable`. |
+| `searchColumn` | `string` | Column id of the search box, a `contains` rule written 300 ms after the last key. No search box without it. |
+| `className` | `string` | Merged with `cn()`. |
+| `children` | `ReactNode` | Rendered at the end, for example the view options. |
+
+Builds the controls from column `meta`: one `DataTableFacetedFilter` per `enum` column with `meta.options`, one `DataTableDateFilter` per `date` column. A "Reset" button appears while any filter or search text is active; it clears every rule, keeps the sort and moves focus to the search box. A visually hidden `role="status"` region announces "24 results" when the count changes. Below 640px (`matchMedia`) the faceted and date filters move into one "Filters" drawer.
+
+## DataTableFacetedFilter
+
+```tsx
+<DataTableFacetedFilter filters={filters} column="status" title="Status" options={options} />
+```
+
+An enum filter: a popover with a searchable, multi-select list and a count per option (client mode), the selected values as badges on the trigger, and "Clear filters". It writes an `in` rule. `DataTableFacetedList` is the list alone, which the drawer reuses.
+
+## DataTableDateFilter
+
+```tsx
+<DataTableDateFilter filters={filters} column="createdAt" title="Created" />
+```
+
+A popover with a calendar. Click two days for a range, or one day twice for a single day; it writes one `between` rule with two ISO strings covering whole UTC days, once both ends are chosen (in every base). `DataTableDateRange` is the calendar alone.
 
 ## DataTableColumnHeader
 

@@ -1,7 +1,10 @@
 import {
+  columnFilteringFeature,
+  createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
   functionalUpdate,
+  globalFilteringFeature,
   rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
@@ -20,19 +23,25 @@ import {
 } from "@tanstack/react-table";
 import {
   MAX_PER_PAGE,
-  parse,
   serialize,
-  toQuery,
   type ColumnMeta,
+  type FilterModel,
+  type FilterRule,
   type TableUrlState,
 } from "@tablewright/core";
-import { parseAsString, useQueryStates } from "nuqs";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { facetCounts, filterByModel } from "./filter-rows";
+import { NO_FILTERS, withRule } from "./filter-model";
+import { URL_KEYS, toUrlState, useRawUrl, useUrlState } from "./use-url-state";
 
 // One feature set for both modes: server mode bypasses the row models with `manual*` flags.
 const features = tableFeatures({
   columnMeta: {} as ColumnMeta,
   columnVisibilityFeature,
+  // Filtering runs inside TanStack, on the core rows, so rows keep their id and index (selection stays on the same row).
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
   rowSelectionFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
@@ -55,45 +64,18 @@ export type DataTableColumnDef<
   TValue = unknown,
 > = ColumnDef<DataTableFeatures, TData, TValue>;
 
-// Raw strings: the format lives in `@tablewright/core`, nuqs only moves them in and out of the URL.
-const URL_KEYS = ["page", "perPage", "sort", "filters", "join"] as const;
-const parsers = Object.fromEntries(
-  URL_KEYS.map((key) => [key, parseAsString]),
-) as Record<(typeof URL_KEYS)[number], typeof parseAsString>;
-
-type RawUrl = Record<(typeof URL_KEYS)[number], string | null>;
-
-/** Client mode clamps the page to the real page count; server mode trusts the URL (the server must clamp). */
-function toUrlState(raw: RawUrl, rowCount: number | null): TableUrlState {
-  const url = parse({
-    page: raw.page ?? undefined,
-    perPage: raw.perPage ?? undefined,
-    sort: raw.sort ?? undefined,
-    filters: raw.filters ?? undefined,
-    join: raw.join ?? undefined,
-  });
-  if (rowCount === null) return url;
-  const pageCount = Math.ceil(rowCount / url.perPage);
-  return { ...url, page: Math.max(1, Math.min(url.page, pageCount)) };
-}
-
-function useUrlState(rowCount: number | null, shallow: boolean) {
-  const [raw, setRaw] = useQueryStates(parsers, { shallow });
-  const url = useMemo(
-    () => toUrlState(raw, rowCount),
-    [raw.page, raw.perPage, raw.sort, raw.filters, raw.join, rowCount],
-  );
-  // Stable while the request is unchanged, so it can be a query key. Keyed on the effective page, not rowCount.
-  const query = useMemo(
-    () => toQuery(url),
-    [url.page, raw.perPage, raw.sort, raw.filters, raw.join],
-  );
-  return { setRaw, url, query };
-}
+// The filter model runs as TanStack's global filter, which skips columns with `enableGlobalFilter: false`; Tablewright filters every column it is asked to.
+const filterable = <T extends RowData>(columns: DataTableColumnDef<T>[]): DataTableColumnDef<T>[] =>
+  columns.map((c) => ({
+    ...c,
+    enableGlobalFilter: true,
+    ...("columns" in c && c.columns ? { columns: filterable(c.columns as DataTableColumnDef<T>[]) } : {}),
+  }) as DataTableColumnDef<T>);
 
 /** URL state and `toQuery` of it, readable before the table data exists (for example as a `useQuery` key). Unclamped, like server mode. */
 export function useDataTableQuery() {
-  const { url, query } = useUrlState(null, true);
+  const { raw } = useRawUrl(true);
+  const { url, query } = useUrlState(raw, null);
   return { state: url, query };
 }
 
@@ -111,6 +93,7 @@ export type UseDataTableOptions<TData extends RowData> = BaseOptions<TData> &
         pageCount?: number;
         /** Client mode is always shallow. */
         shallow?: never;
+        rowCount?: never;
         getRowId?: (row: TData, index: number) => string;
       }
     | {
@@ -120,26 +103,45 @@ export type UseDataTableOptions<TData extends RowData> = BaseOptions<TData> &
         pageCount: number;
         /** Default `false`: the URL update reaches the server, so a Server Component refetches. Use `true` when fetching on the client. */
         shallow?: boolean;
+        /** Total rows over all pages, for "N results". Without it the toolbar counts the rows on this page. */
+        rowCount?: number;
         /** Required: without it, selection follows row position across pages. */
         getRowId: (row: TData, index: number) => string;
       }
   );
 
-/** TanStack Table with page, page size and sort kept in the URL (defaults omitted). */
+/** Filter state and setters, from `useDataTable`. The toolbar reads and writes the filters through it. */
+export interface DataTableFilters {
+  model: FilterModel;
+  /** Rows the filters keep (`table.getRowCount()`): the text of the result-count live regions. */
+  count: number;
+  /** Replaces the model (or builds the next one from the previous). Resets the page to 1. An updater that returns `prev` itself writes nothing. */
+  setModel: (next: FilterModel | ((prev: FilterModel) => FilterModel)) => void;
+  /** Sets the one rule of a column; `undefined` removes it. */
+  setRule: (column: string, operator: FilterRule["operator"], value?: unknown) => void;
+  /** Removes every rule. */
+  reset: () => void;
+  /** Rows per value of a column, over the rows the other filters keep. Client mode only; `undefined` in server mode. */
+  facetCounts: (column: string) => Record<string, number> | undefined;
+}
+
+/** TanStack Table with page, page size, sort and filters kept in the URL (defaults omitted). */
 export function useDataTable<TData extends RowData>({
   data,
   columns,
   mode,
   pageCount,
+  rowCount: totalRows,
   shallow,
   getRowId,
 }: UseDataTableOptions<TData>) {
   const server = mode === "server";
-  const rowCount = server ? null : data.length;
-  const { setRaw, url, query } = useUrlState(
-    rowCount,
-    server ? (shallow ?? false) : true,
-  );
+  const { raw, setRaw, filters: model } = useRawUrl(server ? (shallow ?? false) : true);
+  // Client mode: the filtered row count clamps the page, but only the table knows it. It is read after `useTable` below
+  // and stored here (set during render, so there is no extra commit).
+  const [filtered, setFiltered] = useState<number | null>(null);
+  const rowCount = server ? null : filtered;
+  const { url, query } = useUrlState(raw, rowCount);
 
   const pagination: PaginationState = {
     pageIndex: url.page - 1,
@@ -151,7 +153,9 @@ export function useDataTable<TData extends RowData>({
   // Only keys that changed are written; `serialize` leaves defaults out, so those keys clear from the URL.
   const write = (change: (prev: TableUrlState) => Partial<TableUrlState>) =>
     setRaw((prevRaw) => {
-      const prev = toUrlState(prevRaw, rowCount);
+      // The stored count belongs to the rendered filters: once an earlier call in this batch changed them, it is stale.
+      const stale = prevRaw.filters !== raw.filters || prevRaw.join !== raw.join;
+      const prev = toUrlState(prevRaw, stale ? null : rowCount);
       const patch = change(prev);
       // A rejected update must not write anything, not even the clamped page.
       if (Object.keys(patch).length === 0) return {};
@@ -166,12 +170,21 @@ export function useDataTable<TData extends RowData>({
       );
     });
 
+  const allColumns = useMemo(() => filterable(columns), [columns]);
   const table = useTable({
     features,
-    columns,
+    columns: allColumns,
     data,
     getRowId,
-    state: { pagination, sorting },
+    // The whole model is the global filter: `filterByModel` runs core `evaluate` on each row.
+    state: {
+      pagination,
+      sorting,
+      globalFilter: server || model.rules.length === 0 ? undefined : model,
+    },
+    globalFilterFn: filterByModel,
+    getColumnCanGlobalFilter: () => true,
+    manualFiltering: server,
     onPaginationChange: (updater: Updater<PaginationState>) =>
       void write((prev) => {
         const next = functionalUpdate(updater, {
@@ -195,8 +208,28 @@ export function useDataTable<TData extends RowData>({
     manualSorting: server,
     manualPagination: server,
     pageCount: server ? pageCount : undefined,
+    rowCount: server ? totalRows : undefined,
     autoResetPageIndex: false,
   });
 
-  return { table, query };
+  const count = server ? null : table.getPrePaginatedRowModel().rows.length;
+  if (count !== filtered) setFiltered(count);
+
+  const setModel: DataTableFilters["setModel"] = (next) =>
+    void write((prev) => {
+      const filters = functionalUpdate(next, prev.filters);
+      // Returning the same model is "nothing to do": no write, and the page stays.
+      return filters === prev.filters ? {} : { filters, page: 1 };
+    });
+  const filters: DataTableFilters = {
+    model,
+    count: table.getRowCount(),
+    setModel,
+    setRule: (column, operator, value) =>
+      setModel((prev) => withRule(prev, column, operator, value)),
+    reset: () => setModel(NO_FILTERS),
+    facetCounts: (column) => (server ? undefined : facetCounts(table, model, column)),
+  };
+
+  return { table, query, filters };
 }

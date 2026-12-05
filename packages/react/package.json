@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@internationalized/date": "3.12.4",
     "@repo/ui-aria": "*",
     "@repo/ui-base": "*",
     "@repo/ui-radix": "*",

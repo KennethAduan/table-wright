@@ -5,8 +5,8 @@ description: The filter model and client-side evaluation.
 
 A filter model is a list of rules joined with `and` or `or`. `evaluate` applies it to a row. In server mode the model is sent to the backend as-is, inside the query from [`toQuery`](/docs/core/url).
 
-<Callout type="warn" title="Not wired into the Data Table yet">
-  The React `useDataTable` hook reads and keeps `filters` and `join` in the URL, and exposes them in `query.where`. It has no filter setter and does not filter rows in client mode. Callers wire that themselves: write the URL keys, then call `evaluate` (client) or send `query.where` to your data layer (server). A filter UI is planned.
+<Callout title="In the Data Table">
+  The React `useDataTable` hook keeps `filters` and `join` in the URL, filters client-mode rows with `evaluate` (before sorting and paging), and returns a `filters` object to change them. In server mode it does not filter: send `query.where` to your data layer. See [useDataTable](/docs/data-table/use-data-table).
 </Callout>
 
 ## API

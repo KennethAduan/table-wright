@@ -1,9 +1,9 @@
 ---
 title: Data Table
-description: A native table on TanStack Table v9, with page, page size and sort in the URL.
+description: A native table on TanStack Table v9, with page, page size, sort and filters in the URL.
 ---
 
-The Data Table is for lists, admin pages and dashboards. It renders a real `<table>`, keeps state in `data-*` attributes and `aria-sort`, and puts page, page size and sort in the URL through [nuqs](https://nuqs.dev). The URL format comes from the [core `url` feature](/docs/core/url).
+The Data Table is for lists, admin pages and dashboards. It renders a real `<table>`, keeps state in `data-*` attributes and `aria-sort`, and puts page, page size, sort and filters in the URL through [nuqs](https://nuqs.dev). The URL format comes from the [core `url` feature](/docs/core/url).
 
 <DocsDemo />
 
@@ -39,9 +39,23 @@ The columns come from one small file that every base shares. Only the select col
 
 For server mode, see [Data fetching](/docs/data-fetching).
 
+## Toolbar and filters
+
+The demo above has the toolbar: a search box on the title, faceted filters for status and priority, and a date range for the created date. It comes from `DataTableToolbar`, which reads the column `meta` (an `enum` column with `options` gets a faceted filter, a `date` column gets a date filter) and the `filters` object from `useDataTable`. Everything is in the URL, so reloading or sharing the link keeps the view. Below 640px the filters move into one "Filters" drawer.
+
+```tsx
+const { table, filters } = useDataTable({ data, columns, mode: "client" });
+
+<DataTable table={table}>
+  <DataTableToolbar table={table} filters={filters} searchColumn="title">
+    <DataTableViewOptions table={table} />
+  </DataTableToolbar>
+</DataTable>
+```
+
 ## Not built yet
 
-The toolbar, faceted and date filters, the advanced filter builder, the action bar, skeleton and empty-state components are planned. The hook reads and keeps the URL keys `filters` and `join`, but has no filter setter, no UI, and does not filter client rows yet. See [URL format](/docs/data-table/url).
+The advanced filter builder, the action bar, skeleton and empty-state components are planned. See [URL format](/docs/data-table/url).
 
 <Cards>
   <Card title="useDataTable" href="/docs/data-table/use-data-table">

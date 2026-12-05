@@ -341,7 +341,7 @@ hooks/
 - nuqs is used **only** in `packages/react/hooks/use-data-table.ts`.
 - The hook uses nuqs parsers built on top of `core/url` serialize/parse, so URL format is identical across frameworks.
 - Defaults are left out of the URL (clean URLs: `?page=2&sort=title.asc`).
-- Filter and search changes are debounced and use `shallow: false` only in server mode, so the server refetches.
+- Text search is debounced (300 ms after the last key). Discrete choices commit immediately: a facet checkbox, a date range once both ends are chosen (the same day twice is one day), and Reset. Filter and search writes use `shallow: false` only in server mode, so the server refetches.
 - Docs show the required `NuqsAdapter` setup for the Next.js App Router.
 
 **URL format (proposal):**

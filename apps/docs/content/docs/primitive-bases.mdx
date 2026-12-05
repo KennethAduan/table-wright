@@ -21,8 +21,8 @@ The bases differ in API: `asChild` against `render`, checkbox and select props, 
 
 | Files | Where | Why |
 | --- | --- | --- |
-| `use-data-table.ts`, `sort-state.ts`, `page-sizes.ts` | shared, `data-table/` | No UI. One copy, so behavior cannot drift between bases. |
-| `data-table.tsx`, `data-table-column-header.tsx`, `data-table-pagination.tsx`, `data-table-select-column.tsx`, `data-table-view-options.tsx` | one copy each in `base/`, `radix/`, `aria/` | The checkbox, select, menu and button APIs differ. |
+| `use-data-table.ts`, `use-url-state.ts`, `use-search-filter.ts`, `use-is-mobile.ts`, `filter-model.ts`, `filter-rows.ts`, `date-range.ts`, `sort-state.ts`, `page-sizes.ts` | shared, `data-table/` | No UI. One copy, so behavior cannot drift between bases. |
+| `data-table.tsx`, `data-table-column-header.tsx`, `data-table-pagination.tsx`, `data-table-select-column.tsx`, `data-table-view-options.tsx`, `data-table-toolbar.tsx`, `data-table-faceted-filter.tsx`, `data-table-date-filter.tsx` | one copy each in `base/`, `radix/`, `aria/` | The checkbox, select, menu, button, popover, command, calendar and drawer APIs differ. |
 
 Every per-base copy has the same file names, exported names and props. Each one imports only its own `@repo/ui-<base>` package. The test suite runs against all three.
 

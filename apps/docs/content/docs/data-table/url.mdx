@@ -3,7 +3,7 @@ title: URL format
 description: Which keys the table writes to the address bar, and what is left out.
 ---
 
-The URL holds **page, page size and sort**. A link restores that view. Row selection and column visibility are local to the table and are not in the URL. The format is produced by the [core `url` feature](/docs/core/url), so it is the same in every framework.
+The URL holds **page, page size, sort and filters**. A link restores that view. Row selection and column visibility are local to the table and are not in the URL. The format is produced by the [core `url` feature](/docs/core/url), so it is the same in every framework.
 
 ```
 ?page=2&perPage=20&sort=createdAt.desc,title.asc&filters=[{"id":"1","column":"title","operator":"contains","value":"a"}]&join=or
@@ -19,7 +19,9 @@ The URL holds **page, page size and sort**. A link restores that view. Row selec
 
 Defaults are omitted, so URLs stay short: `?page=2&sort=title.asc`.
 
-The hook reads `filters` and `join` from the URL and keeps them when page or sort change, and they reach `query.where`. It has **no filter setter and does not filter client rows yet**, and there is no filter UI. To use filters today, write the two keys yourself (for example with core `serialize`) and apply `query.where`: with core `evaluate` in client mode, or in your data layer in server mode.
+The toolbar writes `filters` as a JSON array with one rule per column: the search box a `contains` rule on the search column, a faceted filter an `in` rule, a date filter a `between` rule with two ISO strings (`["2026-03-01T00:00:00.000Z","2026-03-05T23:59:59.999Z"]`, whole UTC days). Rule ids are the column ids. `join` stays `and` unless you call `filters.setModel` yourself. A filter change goes back to page 1, keeps the sort, and writes only the keys that changed. The search box waits 300 ms after the last key before it writes.
+
+In client mode the hook filters the rows with core `evaluate`, before sorting and paging. In server mode it does not filter: the model reaches your data layer in `query.where`.
 
 ## Reading it yourself
 

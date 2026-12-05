@@ -11,10 +11,13 @@ description: The markup and keyboard behavior the Data Table has today, and what
 - Row checkboxes are named "Select row 3". "Select all" shows the indeterminate state.
 - Every control is a real button, checkbox, select or menu from the shadcn base you chose, so it is reachable and operable with the keyboard. The pagination controls have names such as "Go to next page".
 
+- Filters are operable by keyboard: the faceted filter opens with Enter or Space, you type to narrow the list, choose with Enter (Arrow Down first in React Aria), and Escape closes it and returns focus to the trigger. Trigger names include the selection ("Status: Todo, Done").
+- A `role="status"` live region in the toolbar announces the result count ("24 results", "1 result"), after a debounced search settles, not on each keystroke. The open drawer, and popovers that hide the page from screen readers (React Aria), carry their own copy. In server mode it counts the rows on the page unless you pass `rowCount`.
+- Filter popovers are named ("Status filter", "Created filter"), and the drawer gives focus back to the "Filters" button when it closes, also on Escape.
+- Reset moves focus to the search box instead of dropping it when the button disappears.
+
 ## Planned
 
-- Filters reachable and operable by keyboard, with popovers that return focus.
-- A live region that announces result counts after filtering ("24 results").
 - axe-core in CI on every demo page, with a goal of zero violations, and keyboard-only end-to-end tests per feature.
 
 ## Check a table yourself

@@ -4,6 +4,7 @@ import { DataTable } from "@/components/tablewright/data-table/aria/data-table";
 import { DataTableColumnHeader } from "@/components/tablewright/data-table/aria/data-table-column-header";
 import { DataTablePagination } from "@/components/tablewright/data-table/aria/data-table-pagination";
 import { selectColumn } from "@/components/tablewright/data-table/aria/data-table-select-column";
+import { DataTableToolbar } from "@/components/tablewright/data-table/aria/data-table-toolbar";
 import { DataTableViewOptions } from "@/components/tablewright/data-table/aria/data-table-view-options";
 import { useDataTable } from "@/components/tablewright/data-table/use-data-table";
 import { makeColumns, tasks } from "./tasks-columns";
@@ -16,7 +17,7 @@ const columns = makeColumns(
 );
 
 export default function TasksTable() {
-  const { table } = useDataTable({
+  const { table, filters } = useDataTable({
     data: tasks,
     columns,
     mode: "client",
@@ -25,7 +26,9 @@ export default function TasksTable() {
   return (
     <div className="flex flex-col gap-4">
       <DataTable table={table}>
-        <DataTableViewOptions table={table} />
+        <DataTableToolbar table={table} filters={filters} searchColumn="title">
+          <DataTableViewOptions table={table} />
+        </DataTableToolbar>
       </DataTable>
       <DataTablePagination table={table} />
     </div>

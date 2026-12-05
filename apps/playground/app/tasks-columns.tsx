@@ -1,7 +1,13 @@
 import type { DataTableColumnDef } from "@tablewright/react/data-table/use-data-table";
-import { makeTasks, type Task } from "./tasks";
+import { PRIORITIES, STATUSES, makeTasks, type Task } from "./tasks";
 
 export const tasks = makeTasks(200);
+
+const options = (values: readonly string[]) =>
+  values.map((value) => ({
+    value,
+    label: value.charAt(0).toUpperCase() + value.slice(1).replace("-", " "),
+  }));
 
 /** The same columns for every base: only the select column and the sort header come from the base's own files. */
 export function makeColumns(
@@ -12,8 +18,8 @@ export function makeColumns(
     selectColumn(),
     { accessorKey: "id", header: header("ID"), meta: { kind: "text", label: "ID" } },
     { accessorKey: "title", header: header("Title"), meta: { kind: "text", label: "Title" } },
-    { accessorKey: "status", header: header("Status"), meta: { kind: "enum", label: "Status" } },
-    { accessorKey: "priority", header: header("Priority"), meta: { kind: "enum", label: "Priority" } },
+    { accessorKey: "status", header: header("Status"), meta: { kind: "enum", label: "Status", options: options(STATUSES) } },
+    { accessorKey: "priority", header: header("Priority"), meta: { kind: "enum", label: "Priority", options: options(PRIORITIES) } },
     {
       accessorKey: "createdAt",
       header: header("Created"),

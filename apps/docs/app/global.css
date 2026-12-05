@@ -54,11 +54,11 @@ html > body[data-scroll-locked] {
   }
 }
 
-/* Docs reading: ~65-75 characters per line (64ch of Fira Sans is about 78), no one-word last lines. Code and tables keep their width. */
+/* Docs and landing reading: ~65-75 characters per line (64ch of Fira Sans is about 78), no one-word last lines. Code and tables keep their width. */
 .prose :where(p, ul, ol) {
   max-width: 64ch;
 }
-article :where(p, li) {
+main :where(p, li) {
   text-wrap: pretty;
 }
 .prose :where(h1, h2, h3, h4) {
@@ -85,3 +85,11 @@ article .prose-no-margin > p {
 .shiki span[style*="--shiki-light:#D73A49" i] { --shiki-light: #b31d28 !important; }
 .shiki span[style*="--shiki-light:#22863A" i] { --shiki-light: #1a6b2c !important; }
 .shiki span[style*="--shiki-dark:#6A737D" i] { --shiki-dark: #9aa4af !important; }
+
+/* Callouts keep the tint and the leading icon; the stock side bar down a rounded box goes. */
+article div[style*="--callout-color"] {
+  padding-inline-start: 0.75rem;
+}
+article div[style*="--callout-color"] > [role="none"] {
+  display: none;
+}

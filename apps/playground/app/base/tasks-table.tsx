@@ -8,6 +8,8 @@ import { DataTableToolbar } from "@tablewright/react/data-table/base/data-table-
 import { DataTableViewOptions } from "@tablewright/react/data-table/base/data-table-view-options";
 import { useDataTable } from "@tablewright/react/data-table/use-data-table";
 import { makeColumns, tasks } from "../tasks-columns";
+import { TaskActions } from "./task-actions";
+import { useState } from "react";
 
 // Module scope: TanStack needs stable `data` and `columns`.
 const columns = makeColumns(
@@ -17,15 +19,38 @@ const columns = makeColumns(
 );
 
 export function TasksTable() {
+  // Local demo state: the actions below edit it, a reload resets it.
+  const [rows, setRows] = useState(tasks);
   const { table, filters } = useDataTable({
-    data: tasks,
+    data: rows,
     columns,
     mode: "client",
     getRowId: (task) => task.id,
   });
   return (
     <div className="flex flex-col gap-4">
-      <DataTable table={table}>
+      <DataTable
+        table={table}
+        actionBar={
+          <TaskActions
+            table={table}
+            onMarkDone={(ids) =>
+              setRows((prev) =>
+                prev.map((task) => (ids.includes(task.id) ? { ...task, status: "done" } : task)),
+              )
+            }
+            onDelete={(ids) => {
+              setRows((prev) => prev.filter((task) => !ids.includes(task.id)));
+              // Only the deleted rows: a selection on another page stays.
+              table.setRowSelection((selection) =>
+                Object.fromEntries(Object.entries(selection).filter(([id]) => !ids.includes(id))),
+              );
+              // The Delete button is gone: move focus to a control that is still there, after the dialog restores it.
+              setTimeout(() => document.querySelector<HTMLElement>('[aria-label="Select all"]')?.focus());
+            }}
+          />
+        }
+      >
         <DataTableToolbar table={table} filters={filters} searchColumn="title">
           <DataTableViewOptions table={table} />
         </DataTableToolbar>

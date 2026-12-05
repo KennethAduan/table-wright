@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DataTable } from "@/components/tablewright/data-table/base/data-table";
 import { DataTableColumnHeader } from "@/components/tablewright/data-table/base/data-table-column-header";
 import { DataTablePagination } from "@/components/tablewright/data-table/base/data-table-pagination";
+import { DataTableSkeleton } from "@/components/tablewright/data-table/base/data-table-skeleton";
 import {
   useDataTable,
   useDataTableQuery,
@@ -67,7 +68,8 @@ export function TasksTable() {
   return (
     <>
       {failed && <p role="alert">Could not load tasks.</p>}
-      <DataTable table={table} />
+      {/* Skeleton only while the first request is pending. After a failure, the error above is what the user needs. */}
+      {page || failed ? <DataTable table={table} /> : <DataTableSkeleton columnCount={columns.length} />}
       <DataTablePagination table={table} />
     </>
   );

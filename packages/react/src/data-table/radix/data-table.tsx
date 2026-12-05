@@ -10,6 +10,7 @@ import {
 import { cn } from "@repo/ui-radix/lib/utils";
 import type { ReactNode } from "react";
 import { ariaSort, effectiveSortIds, sortPriority } from "../sort-state";
+import { selectedPageRows, selectionText } from "../selection";
 import type { DataTableInstance } from "../use-data-table";
 
 interface DataTableProps<TData extends RowData> {
@@ -17,6 +18,8 @@ interface DataTableProps<TData extends RowData> {
   className?: string;
   /** Rendered above the table (toolbar slot). */
   children?: ReactNode;
+  /** A `DataTableActionBar`. Rendered under the table only while a row on the page is selected. */
+  actionBar?: ReactNode;
 }
 
 /** Renders a native `<table>` from a table instance. It does not fetch data. */
@@ -24,11 +27,13 @@ export function DataTable<TData extends RowData>({
   table,
   className,
   children,
+  actionBar,
 }: DataTableProps<TData>) {
   const rows = table.getRowModel().rows;
+  const selected = actionBar ? selectedPageRows(table).length : 0;
   const sortIds = effectiveSortIds(table);
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div data-slot="data-table" className={cn("flex flex-col gap-2", className)}>
       {children}
       <div className="rounded-md border">
         <Table>
@@ -85,6 +90,13 @@ export function DataTable<TData extends RowData>({
           </TableBody>
         </Table>
       </div>
+      {actionBar && (
+        // Always mounted, so screen readers announce the text when it changes.
+        <div role="status" className="sr-only">
+          {selected > 0 && selectionText(table, selected)}
+        </div>
+      )}
+      {selected > 0 && actionBar}
     </div>
   );
 }

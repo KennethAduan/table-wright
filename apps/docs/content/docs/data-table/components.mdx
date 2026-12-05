@@ -1,6 +1,6 @@
 ---
 title: Components
-description: DataTable, DataTableToolbar, the filters, header, pagination, view options and selectColumn.
+description: DataTable, the toolbar, filters, header, pagination, view options, selectColumn, action bar and skeleton.
 ---
 
 Components take a `table` instance and render it. They do not fetch data. Every component below exists once per base, with the same name and props, in `data-table/base/`, `data-table/radix/` and `data-table/aria/`. All action buttons are `type="button"`, so a table works inside a `<form>`.
@@ -20,6 +20,7 @@ Components take a `table` instance and render it. They do not fetch data. Every 
 | `table` | `DataTableInstance<TData>` | From `useDataTable`. |
 | `className` | `string` | Merged with `cn()`. |
 | `children` | `ReactNode` | A slot above the table, for a toolbar. |
+| `actionBar` | `ReactNode` | A [`DataTableActionBar`](#datatableactionbar), rendered under the table only while a row on the page is selected. |
 
 Renders a native `<table>`. Hidden columns are removed from the header and the body. An empty table renders an empty-state row.
 
@@ -90,6 +91,62 @@ const columns = [selectColumn(), /* … */];
 ```
 
 A checkbox column. The header checkbox is named "Select all" and shows the indeterminate state when only some rows on the page are selected. Row checkboxes are named "Select row N".
+
+## DataTableActionBar
+
+```tsx
+import { selectedPageRows } from "@/components/tablewright/data-table/selection";
+
+function TaskActions({ table }: { table: DataTableInstance<Task> }) {
+  return (
+    <DataTableActionBar table={table}>
+      <Button onClick={() => archive(selectedPageRows(table).map((row) => row.original.id))}>Archive</Button>
+    </DataTableActionBar>
+  );
+}
+
+<DataTable table={table} actionBar={<TaskActions table={table} />} />
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `table` | `DataTableInstance<TData>` | From `useDataTable`. |
+| `className` | `string` | Merged with `cn()`. |
+| `children` | `ReactNode` | Your action buttons, between the count and "Clear selection". |
+
+Bulk actions for the selected rows. Select a row in the demo above to see it. The bar shows "3 rows selected on this page" (without "on this page" when there is one page), your buttons, and a "Clear selection" button. It sticks to the bottom of the viewport while the table is on screen, and sits under the table, above the pagination, when the table ends. Escape inside the bar clears the selection.
+
+**The count is the selected rows on the current page.** That is the same count as the header checkbox and the "N of M row(s) selected" in `DataTablePagination`. Selecting a row on page 1 and moving to page 2 hides the bar; it comes back on page 1. "Clear selection" deselects the current page.
+
+<Callout type="warn" title="Act on selectedPageRows, not getSelectedRowModel">
+  `table.getSelectedRowModel()` also holds selected rows on other pages, and rows a filter hides. A
+  button that uses it would act on rows the bar did not count. `selectedPageRows(table)` returns
+  exactly the counted rows. In server mode it is the rows of the current response.
+</Callout>
+
+`DataTable` keeps a visually hidden `role="status"` region mounted while you pass `actionBar`, and writes "3 rows selected" into it when the count changes, so screen readers announce it. After "Clear selection" or Escape, focus moves to "Select all", because the focused button leaves the page. The bar does the same whenever it unmounts while focus is inside it, for example when "Mark done" makes the rows leave an active filter. A confirm dialog opened from an action is out of the bar in the DOM: Escape there closes the dialog and does not clear the selection. When that dialog closes, the dialog library tries to return focus to a button that may be gone, so an action that deletes rows should focus "Select all" itself.
+
+<Callout type="warn" title="Mutable data with row selection needs getRowId">
+  In client mode the default row id is the row's index. When an action deletes or reorders rows, the
+  selection then moves to whichever row now has that index. Pass `getRowId: (row) => row.id` to
+  `useDataTable`. To drop only the deleted rows from the selection, call
+  `table.setRowSelection((selection) => ...)` with their ids removed, not `table.resetRowSelection()`:
+  that also clears the selection on other pages.
+</Callout>
+
+## DataTableSkeleton
+
+```tsx
+if (!page) return <DataTableSkeleton columnCount={columns.length} rowCount={10} />;
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `columnCount` | `number` | Columns, for example `columns.length`. |
+| `rowCount` | `number` | Rows, default 10 (the default page size). |
+| `className` | `string` | Merged with `cn()`. |
+
+A loading placeholder with the same markup as `DataTable`: a native table with `aria-busy="true"`, a visually hidden "Loading" caption that gives the table its accessible name, a header row and `rowCount` rows of shadcn `Skeleton`. Rows have the same height as one-line cells, so when the loaded page has `rowCount` rows they do not move the page when they arrive; a shorter last page, or a page size other than `rowCount`, still changes the height. Column widths are not matched (the real columns size to their content), and cells taller than one line need your own skeleton. The pulse stops under `prefers-reduced-motion`. See it in the [client-side recipe](/docs/data-fetching/client-side).
 
 ## Types
 

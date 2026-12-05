@@ -197,7 +197,8 @@ async function shadcnAdd(aliases: Record<string, string>) {
   }
 }
 
-describe("shadcn add <url>", () => {
+// Runs the real shadcn CLI: ~7s on a CI runner, past the 5s default.
+describe("shadcn add <url>", { timeout: 60_000 }, () => {
   it("puts the files under the user's own lib and components aliases, where the imports point", async () => {
     // `aliases.lib` is not `@/lib`: the core must land in src/shared and the imports must say so.
     expect(await shadcnAdd({ lib: "~/shared" })).toEqual({ coreFolder: "src/shared", hookImport: "~/shared/tablewright" });

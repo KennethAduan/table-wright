@@ -116,7 +116,7 @@ describe("writeItems", () => {
 });
 
 describe("updating a file", () => {
-  const old = addStamp("core/a.ts", "0.0.1", "export const old = 1;\n");
+  const old = addStamp("core/@lib/tablewright/a.ts", "0.0.1", "export const old = 1;\n");
   const setup = async () => {
     const cwd = await temp();
     await mkdir(join(cwd, "src/lib/tablewright"), { recursive: true });
@@ -143,6 +143,38 @@ describe("updating a file", () => {
     await symlink(real, file);
     await expect(writeItems([item("@lib/tablewright/a.ts")], config, aliases, cwd)).rejects.toThrow("is a symlink");
     expect(await readFile(real, "utf8")).toBe(old);
+  });
+});
+
+describe("what one item may write", () => {
+  const named = (name: string, ...targets: string[]) => ({ ...item(...targets), name }) as unknown as RegistryItem;
+
+  it("rejects two items that write the same target, naming both, and writes nothing", async () => {
+    const cwd = await temp();
+    await expect(writeItems([named("one", "@lib/tablewright/a.ts"), named("two", "@lib/tablewright/b.ts", "@lib/tablewright/a.ts")], config, aliases, cwd)).rejects.toThrow(
+      "one and two both write src/lib/tablewright/a.ts",
+    );
+    expect(await readdir(cwd)).toEqual([]);
+  });
+
+  it("does not replace an unedited file whose stamp names another registry file", async () => {
+    const cwd = await temp();
+    await mkdir(join(cwd, "src/lib/tablewright"), { recursive: true });
+    const foreign = addStamp("core/other.ts", "0.0.1", "export const other = 1;\n");
+    await writeFile(join(cwd, "src/lib/tablewright/a.ts"), foreign);
+    expect(await writeItems([named("core", "@lib/tablewright/a.ts")], config, aliases, cwd, { update: true })).toEqual([{ path: "src/lib/tablewright/a.ts", status: "skipped" }]);
+    expect(await readFile(join(cwd, "src/lib/tablewright/a.ts"), "utf8")).toBe(foreign);
+  });
+
+  it("does not overwrite saved originals another run saved while this one was writing", async () => {
+    const cwd = await temp();
+    await writeItems([named("seed", "@lib/tablewright/seed.ts")], config, aliases, cwd);
+    const many = Array.from({ length: 30 }, (_, index) => `@lib/tablewright/b${index}.ts`);
+    // The second run has many files to write, so the first one saves its originals while it is still busy.
+    const [, slow] = await Promise.allSettled([writeItems([named("fast", "@lib/tablewright/fast.ts")], config, aliases, cwd), writeItems([named("slow", ...many)], config, aliases, cwd)]);
+    expect(slow.status).toBe("rejected");
+    expect((slow as PromiseRejectedResult).reason.message).toContain(".tablewright/base.json changed while this ran");
+    expect(Object.keys(JSON.parse(await readFile(join(cwd, ".tablewright/base.json"), "utf8")) as object)).toEqual(["fast", "seed"]);
   });
 });
 

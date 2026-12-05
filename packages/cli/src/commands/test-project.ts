@@ -1,5 +1,7 @@
-import { buildRegistry } from "@repo/registry/build";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { buildRegistry, type RegistryItem } from "@repo/registry/build";
+import type { Base } from "@repo/registry/canonical";
+import { addStamp, parseStamp } from "@repo/registry/stamp";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -12,6 +14,37 @@ export async function buildTestRegistry() {
   const outDir = await mkdtemp(join(tmpdir(), "tablewright-registry-"));
   await buildRegistry({ root: repoRoot, outDir });
   return outDir;
+}
+
+export type RegistryFile = RegistryItem["files"][number];
+
+/** Replaces the body of a registry file, keeping its path: the stamp is written again for the new body. */
+export const setBody = (file: RegistryFile, body: string) => void (file.content = addStamp(file.path, "0.1.0", body));
+export const bodyOf = (file: RegistryFile) => parseStamp(file.content)!.body;
+
+/**
+ * The next release of a built registry: a copy in which `edit` may change the items (bodies, files, dependencies).
+ * Every file is stamped with `version` again and the `registry.json` index follows, as a real build does.
+ */
+export async function nextRegistry(registry: string, edit: (items: Record<string, RegistryItem>) => void, { base = "base", version = "0.2.0" }: { base?: Base; version?: string } = {}) {
+  const dir = await mkdtemp(join(tmpdir(), "tablewright-registry-next-"));
+  projects.push(dir);
+  await cp(registry, dir, { recursive: true });
+  const folder = join(dir, "react", base);
+  const index = JSON.parse(await readFile(join(folder, "registry.json"), "utf8")) as { items: { name: string; files: unknown[]; meta: { version: string } }[] };
+  const items: Record<string, RegistryItem> = {};
+  for (const { name } of index.items) items[name] = JSON.parse(await readFile(join(folder, `${name}.json`), "utf8")) as RegistryItem;
+  edit(items);
+  for (const entry of index.items) {
+    const item = items[entry.name]!;
+    item.meta.version = version;
+    for (const file of item.files) file.content = addStamp(file.path, version, parseStamp(file.content)!.body);
+    entry.meta.version = version;
+    entry.files = item.files.map(({ content: _content, ...file }) => file);
+    await writeFile(join(folder, `${entry.name}.json`), `${JSON.stringify(item, null, 2)}\n`);
+  }
+  await writeFile(join(folder, "registry.json"), `${JSON.stringify(index, null, 2)}\n`);
+  return dir;
 }
 
 /** Makes the CLI use the `shadcn` of this repository instead of `npx shadcn@latest`. */

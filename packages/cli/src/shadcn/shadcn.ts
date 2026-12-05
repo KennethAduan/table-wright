@@ -132,8 +132,8 @@ export function defaultPaths(project: ShadcnProject) {
   };
 }
 
-/** Components shadcn would prompt to overwrite are left out: the user's version stays. */
-export async function addComponents(names: string[], project: ShadcnProject, manager: PackageManager, run: Run) {
+/** The components that are not in the project's `ui` folder yet. */
+export async function missingComponents(names: string[], project: ShadcnProject) {
   const missing: string[] = [];
   for (const name of names) {
     const exists = await Promise.any(["tsx", "jsx"].map((ext) => access(join(project.resolvedPaths.ui, `${name}.${ext}`)))).then(
@@ -142,6 +142,12 @@ export async function addComponents(names: string[], project: ShadcnProject, man
     );
     if (!exists) missing.push(name);
   }
+  return missing;
+}
+
+/** Components shadcn would prompt to overwrite are left out: the user's version stays. */
+export async function addComponents(names: string[], project: ShadcnProject, manager: PackageManager, run: Run) {
+  const missing = await missingComponents(names, project);
   missing.forEach(assertComponentName);
   if (missing.length) await run([...shadcnCommand(manager), "add", "--yes", "--", ...missing], { cwd: project.resolvedPaths.cwd });
   return missing;

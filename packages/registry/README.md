@@ -57,6 +57,8 @@ Every file starts with the two lines from spec §11:
 
 `sha` is the first 7 hex characters of the SHA-256 of the body (the file without these two lines), as LF text without a BOM: CRLF line endings and a BOM do not make a file "edited". Any other rewrite does, for example a formatter that changes the file. The CLI writes its own stamp when it rewrites imports for the user's aliases, so the hash always matches the file as copied. `shadcn add <url>` does not keep the stamp, so the CLI treats those files as user-owned.
 
+The stamp's `sha` is also how `tablewright diff` and `update` tell whether upstream changed since you copied a file. The old version of a file is not served by the registry: the CLI saves what it wrote in the project (`.tablewright/base.json`) for the three-way merge, so the registry needs no versioned paths.
+
 ## Public API
 
 - `buildRegistry({ root, outDir })` (`build.ts`): writes the output and returns the items per base.

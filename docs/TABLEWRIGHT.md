@@ -384,8 +384,8 @@ Published to npm as `tablewright`. Commands:
 |---|---|
 | `init` | Detects framework (from `package.json`), Tailwind setup, `components.json` aliases and the shadcn base (`base`, `radix` or `aria`). `components.json` has no raw `base` field, so the CLI uses the `base` that shadcn itself resolves (its loaded config), not a prefix match on `style`: legacy styles such as `new-york` and `default` resolve to Radix without a `radix-` prefix. Base UI only when shadcn cannot resolve one. Writes `tablewright.json` config. Copies `core/` and `styles.css`. |
 | `add <item...>` | Copies components (e.g. `data-table`, `data-grid`, `data-table-advanced-filter`) and installs their npm deps (TanStack, nuqs, required shadcn components via the shadcn CLI). |
-| `diff [item]` | Shows what changed upstream since your copied version, file by file. |
-| `update [item]` | Applies upstream changes. Overwrites files you haven't edited; for edited files, writes a `.rej`/three-way merge proposal instead of clobbering. |
+| `diff [item...]` | Shows what changed upstream since your copied version, file by file, with a unified diff. Exit code 0 nothing to update, 1 updates exist, 2 error; `--json` for tools. |
+| `update [item...]` | Applies upstream changes. Overwrites files you haven't edited; for edited files, writes a three-way merge proposal (`<file>.tablewright-merge`) instead of clobbering. `--dry-run` writes nothing. |
 | `list` | Shows available items and which are installed + their versions. |
 
 ### Version stamps
@@ -397,7 +397,7 @@ Every copied file starts with a header the CLI can read:
 // You own this file. Run `npx tablewright diff` before updating.
 ```
 
-The CLI compares your file's hash with the stamped hash to know if you've edited it.
+The CLI compares your file's hash with the stamped hash to know if you've edited it. The stamped hash is also the hash of the upstream body the file came from, so it tells whether upstream changed since. The three-way merge base is what the CLI wrote, saved in `.tablewright/base.json` (commit it).
 
 ### Config (`tablewright.json`)
 
@@ -549,7 +549,7 @@ Order only; no dates yet.
 ### Phase 1c: Distribution
 - [x] `packages/registry`: build shadcn-compatible JSON with version stamps (`bun run registry:build`; not deployed yet)
 - [x] `packages/cli`: `init`, `add`, `list` (not published yet)
-- [ ] `diff`, `update` with edited-file detection
+- [x] `diff`, `update` with edited-file detection (`.tablewright-merge` three-way proposals, saved originals in `.tablewright/base.json`)
 - [ ] Publish CLI `tablewright@0.1.0`, deploy docs
 - [ ] `llms.txt`, benchmarks page, launch post
 

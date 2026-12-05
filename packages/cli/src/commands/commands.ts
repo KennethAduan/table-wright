@@ -1,11 +1,12 @@
 import { join } from "node:path";
-import { parseStamp, isEdited } from "@repo/registry/stamp";
-import { assertCompatible, destination, installPackages, readIfExists, readUserAliases, writeItems } from "../install/install";
+import { parseStamp, isEdited, normalizeText } from "@repo/registry/stamp";
+import { createTwoFilesPatch } from "diff";
+import { assertCompatible, destination, installPackages, missingPackages, planItems, readIfExists, readUserAliases, savedItems, writeItems, type FileState, type PlannedFile } from "../install/install";
 import { CONFIG_FILE, DEFAULT_REGISTRY, readConfig, writeConfig, type TablewrightConfig } from "../project/config";
 import { CliError, detectFramework, detectPackageManager, readJson, type PackageJson } from "../project/project";
 import { run as defaultRun, type Run } from "../project/run";
 import { fetchJson, resolveItems } from "../registry/registry";
-import { addComponents, coreAlias, defaultPaths, readShadcn } from "../shadcn/shadcn";
+import { addComponents, coreAlias, defaultPaths, missingComponents, readShadcn } from "../shadcn/shadcn";
 
 export interface Context {
   cwd: string;
@@ -70,13 +71,42 @@ export async function add(options: AddOptions) {
   await install(options, await readConfig(options.cwd));
 }
 
-async function install(options: AddOptions, config: TablewrightConfig) {
-  const { cwd, items } = options;
+interface IndexItem {
+  name: string;
+  description: string;
+  files: { target: string }[];
+}
+
+const hasFile = async (item: IndexItem, config: TablewrightConfig, cwd: string) =>
+  (await Promise.all(item.files.map((file) => readIfExists(join(cwd, destination(file.target, config.paths)))))).some((content) => content !== undefined);
+
+/** The items named, or every item that has a file in the project or a saved original (its files may all have moved since). A named item must be installed: `add` is for new ones. */
+async function installedNames(items: string[], config: TablewrightConfig, registry: string, cwd: string) {
+  const index = await fetchJson<{ items: IndexItem[] }>(registry, `react/${config.base}/registry.json`, cwd);
+  const saved = new Set(await savedItems(cwd, config));
+  const installed = new Set<string>();
+  for (const item of index.items) if (saved.has(item.name) || (await hasFile(item, config, cwd))) installed.add(item.name);
+  for (const name of items) {
+    if (!installed.has(name) && index.items.some((item) => item.name === name)) throw new CliError(`${name} is not installed. Run \`tablewright add ${name}\` first.`);
+  }
+  return items.length ? items : [...installed];
+}
+
+interface InstallOptions extends AddOptions {
+  /** `update`: see `WriteOptions`. */
+  update?: boolean;
+  dryRun?: boolean;
+}
+
+async function install(options: InstallOptions, config: TablewrightConfig) {
+  const { cwd, update, dryRun } = options;
   const log = logOf(options);
   const run = options.run ?? defaultRun;
   const registry = options.registry ?? config.registry;
   const aliases = await readUserAliases(cwd, config);
-  const resolved = await resolveItems(items, { registry, base: config.base, cwd });
+  const names = update ? await installedNames(options.items, config, registry, cwd) : options.items;
+  if (!names.length) return log("No Tablewright items are installed. Run `tablewright add data-table`.");
+  const resolved = await resolveItems(names, { registry, base: config.base, cwd });
   const manager = await detectPackageManager(cwd);
   await assertCompatible(resolved.packages, cwd, manager);
   // Before any file is copied: shadcn adds the components of ITS base, which must be the base of the files.
@@ -85,13 +115,26 @@ async function install(options: AddOptions, config: TablewrightConfig) {
     throw new CliError(`${CONFIG_FILE} says the "${config.base}" base, but shadcn reports "${shadcn.base}", so the shadcn components it adds would not match these files. Fix components.json or ${CONFIG_FILE}, or use --no-install.`);
   }
 
-  for (const { path, status } of await writeItems(resolved.items, config, aliases, cwd)) {
-    log(status === "skipped" ? `skipped ${path}: you edited it` : `${status} ${path}`);
+  const results = await writeItems(resolved.items, config, aliases, cwd, { update, dryRun, warn: log });
+  for (const { path, status, conflicts, proposal } of results) {
+    if (update && status === "unchanged") continue;
+    if (status === "skipped") log(`skipped ${path}: you edited it`);
+    else if (status === "missing") log(`missing ${path}: you deleted it, so it is not restored (\`tablewright add\` restores it)`);
+    else if (status === "proposed") {
+      log(`${dryRun ? "would write" : "wrote"} ${proposal}: your edits merged with upstream, ${conflicts ? `${conflicts} conflict${conflicts > 1 ? "s" : ""} to resolve` : "no conflicts"}. ${path} is untouched.`);
+    } else log(dryRun ? `would ${status === "wrote" ? "write" : "update"} ${path}` : `${status} ${path}`);
+  }
+  if (update) {
+    for (const { path } of (await planItems(resolved.items, config, aliases, cwd)).removed) {
+      log(`removed upstream ${path}: Tablewright no longer ships it; delete it yourself if you do not need it`);
+    }
   }
 
-  if (options.install === false) {
-    if (resolved.packages.length) log(`Install: ${resolved.packages.join(" ")}`);
-    if (resolved.components.length) log(`Add the shadcn components: ${resolved.components.join(" ")}`);
+  if (options.install === false || dryRun) {
+    const packages = dryRun ? await missingPackages(resolved.packages, cwd) : resolved.packages;
+    const components = dryRun && shadcn ? await missingComponents(resolved.components, shadcn) : resolved.components;
+    if (packages.length) log(`${dryRun ? "Would install" : "Install"}: ${packages.join(" ")}`);
+    if (components.length) log(`${dryRun ? "Would add" : "Add"} the shadcn components: ${components.join(" ")}`);
     return;
   }
   const packages = await installPackages(resolved.packages, cwd, manager, run);
@@ -102,10 +145,102 @@ async function install(options: AddOptions, config: TablewrightConfig) {
   }
 }
 
-interface IndexItem {
-  name: string;
-  description: string;
-  files: { target: string }[];
+export interface UpdateOptions extends Context {
+  /** Items to update; none means every installed item. */
+  items?: string[];
+  /** Report what would happen and write nothing. */
+  dryRun?: boolean;
+  /** Install npm packages and shadcn components. `false` only prints what is needed. */
+  install?: boolean;
+}
+
+/**
+ * Applies upstream changes. A file you did not edit is replaced and new files are copied. A file you edited is never
+ * touched: when upstream changed it too, a merge of both goes next to it as `<file>.tablewright-merge`.
+ */
+export async function update(options: UpdateOptions) {
+  await install({ ...options, items: options.items ?? [], update: true }, await readConfig(options.cwd));
+}
+
+export interface DiffEntry {
+  item: string;
+  /** Path in the project. */
+  path: string;
+  state: FileState | "removed";
+  /** The version in your file's stamp; `null` without a stamp or file. */
+  installed: string | null;
+  /** The version in the registry; `null` for a file upstream no longer has. */
+  upstream: string | null;
+}
+
+export interface DiffResult {
+  files: DiffEntry[];
+  /** What `update` would install: npm packages (`name@version`) and shadcn components the items need and the project lacks. */
+  dependencies: { packages: string[]; components: string[] };
+  /** `update` would change something: an upstream change, a merge proposal, a new file or a dependency to install. A `restamp` is not one. */
+  updates: boolean;
+}
+
+export interface DiffOptions extends Context {
+  /** Items to check; none means every installed item. */
+  items?: string[];
+  /** Print the result as JSON instead of text. */
+  json?: boolean;
+}
+
+const UPDATES = new Set<FileState>(["upstream-changed", "conflict", "new"]);
+
+/** The patch from what your file came from to what upstream is now. */
+function patchOf(file: PlannedFile) {
+  const from = file.base ?? (file.existing === undefined ? "" : normalizeText(file.existing));
+  const note = file.state === "conflict" && file.base === undefined ? " (no saved original: this patch also undoes your edits)" : "";
+  return createTwoFilesPatch(file.path, file.path, from, file.content, "installed", "upstream").trimEnd() + note;
+}
+
+/** Shows what changed upstream since the versions you copied, file by file. Writes nothing. */
+export async function diff(options: DiffOptions): Promise<DiffResult> {
+  const { cwd } = options;
+  const log = logOf(options);
+  const config = await readConfig(cwd);
+  const registry = options.registry ?? config.registry;
+  const names = await installedNames(options.items ?? [], config, registry, cwd);
+  const resolved = names.length ? await resolveItems(names, { registry, base: config.base, cwd }) : undefined;
+  // A warning must not break `--json`.
+  const warn = options.json ? (message: string) => console.error(message) : log;
+  const planned = resolved ? await planItems(resolved.items, config, await readUserAliases(cwd, config), cwd, warn) : { files: [], removed: [] };
+  const dependencies = { packages: [] as string[], components: [] as string[] };
+  if (resolved) {
+    dependencies.packages = await missingPackages(resolved.packages, cwd);
+    if (resolved.components.length) {
+      const shadcn = await readShadcn(cwd, await detectPackageManager(cwd), options.run ?? defaultRun);
+      dependencies.components = await missingComponents(resolved.components, shadcn);
+    }
+  }
+  const entries: DiffEntry[] = [
+    ...planned.files.map((file) => ({ item: file.item, path: file.path, state: file.state, installed: file.installed ?? null, upstream: parseStamp(file.content)!.version })),
+    ...planned.removed.map((file) => ({ ...file, state: "removed" as const, installed: null, upstream: null })),
+  ];
+  const pending = dependencies.packages.length + dependencies.components.length > 0;
+  const result: DiffResult = {
+    files: entries.filter((entry) => entry.state !== "unchanged"),
+    dependencies,
+    updates: pending || entries.some((entry) => entry.state !== "removed" && UPDATES.has(entry.state)),
+  };
+  if (options.json) {
+    log(JSON.stringify(result, null, 2));
+    return result;
+  }
+  if (!names.length) log("No Tablewright items are installed. Run `tablewright add data-table`.");
+  for (const entry of result.files) {
+    log(`${entry.state.padEnd(16)} ${entry.path}${entry.installed && entry.upstream && entry.installed !== entry.upstream ? ` (${entry.installed} -> ${entry.upstream})` : ""}`);
+    const file = planned.files.find((candidate) => candidate.path === entry.path);
+    if (file && UPDATES.has(file.state)) log(patchOf(file));
+  }
+  if (dependencies.packages.length) log(`needs packages: ${dependencies.packages.join(" ")}`);
+  if (dependencies.components.length) log(`needs shadcn components: ${dependencies.components.join(" ")}`);
+  const count = result.files.filter((entry) => UPDATES.has(entry.state as FileState)).length;
+  log(result.updates ? `${count ? `${count} file${count > 1 ? "s" : ""} can be updated. ` : ""}Run \`tablewright update\` (add --dry-run to preview).` : "Nothing to update.");
+  return result;
 }
 
 /** Prints every item of the user's base and the version of its files in the project. */

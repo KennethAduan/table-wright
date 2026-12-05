@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildTestRegistry, makeProject, removeProjects, repoRoot } from "../commands/test-project";
+import { bodyOf, buildTestRegistry, makeProject, nextRegistry, removeProjects, repoRoot, setBody } from "../commands/test-project";
 
 const cli = join(import.meta.dirname, "../../dist/index.js");
 const stub = join(import.meta.dirname, "shadcn-stub.ts");
@@ -98,8 +98,8 @@ export function Tasks({ data }: { data: Task[] }) {
 }
 `;
 
-function cliRun(cwd: string, args: string[], env: Record<string, string>) {
-  return spawnSync(process.execPath, [cli, ...args, "--cwd", cwd, "--registry", registry], {
+function cliRun(cwd: string, args: string[], env: Record<string, string>, from = registry) {
+  return spawnSync(process.execPath, [cli, ...args, "--cwd", cwd, "--registry", from], {
     encoding: "utf8",
     env: { ...process.env, ...env, PATH: `${fakeBin}:${process.env["PATH"]}` },
   });
@@ -180,6 +180,87 @@ describe("--cwd", () => {
       expect(await readFile(log, "utf8")).toMatch(/^pnpm add /m);
     } finally {
       await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe.each(["base", "radix", "aria"])("update from registry 0.1.0 to 0.2.0, %s base", (base) => {
+  it("reports with exit codes, updates what you did not edit and proposes a merge for what you did", async () => {
+    // The fake package manager installs nothing, so the packages `add` asks for are listed here, as a real install would.
+    const dependencies = { next: "16.3.8", react: "19.2.8", "react-dom": "19.2.8", "@tanstack/react-table": "9.3.1", nuqs: "2.10.3", "lucide-react": "1.87.0", ...(base === "aria" && { "@internationalized/date": "3.12.4" }) };
+    const cwd = await makeProject({ style: `${base}-nova`, dependencies });
+    const env = {
+      TABLEWRIGHT_SHADCN: JSON.stringify([process.execPath, stub]),
+      STUB_BASE: base,
+      STUB_REPO: repoRoot,
+      STUB_UI_DIR: join(cwd, "src/components/ui"),
+      FAKE_PM_LOG: join(cwd, "pm.log"),
+    };
+    expect(cliRun(cwd, ["init"], env).status).toBe(0);
+    expect(cliRun(cwd, ["add", "data-table"], env).status).toBe(0);
+    const upToDate = cliRun(cwd, ["diff"], env);
+    expect(upToDate.status, upToDate.stdout + upToDate.stderr).toBe(0);
+    expect(upToDate.stdout).toContain("Nothing to update.");
+
+    const next = await nextRegistry(
+      registry,
+      (items) => {
+        for (const name of ["data-table.tsx", "data-table-toolbar.tsx"]) {
+          const file = items["data-table"]!.files.find((candidate) => candidate.path.endsWith(`/${name}`))!;
+          setBody(file, `// upstream 0.2.0\n${bodyOf(file)}`);
+        }
+      },
+      { base: base as "base" },
+    );
+    const folder = join(cwd, "src/components/tablewright/data-table");
+    const toolbar = join(folder, "data-table-toolbar.tsx");
+    await writeFile(toolbar, `${await readFile(toolbar, "utf8")}// mine\n`);
+
+    const pending = cliRun(cwd, ["diff"], env, next);
+    expect(pending.status).toBe(1);
+    expect(pending.stdout).toContain("2 files can be updated");
+    const json = JSON.parse(cliRun(cwd, ["diff", "--json"], env, next).stdout) as { updates: boolean; files: { path: string; state: string }[] };
+    expect(json.updates).toBe(true);
+    expect(json.files.map(({ path, state }) => [path.split("/").at(-1), state])).toEqual([
+      ["data-table.tsx", "upstream-changed"],
+      ["data-table-toolbar.tsx", "conflict"],
+    ]);
+
+    const dry = cliRun(cwd, ["update", "--dry-run"], env, next);
+    expect(dry.status, dry.stderr).toBe(0);
+    expect(await readFile(join(folder, "data-table.tsx"), "utf8")).not.toContain("upstream 0.2.0");
+
+    const updated = cliRun(cwd, ["update"], env, next);
+    expect(updated.status, updated.stderr + updated.stdout).toBe(0);
+    expect(await readFile(join(folder, "data-table.tsx"), "utf8")).toContain("// upstream 0.2.0\n");
+    expect(await readFile(toolbar, "utf8")).toMatch(/\/\/ mine\n$/);
+    const proposal = await readFile(`${toolbar}.tablewright-merge`, "utf8");
+    expect(proposal).toContain("// upstream 0.2.0\n");
+    expect(proposal).toContain("// mine\n");
+    expect(updated.stdout).toContain("no conflicts");
+
+    // The merge waits for you: still an update. Once you take it, nothing is left.
+    expect(cliRun(cwd, ["diff"], env, next).status).toBe(1);
+    await rename(`${toolbar}.tablewright-merge`, toolbar);
+    const done = cliRun(cwd, ["diff"], env, next);
+    expect(done.status, done.stdout).toBe(0);
+  });
+});
+
+describe("exit codes", () => {
+  it("diff exits 2 on an error, update exits 1", async () => {
+    const empty = await makeProject();
+    const diff = spawnSync(process.execPath, [cli, "diff", "--cwd", empty], { encoding: "utf8" });
+    expect(diff.status).toBe(2);
+    expect(diff.stderr).toContain("tablewright.json not found");
+    expect(spawnSync(process.execPath, [cli, "update", "--cwd", empty], { encoding: "utf8" }).status).toBe(1);
+  });
+
+  it("a bad argument is an error: exit 2 for diff, 1 for the other commands", async () => {
+    for (const [args, status] of [[["diff", "--bogus"], 2], [["diff", "--registry"], 2], [["--bogus", "diff"], 2], [["update", "--bogus"], 1], [["--bogus"], 1]] as const) {
+      const run = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+      expect(run.status, args.join(" ")).toBe(status);
+      expect(run.stderr, args.join(" ")).toContain("Run `tablewright --help`");
     }
   });
 });

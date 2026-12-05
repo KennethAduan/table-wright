@@ -1,9 +1,16 @@
 import type { Column, RowData } from "@tanstack/react-table";
 import { cycleSort } from "@tablewright/core";
 import { Button } from "@repo/ui-aria/components/button";
+import { Tooltip, TooltipTrigger } from "@repo/ui-aria/components/tooltip";
 import { cn } from "@repo/ui-aria/lib/utils";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Plus } from "lucide-react";
-import { addSortLabel, shownDirection, sortLabel } from "../sort-state";
+import {
+  addSortHint,
+  addSortLabel,
+  shownDirection,
+  sortLabel,
+  sortRank,
+} from "../sort-state";
 import type { DataTableFeatures } from "../use-data-table";
 
 interface DataTableColumnHeaderProps<TData extends RowData> {
@@ -25,6 +32,7 @@ export function DataTableColumnHeader<TData extends RowData>({
 
   const label = sortLabel(column, title);
   const shown = shownDirection(column);
+  const rank = sortRank(column);
   const Icon =
     shown === "asc" ? ArrowUp : shown === "desc" ? ArrowDown : ChevronsUpDown;
 
@@ -44,19 +52,31 @@ export function DataTableColumnHeader<TData extends RowData>({
       >
         {title}
         <Icon aria-hidden />
+        {/* Visible order for a multi-sort. aria-hidden: the header's hidden priority text says it to screen readers. */}
+        {rank && (
+          <span
+            aria-hidden
+            className="text-xs tabular-nums text-muted-foreground"
+          >
+            {rank}
+          </span>
+        )}
       </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        className="text-muted-foreground max-sm:min-h-11 max-sm:min-w-11"
-        aria-label={addSortLabel(column, title)}
-        onPress={() =>
-          column.table.setSorting((sort) => cycleSort(sort, column.id, true))
-        }
-      >
-        <Plus aria-hidden />
-      </Button>
+      <TooltipTrigger>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="text-muted-foreground max-sm:min-h-11 max-sm:min-w-11"
+          aria-label={addSortLabel(column, title)}
+          onPress={() =>
+            column.table.setSorting((sort) => cycleSort(sort, column.id, true))
+          }
+        >
+          <Plus aria-hidden />
+        </Button>
+        <Tooltip>{addSortHint(column)}</Tooltip>
+      </TooltipTrigger>
     </div>
   );
 }

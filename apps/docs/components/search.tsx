@@ -39,7 +39,7 @@ function NoResults() {
   const { onOpenChange } = useSearch();
   return (
     <div role="status" className="px-4 py-8 text-center text-sm text-fd-muted-foreground">
-      <p>No results. Try a shorter word, such as “sort”, “filter” or “url”, or open a page:</p>
+      <p>No page has all of those words. Try fewer words, such as “sort”, “filter” or “url”, or open a page:</p>
       <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1">
         {suggestions.map(([name, href]) => (
           <Link

@@ -7,13 +7,14 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui-radix/components/table";
+import { Button } from "@repo/ui-radix/components/button";
 import { cn } from "@repo/ui-radix/lib/utils";
-import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronRight, MoveHorizontal } from "lucide-react";
+import { useRef, type ReactNode } from "react";
 import { ariaSort, effectiveSortIds, sortPriority } from "../sort-state";
 import { selectedPageRows, selectionText } from "../selection";
 import { useScrollEdges } from "../use-scroll-edges";
-import type { DataTableInstance } from "../use-data-table";
+import type { DataTableFilters, DataTableInstance } from "../use-data-table";
 
 interface DataTableProps<TData extends RowData> {
   table: DataTableInstance<TData>;
@@ -22,6 +23,8 @@ interface DataTableProps<TData extends RowData> {
   children?: ReactNode;
   /** A `DataTableActionBar`. Rendered under the table only while a row on the page is selected. */
   actionBar?: ReactNode;
+  /** `filters` from `useDataTable`. With it, a table that filters hide every row says so and offers "Clear filters". */
+  filters?: DataTableFilters;
   /** Accessible name of the table's scroll region, which a keyboard user can focus and scroll with the arrow keys. Default "Table". */
   label?: string;
 }
@@ -32,18 +35,39 @@ export function DataTable<TData extends RowData>({
   className,
   children,
   actionBar,
+  filters,
   label = "Table",
 }: DataTableProps<TData>) {
   const { ref, start, end } = useScrollEdges<HTMLDivElement>();
   const rows = table.getRowModel().rows;
   const selected = actionBar ? selectedPageRows(table).length : 0;
   const sortIds = effectiveSortIds(table);
+  const root = useRef<HTMLDivElement>(null);
+  const filtered = !!filters && filters.model.rules.length > 0;
+  // The button leaves with the empty state, so focus goes to the search box (as the toolbar's Reset does), else the first sort button.
+  const clearFilters = () => {
+    filters?.reset();
+    root.current?.querySelector<HTMLElement>(
+      "input[type=search], thead button:not([role=checkbox])",
+    )?.focus();
+  };
   return (
     <div
+      ref={root}
       data-slot="data-table"
       className={cn("flex flex-col gap-2", className)}
     >
       {children}
+      {(start || end) && (
+        // Touch cue only: a keyboard user gets the focusable, named scroll region instead.
+        <p
+          aria-hidden
+          className="flex items-center gap-1.5 text-xs text-muted-foreground sm:hidden"
+        >
+          <MoveHorizontal className="size-3.5" />
+          Swipe for more columns
+        </p>
+      )}
       <div className="relative rounded-md border">
         {/* The scroll region itself: named, the only element that scrolls sideways, and a tab stop only while it overflows. */}
         <div
@@ -105,7 +129,21 @@ export function DataTable<TData extends RowData>({
                     colSpan={table.getVisibleLeafColumns().length}
                     className="h-24 text-center"
                   >
-                    No results.
+                    {filtered ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <p>No rows match these filters</p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={clearFilters}
+                        >
+                          Clear filters
+                        </Button>
+                      </div>
+                    ) : (
+                      "No results."
+                    )}
                   </TableCell>
                 </TableRow>
               )}

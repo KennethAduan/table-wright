@@ -1,0 +1,34 @@
+---
+title: The CLI
+description: Run tablewright init and add from a clone of the repository. It is not on npm yet.
+---
+
+`tablewright init` and `tablewright add` do the install for you, **except the nuqs adapter: you add `NuqsAdapter` to your app yourself** (see the [install steps](/docs/installation#add-the-nuqs-adapter)). The CLI is **not on npm yet**, so `npx tablewright` does not work today. Build it from the repository and run its entry file. It reads the live registry by default:
+
+```bash
+git clone https://github.com/KennethAduan/table-wright
+cd table-wright && bun install
+(cd packages/cli && bun run build)
+TW_CLI="$PWD/packages/cli/dist/index.js"   # absolute, so it still works after `cd`
+
+cd ../your-next-app               # React or Next.js, shadcn already initialised
+node "$TW_CLI" init
+node "$TW_CLI" add data-table
+```
+
+Keep `TW_CLI` set in the same shell for the other commands (`node "$TW_CLI" diff`, `node "$TW_CLI" update`). To use the files of your clone instead of the live site, run `bun run registry:build` in the clone, set `TW_REGISTRY="$PWD/apps/docs/public/r"` next to `TW_CLI`, and add `--registry "$TW_REGISTRY"` to each command.
+
+After the npm release, `npx tablewright init` and `npx tablewright add data-table` will replace the two `node "$TW_CLI"` lines.
+
+## What the commands do
+
+- `init` detects React or Next.js from `package.json`, asks shadcn for your base (`shadcn info`: legacy styles such as `new-york` count as Radix) and writes `tablewright.json` with the folders and your import alias. It copies the core.
+- `add data-table` copies the Data Table for your base, rewrites the imports to your own `components.json` aliases, installs the npm packages and runs `shadcn add` for the components you do not have.
+- `init --base <base>` must match the base shadcn reports; use `--force` to override it (the primitives of two bases are then mixed), and `add` stops if the saved base and shadcn's differ.
+- `add data-table-advanced-filter` adds the rule builder. `list` shows the items and the versions you have.
+- It never overwrites a file you edited. Each file has a stamp (`// tablewright: <path>@<version> (sha:<hash>)`); when the file no longer matches its hash, `add` skips it and says so (`update` writes a merge proposal instead). Line endings (CRLF) and a BOM do not count as edits, but any other rewrite does: a formatter that changes a copied file makes it count as edited.
+- It checks your dependencies first. If you already have a version of a package outside what an item needs (for example TanStack Table v8 under the v9 hook), it stops before copying anything and tells you the version to upgrade to. It never replaces your dependencies.
+- A custom `--registry` is trusted like any code you install: its files become your source code and its npm package names are installed with their lifecycle scripts, so only use a registry you trust.
+- A registry is read over https (plain http only for localhost), and the names it gives for packages and shadcn components are checked before they reach `npm`, `bun`, `pnpm` or `shadcn`.
+
+See [Updating](/docs/installation/updating) for `diff` and `update`.

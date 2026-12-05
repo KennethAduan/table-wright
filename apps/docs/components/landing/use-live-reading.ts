@@ -2,15 +2,31 @@
 
 import { useEffect, useState } from "react";
 
+/** One sorted column, as the header says it: primary from `aria-sort`, the rest from the hidden "(sort priority 2, ...)" text. */
+export interface SortEntry {
+  /** Position in the sort order, from the header's own text, so it stays right when the primary column is hidden. */
+  rank: number;
+  label: string;
+  direction: "ascending" | "descending";
+}
+
 export interface Reading {
   tag: string;
   scoped: number;
   headers: number;
-  /** Data rows with a row checkbox. 0 means an empty table (for example a search with no match). */
+  /** Data rows on the page, counted from `<tbody>` rows themselves (the empty-state row does not count). 0 means no match. */
   rows: number;
+  /** Data rows that have exactly one checkbox named like "Select row 3". */
+  named: number;
   grid: boolean;
+  /** Headers that carry `aria-sort`: the primary sort only. */
   sorted: string[];
-  labelled: boolean;
+  /** The sort order of the visible headers, primary first. */
+  order: SortEntry[];
+  /** A secondary sort shows but no header has `aria-sort`: the primary sorted column is hidden (View), so its cells can't be read. */
+  primaryHidden: boolean;
+  /** Whether the rows really are in the primary header's `aria-sort` order. `null`: no sort, or too few rows to compare. */
+  rowsMatch: boolean | null;
 }
 
 /** The selected base's visible panel and its table-like element, or null while that base is still loading. */
@@ -27,27 +43,62 @@ function activeTable(): { panel: Element; table: Element } | null {
   return null;
 }
 
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/** The sort button's own text: its label, without the visible rank number or any icon. */
+const headerLabel = (th: Element) =>
+  [...(th.querySelector("button")?.childNodes ?? [])]
+    .filter((node) => node.nodeType === Node.TEXT_NODE)
+    .map((node) => node.textContent)
+    .join("")
+    .trim() || (th.textContent ?? "").trim();
+
 /** Reads the hero table's DOM, so the claims on this page can be checked against the real thing. */
 function read(): Reading | null {
   const active = activeTable();
   if (!active) return null;
   const { panel, table } = active;
   const headers = [...table.querySelectorAll("thead th")];
-  const boxes = [...table.querySelectorAll("tbody [role=checkbox]:not([aria-hidden]), tbody input[type=checkbox]:not([aria-hidden])")];
+  // The empty state is one cell spanning the table: it is not a data row.
+  const rows = [...table.querySelectorAll("tbody tr")].filter(
+    (tr) => !(tr.children.length === 1 && tr.children[0]?.hasAttribute("colspan")),
+  );
+  const named = rows.filter((tr) => {
+    const boxes = tr.querySelectorAll("[role=checkbox]:not([aria-hidden]), input[type=checkbox]:not([aria-hidden])");
+    return boxes.length === 1 && /^Select row \d+$/.test(boxes[0]!.getAttribute("aria-label") ?? "");
+  }).length;
+
+  const primary = headers.find((th) => th.hasAttribute("aria-sort"));
+  const order: SortEntry[] = [];
+  if (primary) order.push({ rank: 1, label: headerLabel(primary), direction: primary.getAttribute("aria-sort") as SortEntry["direction"] });
+  const others = headers.flatMap((th) => {
+    const match = /\(sort priority (\d+), (ascending|descending)\)/.exec(th.textContent ?? "");
+    return match ? [{ rank: Number(match[1]), label: headerLabel(th), direction: match[2] as SortEntry["direction"] }] : [];
+  });
+  order.push(...others.sort((a, b) => a.rank - b.rank));
+
+  let rowsMatch: boolean | null = null;
+  if (primary && rows.length > 1) {
+    // The rows are the ground truth: read the primary column's cells top to bottom and compare neighbours.
+    const column = headers.indexOf(primary);
+    const sign = primary.getAttribute("aria-sort") === "descending" ? -1 : 1;
+    const cells = rows.map((tr) => tr.children[column]?.textContent?.trim() ?? "");
+    rowsMatch = cells.every((cell, i) => i === 0 || sign * collator.compare(cells[i - 1]!, cell) <= 0);
+  }
+
   return {
     tag: table.tagName.toLowerCase(),
     headers: headers.length,
     scoped: headers.filter((th) => th.getAttribute("scope") === "col").length,
-    rows: boxes.length,
+    rows: rows.length,
+    named,
     grid: !!panel.querySelector("[role=grid]"),
     sorted: headers
       .filter((th) => th.hasAttribute("aria-sort"))
-      .map((th) => `${th.textContent?.trim()}: ${th.getAttribute("aria-sort")}`),
-    labelled:
-      boxes.length > 0 &&
-      boxes.every(
-        (box) => /^Select row \d+$/.test(box.getAttribute("aria-label") ?? ""),
-      ),
+      .map((th) => `${headerLabel(th)}: ${th.getAttribute("aria-sort")}`),
+    order,
+    primaryHidden: !primary && others.length > 0,
+    rowsMatch,
   };
 }
 

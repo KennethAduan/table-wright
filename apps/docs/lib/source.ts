@@ -1,11 +1,16 @@
 import { loader } from "fumadocs-core/source";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
+import { applyMdxPreset } from "fumadocs-mdx/config";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { docsRoute } from "./shared";
 
 const docs = defineDocs({
   dir: "content/docs",
-  docs: { schema: pageSchema },
+  docs: {
+    schema: pageSchema,
+    // `npm` code fences become one npm/pnpm/yarn/bun tab group; the choice is remembered and shared by every group.
+    mdxOptions: applyMdxPreset({ remarkNpmOptions: { persist: { id: "package-manager" } } }),
+  },
   meta: { schema: metaSchema },
 });
 

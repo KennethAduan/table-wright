@@ -83,7 +83,7 @@ describe.each(Object.entries(variants))("%s", (name, ui) => {
     harnessFilters = filters;
     return (
       <>
-        <DataTable table={table}>
+        <DataTable table={table} filters={filters}>
           <DataTableToolbar table={table} filters={filters} searchColumn="title" />
         </DataTable>
         <DataTablePagination table={table} />
@@ -133,6 +133,13 @@ describe.each(Object.entries(variants))("%s", (name, ui) => {
   const counts = (root: Pick<typeof screen, "getAllByRole">) =>
     root.getAllByRole("status").filter((el) => /^\d+ results?$/.test(el.textContent ?? ""));
   const day = (n: number) => screen.getByRole("button", { name: new RegExp(`January ${n}(st|nd|rd|th)?, 2026`) });
+
+  it("shows the result count on screen, as the live region", () => {
+    setup();
+    expect(status()).toBeVisible();
+    expect(status()).not.toHaveClass("sr-only");
+    expect(status()).toHaveAttribute("role", "status");
+  });
 
   it("search filters rows after a debounce and writes the URL", async () => {
     const { user, onUrlUpdate } = setup();
@@ -260,6 +267,19 @@ describe.each(Object.entries(variants))("%s", (name, ui) => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
     expect(await rules(onUrlUpdate)).toEqual([]);
     expect(screen.getByRole("searchbox", { name: "Search Title" })).toHaveValue("");
+  });
+
+  it("Clear filters in the empty state cancels a search that is still being debounced and focuses the search box", async () => {
+    const { user, onUrlUpdate } = setup(
+      `?filters=${JSON.stringify([{ id: "status", column: "status", operator: "in", value: ["archived"] }])}`,
+    );
+    const search = screen.getByRole("searchbox", { name: "Search Title" });
+    await user.type(search, "fix");
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(await rules(onUrlUpdate)).toEqual([]);
+    expect(search).toHaveValue("");
+    expect(search).toHaveFocus();
   });
 
   it("a filter change goes back to page 1 and the selection count follows the filtered rows", async () => {

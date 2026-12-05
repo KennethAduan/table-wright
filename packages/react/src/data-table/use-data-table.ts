@@ -121,6 +121,8 @@ export interface DataTableFilters {
   setRule: (column: string, operator: FilterRule["operator"], value?: unknown) => void;
   /** Removes every rule. */
   reset: () => void;
+  /** Counts `reset()` calls, so a search box can drop the text it was about to write. */
+  resets: number;
   /** Rows per value of a column, over the rows the other filters keep. Client mode only; `undefined` in server mode. */
   facetCounts: (column: string) => Record<string, number> | undefined;
 }
@@ -215,6 +217,7 @@ export function useDataTable<TData extends RowData>({
   const count = server ? null : table.getPrePaginatedRowModel().rows.length;
   if (count !== filtered) setFiltered(count);
 
+  const [resets, setResets] = useState(0);
   const setModel: DataTableFilters["setModel"] = (next) =>
     void write((prev) => {
       const filters = functionalUpdate(next, prev.filters);
@@ -227,7 +230,11 @@ export function useDataTable<TData extends RowData>({
     setModel,
     setRule: (column, operator, value) =>
       setModel((prev) => withRule(prev, column, operator, value)),
-    reset: () => setModel(NO_FILTERS),
+    reset: () => {
+      setModel(NO_FILTERS);
+      setResets((n) => n + 1);
+    },
+    resets,
     facetCounts: (column) => (server ? undefined : facetCounts(table, model, column)),
   };
 

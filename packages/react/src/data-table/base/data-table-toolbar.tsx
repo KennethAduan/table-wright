@@ -138,10 +138,11 @@ export function DataTableToolbar<TData extends RowData>({
           <X aria-hidden />
         </Button>
       )}
-      {children}
-      <p role="status" className="sr-only">
+      {/* Visible and live: the same text a screen reader hears. */}
+      <p role="status" className="px-1 text-sm text-muted-foreground tabular-nums">
         {resultText(count)}
       </p>
+      {children}
     </div>
   );
 }

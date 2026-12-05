@@ -27,9 +27,11 @@ The registry URL lives in one place: `CANONICAL_REGISTRY_URL` in `packages/regis
 ```sh
 bun run registry:build                        # writes apps/docs/public/r
 (cd packages/cli && bun run build)           # writes packages/cli/dist/index.js
+TW_CLI="$PWD/packages/cli/dist/index.js"     # absolute, so it still works after `cd`
+TW_REGISTRY="$PWD/apps/docs/public/r"
 cd your-next-app
-node /path/to/table-wright/packages/cli/dist/index.js init --registry /path/to/table-wright/apps/docs/public/r
-node /path/to/table-wright/packages/cli/dist/index.js add data-table
+node "$TW_CLI" init --registry "$TW_REGISTRY"
+node "$TW_CLI" add data-table
 ```
 
 `init` saves the `--registry` you give it in `tablewright.json`, after the core is installed: a failed `init` leaves no config, and running it again starts over. `--registry` takes an https URL (plain http only for `localhost`, `127.0.0.1` and `[::1]`, also across redirects), a `file://` URL or a folder. Dependencies between items are written as `<registry-url>/...` URLs in the registry and are read from the registry you pass instead.

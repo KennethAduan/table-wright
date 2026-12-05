@@ -5,8 +5,10 @@ import {
   DocsPage,
   DocsTitle,
 } from "fumadocs-ui/layouts/docs/page";
+import { TOC, TOCProvider } from "fumadocs-ui/layouts/docs/page/slots/toc";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DocsTocPopover } from "@/components/docs-toc-popover";
 import { getMDXComponents } from "@/components/mdx";
 import { source } from "@/lib/source";
 
@@ -20,6 +22,9 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
     <DocsPage
       toc={page.data.toc}
       full={page.data.full}
+      // One highlighted section, and a mobile bar whose name does not carry the scroll progress.
+      tableOfContent={{ single: true }}
+      slots={{ toc: { provider: TOCProvider, main: TOC, popover: DocsTocPopover } }}
       // A top-level page's breadcrumb would only repeat its own title.
       breadcrumb={{ enabled: (slug?.length ?? 0) > 1 }}
     >

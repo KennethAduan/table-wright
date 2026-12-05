@@ -1,0 +1,111 @@
+---
+title: Copy the files yourself
+description: Install the dependencies and shadcn components, then copy the core and the Data Table of your base from the repository.
+---
+
+Prefer not to use the registry? Do the same by hand. This is also what the registry does for you. Then add the [nuqs adapter](/docs/installation#add-the-nuqs-adapter) and run the [check](/docs/installation#check-that-it-works).
+
+## Four steps
+
+<Steps>
+<Step>
+
+### Install the dependencies
+
+React Aria needs one more package than the other bases: its date filter uses `@internationalized/date`.
+
+<Tabs groupId="base" persist items={["Base UI", "Radix", "React Aria"]}>
+<Tab value="Base UI">
+
+```npm
+npm install @tanstack/react-table@9.3.1 nuqs lucide-react
+```
+
+</Tab>
+<Tab value="Radix">
+
+```npm
+npm install @tanstack/react-table@9.3.1 nuqs lucide-react
+```
+
+</Tab>
+<Tab value="React Aria">
+
+```npm
+npm install @tanstack/react-table@9.3.1 nuqs lucide-react @internationalized/date@3.12.4
+```
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### Add the shadcn components your base needs
+
+The Data Table and the rule builder together use these components. React Aria has no `table` in the list: its Data Table renders a native `<table>` itself.
+
+<Tabs groupId="base" persist items={["Base UI", "Radix", "React Aria"]}>
+<Tab value="Base UI">
+
+```npm
+npx shadcn@latest add badge button calendar checkbox command drawer dropdown-menu input popover select skeleton table tooltip
+```
+
+</Tab>
+<Tab value="Radix">
+
+```npm
+npx shadcn@latest add badge button calendar checkbox command drawer dropdown-menu input popover select skeleton table tooltip
+```
+
+</Tab>
+<Tab value="React Aria">
+
+```npm
+npx shadcn@latest add badge button calendar checkbox command drawer dropdown-menu input popover select skeleton tooltip
+```
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### Copy the source
+
+Clone the [repository](https://github.com/KennethAduan/table-wright) and copy two folders. These are the default locations from the spec.
+
+| From | To |
+| --- | --- |
+| `packages/core/src` (without `*.test.ts`) | `src/lib/tablewright` |
+| `packages/react/src/data-table` (without `*.test.*`) | `src/components/tablewright/data-table` |
+
+From `data-table/` keep every shared file (the ones next to the `base/`, `radix/` and `aria/` folders) and **only your base's folder**. Delete the other two folders, then move the files of your base's folder up into `data-table/`, so the layout matches what the CLI and the registry install:
+
+```txt
+src/components/tablewright/data-table/
+  data-table.tsx            from your base's folder
+  data-table-toolbar.tsx    from your base's folder
+  use-data-table.ts         shared
+  …
+```
+
+</Step>
+<Step>
+
+### Rewrite the imports
+
+The copied files use this repository's workspace names. Point them at your project:
+
+| In the copied files | Replace with |
+| --- | --- |
+| `@repo/ui-<base>/components/<name>` | your shadcn alias, for example `@/components/ui/<name>` |
+| `@repo/ui-<base>/lib/utils` | your `cn` helper, for example `@/lib/utils` |
+| `@tablewright/core` | `@/lib/tablewright` |
+| `../<file>` (in the files you moved up) | `./<file>` |
+
+The docs use the default locations, so `@/components/tablewright/data-table/data-table` and `@/lib/tablewright` in a code sample are the paths after this step. This repository's own folder has one subfolder per base (`data-table/base/data-table`); an installed project has none.
+
+</Step>
+</Steps>

@@ -51,6 +51,13 @@ export function useSearchFilter(filters: DataTableFilters, column: string, delay
     written.current = null;
     return () => clearTimeout(timer.current);
   }, [column]);
+  // Reset (Clear filters too) drops the draft and the pending write, even when the URL text did not change.
+  const [seenResets, setSeenResets] = useState(filters.resets);
+  if (seenResets !== filters.resets) {
+    setSeenResets(filters.resets);
+    setDraft(null);
+  }
+  useEffect(() => () => clearTimeout(timer.current), [filters.resets]);
   useEffect(() => {
     if (written.current !== storedText) cancel();
     written.current = null;

@@ -1,0 +1,33 @@
+---
+title: Updating
+description: Bring upstream changes into the files you copied with tablewright diff and update, without losing your edits.
+---
+
+You own the copied files, so a new Tablewright release never changes them behind your back. Two commands bring the changes over. They are available now from a clone (`TW_CLI` is the path to the CLI entry file from [the CLI page](/docs/installation/cli)):
+
+```bash
+node "$TW_CLI" diff                # what changed upstream, file by file
+node "$TW_CLI" update              # apply it
+node "$TW_CLI" update --dry-run
+```
+
+After the npm release, `npx tablewright diff` and `npx tablewright update` will replace the `node "$TW_CLI"` prefix.
+
+Name items to limit them (`node "$TW_CLI" update data-table`); without names they use every item you have installed.
+
+| State | What it means | `update` |
+| --- | --- | --- |
+| `upstream-changed` | You did not edit the file, upstream did | replaces it |
+| `conflict` | You edited the file and upstream changed it too | leaves it, writes a merge next to it |
+| `restamp` | You edited it into exactly the upstream body, so only the stamp is old | rewrites the stamp (no exit 1) |
+| `user-edited` | You edited it, upstream did not change it | leaves it |
+| `new` | A file the item did not have when you installed it | copies it |
+| `missing` | You deleted it | reports it; `tablewright add <item>` restores it |
+| `removed` | Upstream dropped a file you still have | reports it; you delete it |
+
+`diff` prints a unified diff of what upstream changed, for the files `update` would change. Its exit code is **0** when there is nothing to update, **1** when `update` has something to do (so CI can check, a new npm package or shadcn component included) and **2** on an error, a bad option included. `--json` prints the same result for tools: `{ "files": [{ "item", "path", "state", "installed", "upstream" }], "dependencies": { "packages": [], "components": [] }, "updates": true }`.
+
+For a `conflict`, `update` never touches your file. It writes `<file>.tablewright-merge` next to it: a line-by-line three-way merge of your file, the file as Tablewright last wrote it and the new upstream file. Where both sides changed the same lines you get `<<<<<<< yours`, `=======` and `>>>>>>> upstream` markers; the message says how many. Fix the markers, move the file over yours, and you are up to date: the merge carries the new version stamp, so it still counts as your edited file. If `<file>.tablewright-merge` already exists (maybe one you are resolving), it is never overwritten: the new merge is `<file>.tablewright-merge.1`, then `.2`. `update` and the merge keep your file's line endings and BOM. The two stamp lines on top belong to Tablewright: an edit to them is not kept.
+
+The file Tablewright last wrote is saved in `.tablewright/base.json`, so the merge works offline. Commit that file with your code. It is checked before use: an entry that does not match its hash is ignored, and a file that is not valid is ignored with a warning, so the worst case is a `conflict` that is one block for the whole file. Files copied before this existed have no saved original: a `conflict` is then one block for the whole file. `update` installs new npm packages and shadcn components a release needs, with the same checks as `add`, and `--no-install` only prints them.
+

@@ -2,7 +2,9 @@
 
 import { Skeleton } from "@repo/ui-base/components/skeleton";
 import { cn } from "@repo/ui-base/lib/utils";
-import { Suspense, lazy, useId, useState } from "react";
+import { useQueryState } from "nuqs";
+import { Suspense, lazy, useId, type ReactNode } from "react";
+import { BASES, baseParser } from "./demo-base";
 
 // One chunk per base: a visitor downloads only the primitives they look at.
 const TABLES = {
@@ -10,14 +12,6 @@ const TABLES = {
   radix: lazy(() => import("./radix-table")),
   aria: lazy(() => import("./aria-table")),
 };
-
-const BASES = [
-  { id: "base", label: "Base UI" },
-  { id: "radix", label: "Radix" },
-  { id: "aria", label: "React Aria" },
-] as const;
-
-type BaseId = keyof typeof TABLES;
 
 function TableFallback() {
   return (
@@ -30,8 +24,8 @@ function TableFallback() {
 }
 
 /** The real Data Table in client mode, with a switch that swaps the per-base components. */
-export function TasksDemo({ className }: { className?: string }) {
-  const [base, setBase] = useState<BaseId>("base");
+export function TasksDemo({ className, intro }: { className?: string; intro?: ReactNode }) {
+  const [base, setBase] = useQueryState("base", baseParser);
   const name = useId();
   const Table = TABLES[base];
   return (
@@ -46,7 +40,7 @@ export function TasksDemo({ className }: { className?: string }) {
             data-table/<span className="text-foreground">{base}</span>/data-table.tsx
           </p>
           {/* Row selection and hidden columns live in the table component, which is replaced; the URL keeps the rest. */}
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
             Switching base resets row selection and column visibility. Sort, filters and page stay in the URL.
           </p>
         </div>
@@ -70,6 +64,7 @@ export function TasksDemo({ className }: { className?: string }) {
           ))}
         </fieldset>
       </div>
+      {intro}
       <div className="p-3 sm:p-4">
         <Suspense fallback={<TableFallback />}>
           {/* Only committed once this base's table has loaded, so a reader can tell which base is on screen. */}

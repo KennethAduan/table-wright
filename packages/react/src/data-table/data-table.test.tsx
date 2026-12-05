@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   NuqsTestingAdapter,
@@ -186,6 +186,24 @@ describe("column header", () => {
     expect(screen.getByRole("button", { name: "Sort by Title, ascending" })).toHaveClass("max-sm:min-h-11");
     expect(screen.getByRole("button", { name: "Add Title to sort" })).toHaveClass("max-sm:min-h-11", "max-sm:min-w-11");
   });
+
+  it("shows the place in the sort order next to the icon, only for a multi-sort", () => {
+    setup("?sort=title.asc");
+    expect(screen.getByRole("button", { name: "Sort by Title, descending" })).toHaveTextContent(/^Title$/);
+    cleanup();
+    setup("?sort=title.desc,id.asc");
+    expect(screen.getByRole("button", { name: "Clear sort by Title" })).toHaveTextContent(/^Title1$/);
+    expect(screen.getByRole("button", { name: "Sort by ID, descending" })).toHaveTextContent(/^ID2$/);
+    // aria-sort stays on the primary only; the rank is a visual extra, hidden from the accessibility tree.
+    expect(titleHeader()).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: /^ID/ })).not.toHaveAttribute("aria-sort");
+  });
+
+  it("shows what the add-to-sort button does in a tooltip on hover", async () => {
+    const { user } = setup("?sort=title.asc");
+    await user.hover(screen.getByRole("button", { name: "Add ID to sort" }));
+    expect((await screen.findAllByText("Add to sort"))[0]).toBeInTheDocument();
+  });
 });
 
 describe("scroll region", () => {
@@ -230,6 +248,16 @@ describe("scroll region", () => {
     expect(screen.getByRole("region", { name: "Tasks" })).toBeInTheDocument();
   });
 
+  it("says to swipe for more columns while the table overflows, and not while it fits", () => {
+    sizes(1000, 400);
+    setup();
+    expect(screen.getByText("Swipe for more columns")).toHaveClass("sm:hidden");
+    cleanup();
+    sizes(400, 400);
+    setup();
+    expect(screen.queryByText("Swipe for more columns")).not.toBeInTheDocument();
+  });
+
   it("shows no cue while the table fits", () => {
     sizes(400, 400);
     setup();
@@ -250,6 +278,39 @@ describe("scroll region", () => {
     fireEvent.scroll(region);
     expect(start).toHaveClass("opacity-100");
     expect(end).toHaveClass("opacity-0");
+  });
+});
+
+describe("filtered empty state", () => {
+  const miss = `?filters=${encodeURIComponent(JSON.stringify([{ id: "title", column: "title", operator: "contains", value: "nothing like this" }]))}`;
+  const FilteredHarness = () => {
+    const { table, filters } = useDataTable({ data, columns, mode: "client" });
+    return <DataTable table={table} filters={filters} />;
+  };
+
+  it("says no rows match the filters and clears them from a button", async () => {
+    const { user, onUrlUpdate } = setup(miss, <FilteredHarness />);
+    expect(screen.getByText("No rows match these filters")).toBeInTheDocument();
+    expect(screen.queryByText("No results.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(onUrlUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ queryString: "" }));
+    expect(await screen.findByText("Task Z")).toBeInTheDocument();
+  });
+
+  it("moves focus to the first sort button when Clear filters leaves and there is no search box", async () => {
+    const { user } = setup(miss, <FilteredHarness />);
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByText("Task Z")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Sort by ID/ })).toHaveFocus();
+  });
+
+  it("keeps plain 'No results.' with no filters, or when `filters` is not passed", () => {
+    setup("", <FilteredHarness />);
+    expect(screen.queryByText("No rows match these filters")).not.toBeInTheDocument();
+    cleanup();
+    setup(miss);
+    expect(screen.getByText("No results.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
   });
 });
 

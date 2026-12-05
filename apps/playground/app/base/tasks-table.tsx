@@ -32,6 +32,7 @@ export function TasksTable() {
     <div className="flex flex-col gap-4">
       <DataTable
         table={table}
+        filters={filters}
         actionBar={
           <TaskActions
             table={table}

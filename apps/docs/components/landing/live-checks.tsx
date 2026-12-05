@@ -30,7 +30,8 @@ function Row({
 export function LiveChecks() {
   const reading = useLiveReading();
   return (
-    <div className="rounded-xl border bg-card p-5">
+    // The target of "All live checks" under the demo. scroll-mt clears the sticky header.
+    <div id="live-checks" className="scroll-mt-20 rounded-xl border bg-card p-5">
       <h3 className="font-semibold">Check it yourself</h3>
       <p className="mt-1 mb-4 text-sm text-muted-foreground">
         This reads the live table at the top of the page. Sort a column there and watch it change.
@@ -46,14 +47,31 @@ export function LiveChecks() {
             {reading.headers} column headers
           </Row>
           {/* An empty table (a search with no match) has no checkboxes to judge: that is not a failure. */}
-          <Row ok={reading.rows === 0 ? null : reading.labelled} pending="Nothing to check">
+          <Row ok={reading.rows === 0 ? null : reading.named === reading.rows} pending="Nothing to check">
             {reading.rows === 0
               ? "No rows to check. Clear the filters to bring the rows back."
-              : "Every row checkbox has a name such as “Select row 1”"}
+              : `${reading.named} of ${reading.rows} rows have one checkbox named like “Select row 1”`}
           </Row>
-          <Row ok={reading.sorted.length ? true : null}>
-            <code className="font-mono">aria-sort</code>:{" "}
-            {reading.sorted.length ? reading.sorted.join(", ") : "no column sorted yet, so none set"}
+          <Row
+            ok={reading.order.length === 0 ? null : reading.rowsMatch}
+            pending={reading.order.length === 0 ? "Not yet" : reading.primaryHidden ? "Not checked" : "Too few rows to compare"}
+          >
+            {reading.primaryHidden ? (
+              "Primary sort column is hidden; its order can't be checked from visible cells"
+            ) : reading.order.length === 0 ? (
+              <>
+                <code className="font-mono">aria-sort</code>: no column sorted yet, so none set
+              </>
+            ) : (
+              <>
+                <code className="font-mono">aria-sort</code> on {reading.sorted.join(", ")}
+                {reading.rowsMatch === null
+                  ? ": too few rows to compare their order"
+                  : reading.rowsMatch
+                    ? ", and the rows are in that order"
+                    : ", but the rows are not in that order"}
+              </>
+            )}
           </Row>
         </ul>
       ) : (

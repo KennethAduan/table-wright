@@ -22,7 +22,8 @@ Why it is written this way:
 - **`serialize(state)`** turns the parsed URL state back into the URL keys, defaults omitted. The resulting string is a stable effect dependency.
 - **`AbortController`** cancels the previous request when the URL changes or the component unmounts.
 - **The `aborted` check** stops a slow, older response from overwriting a newer one. This is the race-safe part.
-- **`res.ok`** turns an HTTP error into a visible failure instead of parsing an error body as rows.
+- **`res.ok`** turns an HTTP error into a visible failure instead of parsing an error body as rows. The error comes with a **Retry** button, which bumps `attempt` to run the effect again.
+- **`loaded.search`** remembers which request the rows answer. While it differs from the current URL, the previous rows stay on screen, dimmed, with an "Updating rows…" line.
 - **`DataTableSkeleton`** stands in for the table until the first response. After a failed first request the example shows the error instead of a skeleton that never ends. See [Components](/docs/data-table/components#datatableskeleton).
 - **`NO_ROWS`** keeps the `data` reference stable while the first request is loading.
 - **`shallow: true`** keeps the page URL in sync without a server round trip.

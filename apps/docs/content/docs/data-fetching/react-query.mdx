@@ -36,6 +36,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { DataTable } from "@/components/tablewright/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/tablewright/data-table/data-table-column-header";
 import { DataTablePagination } from "@/components/tablewright/data-table/data-table-pagination";
+import { DataTableSkeleton } from "@/components/tablewright/data-table/data-table-skeleton";
+import { Button } from "@/components/ui/button";
 import {
   useDataTable,
   useDataTableQuery,
@@ -72,7 +74,7 @@ async function fetchTasks(state: TableUrlState, signal: AbortSignal): Promise<Pa
 export function TasksTable() {
   const { state, query } = useDataTableQuery();
 
-  const { data, isError } = useQuery({
+  const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
     // `query` keeps its identity until the URL changes, so it is a safe key.
     queryKey: ["tasks", query],
     queryFn: ({ signal }) => fetchTasks(state, signal),
@@ -91,8 +93,25 @@ export function TasksTable() {
 
   return (
     <>
-      {isError && <p role="alert">Could not load tasks.</p>}
-      <DataTable table={table} />
+      {isError && (
+        <div role="alert" className="mb-2 flex items-center gap-3 text-sm">
+          <p>Could not load tasks.</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
+      <p role="status" className="mb-2 min-h-5 text-sm text-muted-foreground">
+        {isPlaceholderData ? "Updating rows…" : null}
+      </p>
+      {/* A skeleton only until the first response; after that the previous page stays on screen. */}
+      {isPending ? (
+        <DataTableSkeleton columnCount={columns.length} />
+      ) : (
+        <div aria-busy={isPlaceholderData} className={isPlaceholderData ? "opacity-60" : undefined}>
+          <DataTable table={table} />
+        </div>
+      )}
       <DataTablePagination table={table} />
     </>
   );
@@ -100,6 +119,8 @@ export function TasksTable() {
 ```
 
 - **`queryKey: ["tasks", query]`**: every distinct page, sort and filter gets its own cache entry, so going back to a page you saw is instant.
-- **`placeholderData: keepPreviousData`**: the table does not flash empty while the next page loads.
+- **`placeholderData: keepPreviousData`**: the table does not flash empty while the next page loads. `isPlaceholderData` is true while the previous page is on screen, so the example says "Updating rows…" and dims the table.
+- **`isPending`**: true until the first response, so the skeleton shows once and never again.
+- **`isError` and `refetch`**: a failed request shows the error with a Retry button instead of a table that never fills.
 - **`signal`**: React Query aborts the request when the key changes.
 - **`state` for the request, `query` for the key**: the API receives the same URL keys the page has, and parses them with core `parse` on its side (see the [API route](/docs/data-fetching/client-side#the-api-route)).

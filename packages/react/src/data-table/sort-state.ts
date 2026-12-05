@@ -53,3 +53,16 @@ export function addSortLabel<TData extends RowData>(column: AnyColumn<TData>, ti
   // The click makes the state "desc"; say the order the user will see.
   return sorted === "asc" ? `Change ${title} to ${shownDirection(column, "desc") === "asc" ? "ascending" : "descending"}, keep other sorts` : `Remove ${title} from sort`;
 }
+
+/** Place in the sort order (1 is primary), shown next to the icon, but only while more than one column is sorted. Stale ids do not count. */
+export function sortRank<TData extends RowData>(column: AnyColumn<TData>) {
+  if (!column.getIsSorted()) return null;
+  const sorted = column.table.getAllLeafColumns().filter((c) => c.getCanSort() && c.getIsSorted());
+  return sorted.length > 1 ? sorted.filter((c) => c.getSortIndex() < column.getSortIndex()).length + 1 : null;
+}
+
+/** Visible tooltip of the "add to sort" button: short, and true to what a click does next. */
+export function addSortHint<TData extends RowData>(column: AnyColumn<TData>) {
+  const sorted = column.getIsSorted();
+  return !sorted ? "Add to sort" : sorted === "asc" ? "Reverse, keep other sorts" : "Remove from sort";
+}

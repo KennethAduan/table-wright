@@ -69,11 +69,10 @@ export function DataTableAdvancedFilter<TData extends RowData>({
     </div>
   );
   const label = builder.count > 0 ? `Advanced filters, ${builder.count} active` : "Advanced filters";
-  // Under 640px the toolbar has two filter buttons, so this one names itself.
-  const trigger = (text: string) => (
+  const trigger = (
     <>
       <SlidersHorizontal aria-hidden />
-      {text}
+      Advanced filters
       {builder.count > 0 && <Badge variant="secondary">{builder.count}</Badge>}
     </>
   );
@@ -89,7 +88,7 @@ export function DataTableAdvancedFilter<TData extends RowData>({
         className={className}
         onPress={() => setOpen(true)}
       >
-        {trigger("Advanced filters")}
+        {trigger}
       </Button>
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent finalFocus={opener}>
@@ -109,7 +108,7 @@ export function DataTableAdvancedFilter<TData extends RowData>({
   ) : (
     <PopoverTrigger>
       <Button type="button" variant="outline" size="sm" aria-label={label} className={className}>
-        {trigger("Filters")}
+        {trigger}
       </Button>
       <Popover placement="bottom start" aria-label="Advanced filters" className="w-[46rem] max-w-[calc(100vw-2rem)]">
         {body}

@@ -7,16 +7,23 @@ The Data Table is for lists, admin pages and dashboards. It renders a real `<tab
 
 ## Your first table
 
-This is a complete client table: it sorts and pages three rows, and writes the view to the URL. The imports are the installed paths from [Installation](/docs/installation). Keep `data` and `columns` stable, in module scope or memoized.
+A complete client table: it sorts and pages three rows and writes the view to the URL. The imports are the installed paths from [Installation](/docs/installation). Keep `data` and `columns` stable, in module scope or memoized.
 
-<include lang="tsx">../../../examples/data-table/minimal-table.tsx</include>
-
-<Callout title="Needs the nuqs adapter">
-  `useDataTable` reads the URL through nuqs, so wrap your app in `NuqsAdapter` and render the table
-  inside a `<Suspense>` boundary. See [Installation](/docs/installation#add-the-nuqs-adapter).
+<Callout title="Before you start: the nuqs adapter">
+  `useDataTable` reads the URL through nuqs, so the app must already be wrapped in `NuqsAdapter`
+  ([Installation, step 4](/docs/installation#add-the-nuqs-adapter)). Without it the table throws
+  `nuqs requires an adapter`.
 </Callout>
 
-Click the **Title** header: the address bar ends in `?sort=title.asc`.
+Create the table:
+
+<include lang="tsx" meta='title="components/tasks-table.tsx"'>../../../examples/data-table/minimal-table.tsx</include>
+
+Render it from a page, inside the `<Suspense>` boundary that nuqs needs:
+
+<include lang="tsx" meta='title="app/tasks/page.tsx"'>../../../examples/data-table/page.tsx</include>
+
+Open `/tasks` and click the **Title** header: the address bar ends in `?sort=title.asc`.
 
 ## The full demo
 
@@ -61,7 +68,7 @@ The full demo has the toolbar: a search box on the title, faceted filters for st
 ```tsx
 const { table, filters } = useDataTable({ data, columns, mode: "client" });
 
-<DataTable table={table}>
+<DataTable table={table} filters={filters}>
   <DataTableToolbar table={table} filters={filters} searchColumn="title">
     <DataTableViewOptions table={table} />
   </DataTableToolbar>

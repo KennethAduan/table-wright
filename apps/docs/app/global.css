@@ -93,3 +93,66 @@ article div[style*="--callout-color"] {
 article div[style*="--callout-color"] > [role="none"] {
   display: none;
 }
+
+/* Sticky bars (the mobile header and the "On this page" bar) are opaque: controls scrolling underneath must not show through. */
+.tw-docs #nd-subnav,
+.tw-docs [data-toc-popover] > header {
+  background-color: var(--color-fd-background);
+  backdrop-filter: none;
+}
+
+/* Code blocks. The copy button has a 44px hit area. Titled blocks get a header row for it; an untitled one leaves room on
+   its first line, so the button never covers the last characters of a one-line command. */
+.tw-docs figure.shiki button[aria-live] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.tw-docs figure.shiki > div:has(> figcaption) {
+  height: 2.75rem;
+}
+.tw-docs figure.shiki > div.absolute {
+  top: 0;
+  right: 0;
+}
+.tw-docs figure.shiki:not(:has(figcaption)) .line:first-child {
+  padding-right: 3.5rem;
+}
+/* A file example shows in full: no inner scrollbar. Untitled blocks (the long demo source) keep their height cap. */
+.tw-docs figure.shiki:has(figcaption) > div[tabindex="0"] {
+  max-height: none;
+}
+/* On a narrow screen a file example wraps instead of scrolling sideways. */
+@media (max-width: 640px) {
+  .tw-docs figure.shiki:has(figcaption) pre {
+    width: 100%;
+  }
+  .tw-docs figure.shiki:has(figcaption) code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Phones: the header controls, the "On this page" bar and the sidebar rows are 44px. */
+@media (max-width: 767px) {
+  .tw-docs #nd-subnav :is(button, a),
+  .tw-docs #nd-sidebar-mobile :is(a, button) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .tw-docs [data-toc-popover] {
+    --fd-toc-popover-height: 2.75rem !important;
+  }
+  .tw-docs [data-toc-popover-trigger] {
+    height: 2.75rem;
+  }
+}
+
+/* A package-manager tab group inside a base tab fills the tab: one box, not a box in a box. */
+.tw-docs [role="tabpanel"] > div:only-child:has(> [role="tablist"]) {
+  margin: -1rem;
+  border: 0;
+  border-radius: 0;
+}

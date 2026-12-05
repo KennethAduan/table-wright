@@ -204,7 +204,7 @@ describe("shadcn add <url>", { timeout: 60_000 }, () => {
     expect(await shadcnAdd({ lib: "~/shared" })).toEqual({ coreFolder: "src/shared", hookImport: "~/shared/tablewright" });
   });
 
-  // Documented in installation.mdx: the direct route needs `aliases.lib`. The CLI route reads it from `shadcn info` and checks it.
+  // Documented in installation/index.mdx: the direct route needs `aliases.lib`. The CLI route reads it from `shadcn info` and checks it.
   it("needs aliases.lib in components.json: without it the core lands next to utils but the imports say ~/lib", async () => {
     expect(await shadcnAdd({})).toEqual({ coreFolder: "src/shared", hookImport: "~/lib/tablewright" });
   });
@@ -212,10 +212,10 @@ describe("shadcn add <url>", { timeout: 60_000 }, () => {
 
 describe("installation docs", () => {
   it.each(BASES)("lists the shadcn components of the %s base, as the registry needs them", async (base) => {
-    const docs = await readFile(join(root, "apps/docs/content/docs/installation.mdx"), "utf8");
-    // One tab per base holds the component list (the other tab group holds the `add <url>` commands).
+    const docs = await readFile(join(root, "apps/docs/content/docs/installation/manual.mdx"), "utf8");
+    // The manual-copy page has one base tab per component list; the `npm` fence is the npm form of the command.
     const tab = { base: "Base UI", radix: "Radix", aria: "React Aria" }[base];
-    const listed = new RegExp(`<Tab value="${tab}">\\s*\`\`\`bash\\nbunx shadcn@latest add (?!https)(.+)\\n`).exec(docs)?.[1];
+    const listed = new RegExp(`<Tab value="${tab}">\\s*\`\`\`npm\\nnpx shadcn@latest add (?!https)(.+)\\n`).exec(docs)?.[1];
     const needed = [...new Set(built[base].flatMap((item) => item.registryDependencies ?? []).filter((dep) => !dep.startsWith("http")))].sort();
     expect(listed?.split(" ")).toEqual(needed);
   });

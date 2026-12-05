@@ -1,0 +1,124 @@
+---
+title: Installation
+description: Add a Data Table to a shadcn project with one command for your base, then check that it sorts.
+---
+
+Tablewright files are copied into your project, so you read and edit them like your own code. The shadcn registry is live, so the route below works today. The `tablewright` CLI is not on npm yet; [run it from a clone](/docs/installation/cli) if you prefer it.
+
+<OldInstallHashes />
+
+## Requirements
+
+- React 19 and Tailwind CSS v4.
+- A project initialised with [shadcn/ui](https://ui.shadcn.com).
+- A router that [nuqs](https://nuqs.dev) supports, such as the Next.js App Router.
+
+## Install from the registry
+
+<Steps>
+<Step>
+
+### Check your base
+
+Tablewright has one set of files per [primitive base](/docs/primitive-bases): Base UI, Radix or React Aria. Ask shadcn which one your project uses:
+
+```npm
+npx shadcn@latest info
+```
+
+Match the style it reports: `base-nova` is Base UI (the default), `radix-nova` is Radix and `aria-nova` is React Aria. The legacy styles `new-york` and `default` are **Radix**, so do not guess from the style prefix. You pick the base in the next step: the command installs the base you name, so use the one your project has.
+
+</Step>
+<Step>
+
+### Check `aliases.lib`
+
+Open `components.json` and make sure `aliases` has a `lib` entry:
+
+```json title="components.json"
+{
+  "aliases": {
+    "components": "@/components",
+    "lib": "@/lib"
+  }
+}
+```
+
+With these aliases the core lands in `lib/tablewright` (or `src/lib/tablewright` if your project uses `src/`) and the table in `components/tablewright/data-table`. Without `aliases.lib`, shadcn puts the core next to your `aliases.utils` folder, but the copied imports still say `@/lib/tablewright`, so they do not resolve.
+
+</Step>
+<Step>
+
+### Run the command for your base
+
+Pick your base, then your package manager. Run **one** command:
+
+<Tabs groupId="base" persist items={["Base UI", "Radix", "React Aria"]}>
+<Tab value="Base UI">
+
+```npm
+npx shadcn@latest add https://table-wright.vercel.app/r/react/base/data-table.json
+```
+
+</Tab>
+<Tab value="Radix">
+
+```npm
+npx shadcn@latest add https://table-wright.vercel.app/r/react/radix/data-table.json
+```
+
+</Tab>
+<Tab value="React Aria">
+
+```npm
+npx shadcn@latest add https://table-wright.vercel.app/r/react/aria/data-table.json
+```
+
+</Tab>
+</Tabs>
+
+The command installs the table, the core, the hook, the npm packages (`@tanstack/react-table`, `nuqs`, `lucide-react`, and `@internationalized/date` for React Aria) and the shadcn components they need. For the rule builder, add `data-table-advanced-filter.json` the same way.
+
+</Step>
+<Step>
+
+### Add the nuqs adapter
+
+The table reads and writes the URL through nuqs. Wrap your app once in the adapter for your router. For the Next.js App Router:
+
+```tsx title="app/layout.tsx"
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <NuqsAdapter>{children}</NuqsAdapter>
+      </body>
+    </html>
+  );
+}
+```
+
+nuqs reads the URL on the client, so a page that renders a table needs a `<Suspense>` boundary around it. The first table shows one.
+
+</Step>
+<Step>
+
+### Check that it works
+
+Render the [first table](/docs/data-table#your-first-table) on a page, then click the **Title** header once. The address bar should now end in `?sort=title.asc` and the header's `aria-sort` should be `ascending`. If it does not:
+
+| You see | Cause | Fix |
+| --- | --- | --- |
+| `Can't resolve '@/lib/tablewright'` (or a `@/components/tablewright/...` import) | The import alias does not match where shadcn put the files | Set `aliases.lib` and `aliases.components` in `components.json` and check `paths` in `tsconfig.json`; then move the folders or fix the aliases so they agree |
+| `nuqs requires an adapter`, or the URL never changes | `NuqsAdapter` is missing, or the table is not inside it | Wrap the app as in the step above |
+
+</Step>
+</Steps>
+
+## Other ways to install
+
+- [Copy the files yourself](/docs/installation/manual), without the registry.
+- [The CLI](/docs/installation/cli): `init` and `add` do the install for you. It runs from a clone until it is on npm. [Updating](/docs/installation/updating) covers `diff` and `update`.
+- [Registry reference](/docs/installation/registry): the URLs and the items.

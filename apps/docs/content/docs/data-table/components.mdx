@@ -8,7 +8,7 @@ Components take a `table` instance and render it. They do not fetch data. Every 
 ## DataTable
 
 ```tsx
-<DataTable table={table} className="…">
+<DataTable table={table} filters={filters} className="…">
   <DataTableToolbar table={table} filters={filters} searchColumn="title">
     <DataTableViewOptions table={table} />
   </DataTableToolbar>
@@ -22,10 +22,11 @@ Components take a `table` instance and render it. They do not fetch data. Every 
 | `children` | `ReactNode` | A slot above the table, for a toolbar. |
 | `actionBar` | `ReactNode` | A [`DataTableActionBar`](#datatableactionbar), rendered under the table only while a row on the page is selected. |
 | `label` | `string` | Name of the table's scroll region. Default `"Table"`. |
+| `filters` | `DataTableFilters` | Optional, from `useDataTable`. When rules hide every row, the empty state reads "No rows match these filters" with a "Clear filters" button that resets them, drops a search still being typed, and returns focus to the search box (or the first sort button when there is none). |
 
-Renders a native `<table>` inside a named, focusable scroll region (`role="region"`), so keyboard users can scroll wide tables. A fade and a chevron mark the side that still has columns. On small screens, rows, buttons and inputs get 44px touch targets; desktop density is unchanged. Hidden columns are removed from the header and the body. An empty table renders an empty-state row.
+Renders a native `<table>` inside a named, focusable scroll region (`role="region"`), so keyboard users can scroll wide tables. A fade and a chevron mark the side that still has columns. On small screens, rows, buttons and inputs get 44px touch targets; desktop density is unchanged. Hidden columns are removed from the header and the body. An empty table renders an empty-state row. On phones, while the table overflows, a "Swipe for more columns" hint shows above it.
 
-With a multi-sort, `aria-sort` is only set on the primary sort column. Other sorted columns get visually hidden text such as "(sort priority 2, descending)".
+With a multi-sort, `aria-sort` is only set on the primary sort column. Other sorted columns get visually hidden text such as "(sort priority 2, descending)", and every sorted header shows its position (1, 2, …) while more than one column is sorted.
 
 ## DataTableToolbar
 
@@ -43,7 +44,7 @@ With a multi-sort, `aria-sort` is only set on the primary sort column. Other sor
 | `className` | `string` | Merged with `cn()`. |
 | `children` | `ReactNode` | Rendered at the end, for example the view options. |
 
-Builds the controls from column `meta`: one `DataTableFacetedFilter` per `enum` column with `meta.options`, one `DataTableDateFilter` per `date` column. A "Reset" button appears while the model has any rule (including a builder rule on the search column) or search text is pending; it clears every rule, keeps the sort and moves focus to the search box. A visually hidden `role="status"` region announces "24 results" when the count changes. Below 640px (`matchMedia`) the faceted and date filters move into one "Filters" drawer. Put [`DataTableAdvancedFilter`](#datatableadvancedfilter) in `children` for a rule builder.
+Builds the controls from column `meta`: one `DataTableFacetedFilter` per `enum` column with `meta.options`, one `DataTableDateFilter` per `date` column. A "Reset" button appears while the model has any rule (including a builder rule on the search column) or search text is pending; it clears every rule, keeps the sort and moves focus to the search box. A visible result count next to the filters ("24 results") is also the `role="status"` region, so screen readers hear it when it changes. Below 640px (`matchMedia`) the faceted and date filters move into one "Filters" drawer. Put [`DataTableAdvancedFilter`](#datatableadvancedfilter) in `children` for a rule builder.
 
 ## DataTableFacetedFilter
 
@@ -71,9 +72,9 @@ A popover with a calendar. Click two days for a range, or one day twice for a si
 
 <DocsDemo />
 
-On small screens the trigger reads **Advanced filters**, so it is not confused with the toolbar's own Filters drawer.
+The trigger reads **Advanced filters** at every width, so it is not confused with the toolbar's own Filters drawer on phones.
 
-Open **Filters** in the demo above, add "Status is in Todo, Done", then "Hours is between 2 and 6", and switch the join to "or". Reload the page: the builder comes back from the URL. Pick Todo in the toolbar's Status filter and the same rule changes in the builder.
+Open **Advanced filters** in the demo above, add "Status is in Todo, Done", then "Hours is between 2 and 6", and switch the join to "or". Reload the page: the builder comes back from the URL. Pick Todo in the toolbar's Status filter and the same rule changes in the builder.
 
 | Prop | Type | Description |
 | --- | --- | --- |
@@ -81,7 +82,7 @@ Open **Filters** in the demo above, add "Status is in Todo, Done", then "Hours i
 | `filters` | `DataTableFilters` | From `useDataTable`. |
 | `className` | `string` | Merged onto the trigger button. |
 
-A rule builder over the same filter model as the toolbar. A "Filters" button (named "Advanced filters, 2 active") opens a popover, and a drawer below 640px. Every column with `meta` can be filtered, with as many rules as you like, each with an operator from core `operatorsFor(kind)` and one **and** / **or** for all of them.
+A rule builder over the same filter model as the toolbar. An "Advanced filters" button (named "Advanced filters, 2 active") opens a popover, and a drawer below 640px. Every column with `meta` can be filtered, with as many rules as you like, each with an operator from core `operatorsFor(kind)` and one **and** / **or** for all of them.
 
 | Column kind | Operators | Value control |
 | --- | --- | --- |
@@ -105,7 +106,7 @@ Keyboard: "Add filter" moves focus to the new row's column select. Removing a ro
 header: ({ column }) => <DataTableColumnHeader column={column} title="Title" />
 ```
 
-A sort button. A click cycles none, ascending, descending. Its accessible name is "Sort by Title, ascending". Next to it, a **+** button adds the column to a multi-sort without a modifier key, so it works on touch: "Add Title to sort", then "Change Title to descending, keep other sorts", then "Remove Title from sort". Shift-click on the sort button still does the same.
+A sort button. A click cycles none, ascending, descending. Its accessible name is "Sort by Title, ascending". Next to it, a **+** button adds the column to a multi-sort without a modifier key, so it works on touch: "Add Title to sort", then "Change Title to descending, keep other sorts", then "Remove Title from sort". Shift-click on the sort button still does the same. On hover and focus the **+** shows a tooltip: "Add to sort", "Reverse, keep other sorts", "Remove from sort".
 
 ## DataTablePagination
 

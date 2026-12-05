@@ -6,9 +6,10 @@ import { appName, siteUrl } from "@/lib/shared";
 export const revalidate = false;
 
 export async function GET() {
-  // The same file the Data Table page shows, so the two cannot drift.
-  const example = await readFile(join(process.cwd(), "examples/data-table/minimal-table.tsx"), "utf8");
-  const firstExample = `\`\`\`tsx\n${example}\`\`\`\nNeeds \`NuqsAdapter\` around the app and a \`<Suspense>\` around the table. Sorting Title writes \`?sort=title.asc\`.`;
+  // The same files the Data Table page shows, so the two cannot drift.
+  const read = (name: string) => readFile(join(process.cwd(), "examples/data-table", name), "utf8");
+  const [table, pageFile] = await Promise.all([read("minimal-table.tsx"), read("page.tsx")]);
+  const firstExample = `components/tasks-table.tsx:\n\n\`\`\`tsx\n${table}\`\`\`\n\napp/tasks/page.tsx:\n\n\`\`\`tsx\n${pageFile}\`\`\`\n\nThe app must be wrapped in \`NuqsAdapter\` (step 4 above) and the table needs the \`<Suspense>\` boundary shown. Sorting Title writes \`?sort=title.asc\`.`;
 
   const pages = source
     .getPages()
@@ -24,16 +25,31 @@ Status: pre-release. The shadcn registry is live. The \`tablewright\` CLI is not
 
 ## Supported shadcn bases
 
-Base UI (\`base\`, default), Radix (\`radix\`) and React Aria (\`aria\`). The base is the one shadcn resolves from components.json; legacy styles \`new-york\` and \`default\` are Radix.
+Base UI (\`base\`, default), Radix (\`radix\`) and React Aria (\`aria\`). The registry URL names the base, so run the command for the base the project already has (see components.json or \`shadcn info\`).
 
 ## Install
 
-Set \`aliases.lib\` (for example \`@/lib\`) in components.json, then run the command for your base:
+1. Set \`aliases.lib\` (for example \`@/lib\`) in components.json.
+2. Find the project's base: \`npx shadcn@latest info\`. Do not guess from the style prefix.
+3. Run exactly ONE of the three commands below, the one for that base. Do not run more than one. Use \`pnpm dlx\`, \`yarn dlx\` or \`bunx\` in place of \`npx\` if the project uses that manager.
+4. Wrap the app in \`NuqsAdapter\` (for the Next.js App Router: \`import { NuqsAdapter } from "nuqs/adapters/next/app"\` around \`{children}\` in app/layout.tsx).
+
+Base UI (style \`base-nova\`, the default):
 
 \`\`\`bash
-bunx shadcn@latest add ${siteUrl}/r/react/base/data-table.json
-bunx shadcn@latest add ${siteUrl}/r/react/radix/data-table.json
-bunx shadcn@latest add ${siteUrl}/r/react/aria/data-table.json
+npx shadcn@latest add ${siteUrl}/r/react/base/data-table.json
+\`\`\`
+
+Radix (style \`radix-nova\`; the legacy styles \`new-york\` and \`default\` are also Radix):
+
+\`\`\`bash
+npx shadcn@latest add ${siteUrl}/r/react/radix/data-table.json
+\`\`\`
+
+React Aria (style \`aria-nova\`; this one also installs \`@internationalized/date\`):
+
+\`\`\`bash
+npx shadcn@latest add ${siteUrl}/r/react/aria/data-table.json
 \`\`\`
 
 ## First example

@@ -159,7 +159,8 @@ describe.each(Object.entries(variants))("%s", (name, ui) => {
   it("has a Filters trigger with the number of active rules", () => {
     setup();
     expect(opener()).toHaveAccessibleName("Advanced filters");
-    expect(opener()).toHaveTextContent("Filters");
+    // The visible text is the name, at every width.
+    expect(opener()).toHaveTextContent("Advanced filters");
   });
 
   it("counts the rules of the URL on the trigger", () => {
@@ -595,7 +596,6 @@ describe.each(Object.entries(variants))("%s", (name, ui) => {
   it("opens in a drawer on small screens, with its own result count", async () => {
     stubMatchMedia(true);
     const { user } = setup();
-    // Beside the toolbar's own "Filters" button, so the visible text names it fully.
     expect(opener()).toHaveTextContent("Advanced filters");
     await user.click(opener());
     const drawer = await screen.findByRole("dialog");

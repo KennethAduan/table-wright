@@ -1,8 +1,8 @@
 "use client";
 
-import { DataTable } from "@/components/tablewright/data-table/base/data-table";
-import { DataTableColumnHeader } from "@/components/tablewright/data-table/base/data-table-column-header";
-import { DataTablePagination } from "@/components/tablewright/data-table/base/data-table-pagination";
+import { DataTable } from "@/components/tablewright/data-table/data-table";
+import { DataTableColumnHeader } from "@/components/tablewright/data-table/data-table-column-header";
+import { DataTablePagination } from "@/components/tablewright/data-table/data-table-pagination";
 import {
   useDataTable,
   type DataTableColumnDef,

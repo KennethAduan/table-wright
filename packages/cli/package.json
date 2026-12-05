@@ -1,8 +1,26 @@
 {
   "name": "tablewright",
   "version": "0.1.0",
-  "private": true,
-  "description": "Copies Tablewright Data Tables into your project as source code.",
+  "description": "Copies Tablewright Data Tables into your project as source code. A shadcn-style CLI: init, add, diff, update.",
+  "keywords": [
+    "tablewright",
+    "data-table",
+    "shadcn",
+    "shadcn-ui",
+    "tanstack-table",
+    "react",
+    "nextjs",
+    "cli"
+  ],
+  "homepage": "https://github.com/KennethAduan/table-wright#readme",
+  "bugs": {
+    "url": "https://github.com/KennethAduan/table-wright/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KennethAduan/table-wright.git",
+    "directory": "packages/cli"
+  },
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -11,12 +29,16 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "build": "bun build src/index.ts --target node --outfile dist/index.js --banner '#!/usr/bin/env node'",
+    "build": "bun build src/index.ts --target node --outfile dist/index.js --banner '#!/usr/bin/env node' --define \"process.env.TABLEWRIGHT_REGISTRY_URL='${TABLEWRIGHT_REGISTRY_URL}'\"",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "bun run build && vitest run --config vitest.e2e.config.ts"
+    "e2e": "bun run build && vitest run --config vitest.e2e.config.ts",
+    "smoke": "bun run build && bun scripts/smoke.ts"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",

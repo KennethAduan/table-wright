@@ -167,7 +167,7 @@ export async function buildRegistry({ root, outDir }: BuildOptions) {
     const index = {
       $schema: REGISTRY_SCHEMA,
       name: "tablewright",
-      homepage: "https://tablewright.dev",
+      homepage: new URL(CANONICAL_REGISTRY_URL).origin,
       items: items.map(({ $schema, files, ...item }) => ({
         ...item,
         files: files.map(({ content, ...file }) => file),

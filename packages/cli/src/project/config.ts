@@ -1,10 +1,10 @@
-import type { Base } from "@repo/registry/canonical";
+import { CANONICAL_REGISTRY_URL, type Base } from "@repo/registry/canonical";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CliError, readJson } from "./project";
 
 export const CONFIG_FILE = "tablewright.json";
-export const DEFAULT_REGISTRY = "https://tablewright.dev/r";
+export const DEFAULT_REGISTRY = CANONICAL_REGISTRY_URL;
 
 /** Spec §11, plus the shadcn base and the import alias of `paths.core`. */
 export interface TablewrightConfig {

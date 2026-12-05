@@ -6,7 +6,7 @@ description: Install from a clone today. The CLI and the shadcn registry URL wor
 <Callout type="warn" title="Not published yet">
   `npx tablewright add data-table` is coming soon: the CLI is built in the repository but not
   published to npm. The shadcn registry URLs below are the same: the files are built, but this
-  site is not deployed, so `https://tablewright.dev/r` does not answer yet. The manual steps
+  site is not deployed, so `<docs-site-url>/r` (the URL of the deployed docs site, plus `/r`) does not answer yet. The manual steps
   and [the local CLI](#use-the-cli-from-a-clone) work today.
 </Callout>
 
@@ -179,10 +179,10 @@ The file Tablewright last wrote is saved in `.tablewright/base.json`, so the mer
 The registry is shadcn-compatible JSON, one folder per base. Once this site is deployed, the shadcn CLI can install an item from its URL:
 
 ```bash
-bunx shadcn@latest add https://tablewright.dev/r/react/base/data-table.json
+bunx shadcn@latest add <docs-site-url>/r/react/base/data-table.json
 ```
 
-Use `base`, `radix` or `aria` in the path to match your [primitive base](/docs/primitive-bases). The URL installs the item and, through its `registryDependencies`, the core, the hook and the shadcn components. The files go under your own `aliases.components` and `aliases.lib` folders, in `tablewright/data-table` and `tablewright` (for example `src/components/tablewright/data-table` and `src/lib/tablewright`), and the imports use the same aliases. Set `aliases.lib` in `components.json` first: without it shadcn puts the core next to your `aliases.utils` folder, but the imports still say `@/lib/tablewright`, so they do not reach it. (The CLI reads `aliases.lib` through shadcn and stops when the two disagree.) shadcn does not write `tablewright.json` and does not keep the stamp, so the Tablewright CLI treats those files as yours and never updates them.
+`<docs-site-url>` is the URL of the deployed docs site. Use `base`, `radix` or `aria` in the path to match your [primitive base](/docs/primitive-bases). The URL installs the item and, through its `registryDependencies`, the core, the hook and the shadcn components. The files go under your own `aliases.components` and `aliases.lib` folders, in `tablewright/data-table` and `tablewright` (for example `src/components/tablewright/data-table` and `src/lib/tablewright`), and the imports use the same aliases. Set `aliases.lib` in `components.json` first: without it shadcn puts the core next to your `aliases.utils` folder, but the imports still say `@/lib/tablewright`, so they do not reach it. (The CLI reads `aliases.lib` through shadcn and stops when the two disagree.) shadcn does not write `tablewright.json` and does not keep the stamp, so the Tablewright CLI treats those files as yours and never updates them.
 
 | Item | Contains |
 | --- | --- |

@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bodyOf, buildTestRegistry, makeProject, nextRegistry, removeProjects, repoRoot, setBody } from "../commands/test-project";
 
-const cli = join(import.meta.dirname, "../../dist/index.js");
+// `bun run smoke` points this at the CLI installed from the packed tarball.
+const cli = process.env["TABLEWRIGHT_CLI"] ?? join(import.meta.dirname, "../../dist/index.js");
 const stub = join(import.meta.dirname, "shadcn-stub.ts");
 const tsc = join(import.meta.dirname, "../../node_modules/typescript/bin/tsc");
 

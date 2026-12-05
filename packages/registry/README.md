@@ -1,6 +1,6 @@
 # @repo/registry
 
-Builds the shadcn-compatible registry from the source in `packages/core/src` and `packages/react/src/data-table` (spec §12). The output goes to `apps/docs/public/r/` and is served at `https://tablewright.dev/r` once the docs site is deployed. It is generated and not committed.
+Builds the shadcn-compatible registry from the source in `packages/core/src` and `packages/react/src/data-table` (spec §12). The output goes to `apps/docs/public/r/` and is served at `/r` of the deployed docs site. That URL is `CANONICAL_REGISTRY_URL` (`canonical.ts`): set `TABLEWRIGHT_REGISTRY_URL` (default `https://tablewright.dev/r`) when you run the build. It is generated and not committed.
 
 ```sh
 bun run registry:build        # from the repo root
@@ -21,12 +21,12 @@ r/react/<base>/            base | radix | aria
   data-table-advanced-filter.json  registry:component  the rule builder
 ```
 
-`shadcn add https://tablewright.dev/r/react/base/data-table.json` installs the item and, through `registryDependencies`, the items it needs (`core`, `use-data-table`) and the shadcn components.
+`shadcn add <registry-url>/react/base/data-table.json` installs the item and, through `registryDependencies`, the items it needs (`core`, `use-data-table`) and the shadcn components.
 
 Every item has:
 
 - `dependencies`: npm packages as `name@version`, versions from `packages/react/package.json`. `react` and `react-dom` are left out.
-- `registryDependencies`: shadcn component names (found from `@repo/ui-<base>/components/<name>` imports) and the other Tablewright items as `https://tablewright.dev/r/react/<base>/<item>.json`.
+- `registryDependencies`: shadcn component names (found from `@repo/ui-<base>/components/<name>` imports) and the other Tablewright items as `<registry-url>/react/<base>/<item>.json`.
 - `files[]`: `path` (the logical path used in the stamp, such as `core/filters/operators.ts` or `react/data-table/data-table.tsx`), `type`, `target` and `content`.
 - `meta`: `{ version, base }`. The version is this package's `version`.
 

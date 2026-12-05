@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import pkg from "../package.json";
 import { add, diff, init, list, update } from "./commands/commands";
+import { DEFAULT_REGISTRY } from "./project/config";
 import { CliError } from "./project/project";
 
 const HELP = `tablewright ${pkg.version}
@@ -16,7 +17,7 @@ Commands:
   update [item...]     Apply upstream changes; a file you edited gets a .tablewright-merge file next to it
 
 Options:
-  --registry <url|dir> Registry to read (default: tablewright.json, https://tablewright.dev/r)
+  --registry <url|dir> Registry to read (default: tablewright.json, ${DEFAULT_REGISTRY})
   --base <base>        init only: base | radix | aria instead of the one shadcn reports
   --force              init only: use --base even when shadcn reports another base
   --no-install         add, update: do not install npm packages or shadcn components, print them

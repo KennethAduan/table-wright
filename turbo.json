@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "ui": "tui",
+  "globalEnv": ["TABLEWRIGHT_REGISTRY_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

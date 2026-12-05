@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   NuqsTestingAdapter,
@@ -163,12 +163,100 @@ describe("column header", () => {
       expect.objectContaining({ queryString: "?sort=title.asc" }),
     );
   });
+
+  it("adds a column to the sort from a visible button, without Shift", async () => {
+    const { onUrlUpdate, user } = setup("?sort=title.asc");
+    await user.click(screen.getByRole("button", { name: "Add ID to sort" }));
+    expect(onUrlUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ queryString: "?sort=title.asc,id.asc" }),
+    );
+    // It keeps working as a cycle for a column that is already in the sort, and keeps the others.
+    await user.click(screen.getByRole("button", { name: "Change ID to descending, keep other sorts" }));
+    expect(onUrlUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ queryString: "?sort=title.asc,id.desc" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Remove ID from sort" }));
+    expect(onUrlUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ queryString: "?sort=title.asc" }),
+    );
+  });
+
+  it("sizes its buttons for touch on phones only", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Sort by Title, ascending" })).toHaveClass("max-sm:min-h-11");
+    expect(screen.getByRole("button", { name: "Add Title to sort" })).toHaveClass("max-sm:min-h-11", "max-sm:min-w-11");
+  });
+});
+
+describe("scroll region", () => {
+  const sizes = (scrollWidth: number, clientWidth: number) => {
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: () => scrollWidth });
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => clientWidth });
+  };
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;
+    delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+  });
+  const cues = (region: HTMLElement) => [...region.parentElement!.querySelectorAll(":scope > [aria-hidden]")];
+
+  it("is a named region that holds the table, and no tab stop while the table fits", () => {
+    sizes(400, 400);
+    setup();
+    const region = screen.getByRole("region", { name: "Table" });
+    expect(region).not.toHaveAttribute("tabindex");
+    expect(within(region).getByRole("table")).toBeInTheDocument();
+  });
+
+  it("is a tab stop while the table overflows", () => {
+    sizes(1000, 400);
+    setup();
+    expect(screen.getByRole("region", { name: "Table" })).toHaveAttribute("tabindex", "0");
+  });
+
+  it("mirrors the edge cues for dir=rtl", () => {
+    sizes(1000, 400);
+    setup();
+    const [start, end] = cues(screen.getByRole("region", { name: "Table" }));
+    expect(start).toHaveClass("start-0", "rtl:bg-linear-to-l");
+    expect(end).toHaveClass("end-0", "rtl:bg-linear-to-r");
+  });
+
+  it("takes its name from the label prop", () => {
+    const Named = () => {
+      const { table } = useDataTable({ data, columns, mode: "client" });
+      return <DataTable table={table} label="Tasks" />;
+    };
+    setup("", <Named />);
+    expect(screen.getByRole("region", { name: "Tasks" })).toBeInTheDocument();
+  });
+
+  it("shows no cue while the table fits", () => {
+    sizes(400, 400);
+    setup();
+    const [start, end] = cues(screen.getByRole("region", { name: "Table" }));
+    expect(start).toHaveClass("opacity-0");
+    expect(end).toHaveClass("opacity-0");
+  });
+
+  it("shows a cue on the side that still has columns, and updates it on scroll", () => {
+    sizes(1000, 400);
+    setup();
+    const region = screen.getByRole("region", { name: "Table" });
+    const [start, end] = cues(region);
+    expect(start).toHaveClass("opacity-0");
+    expect(end).toHaveClass("opacity-100");
+
+    region.scrollLeft = 600; // the end
+    fireEvent.scroll(region);
+    expect(start).toHaveClass("opacity-100");
+    expect(end).toHaveClass("opacity-0");
+  });
 });
 
 describe("row selection", () => {
   it("labels checkboxes and marks selected rows", async () => {
     const { user } = setup();
-    const all = screen.getByRole("checkbox", { name: "Select all" });
+    const all = screen.getByRole("checkbox", { name: "Select all rows on this page" });
     expectUnchecked(all);
     expect(all).not.toBePartiallyChecked();
 
@@ -309,7 +397,7 @@ describe("review regressions", () => {
 
   it("counts selected rows in the same scope as the visible page", async () => {
     const { user } = setup();
-    await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
     expect(screen.getByText("10 of 10 row(s) selected.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Go to last page" }));
@@ -502,6 +590,8 @@ describe("review regressions", () => {
     expect(titleHeader()).toHaveAttribute("aria-sort", "descending");
     // Next click goes to state desc, which an inverted column shows ascending.
     expect(screen.getByRole("button", { name: "Sort by Title, ascending" })).toBeInTheDocument();
+    // The "+" button changes the same state to desc: the shown order becomes ascending.
+    expect(screen.getByRole("button", { name: "Change Title to ascending, keep other sorts" })).toBeInTheDocument();
   });
 
   it("a rejected page size does not rewrite a stale clamped page", () => {
@@ -518,6 +608,7 @@ describe("review regressions", () => {
     }
     setup("?sort=title.asc", <InvertedServer />);
     expect(titleHeader()).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("button", { name: "Change Title to descending, keep other sorts" })).toBeInTheDocument();
   });
 });
 

@@ -11,6 +11,8 @@ shadcn/ui comes in three bases. Tablewright supports all of them:
 | **Radix** | `radix-nova` | `radix-ui` |
 | **React Aria** | `aria-nova` | `react-aria-components` |
 
+Tablewright uses the base that shadcn resolves from your `components.json`, not one you pick by style name. The legacy styles `new-york` and `default` are Radix. Run `bunx shadcn@latest info` to see yours.
+
 Switch the base in the demo below. Only the per-base components change; the data and the code that reads the URL stay the same. Page, page size and sort live in the URL, so they survive a switch. Row selection and column visibility are local to the table and are **not** in the URL, so switching base resets them.
 
 <DocsDemo />
@@ -21,7 +23,7 @@ The bases differ in API: `asChild` against `render`, checkbox and select props, 
 
 | Files | Where | Why |
 | --- | --- | --- |
-| `use-data-table.ts`, `use-url-state.ts`, `use-search-filter.ts`, `use-is-mobile.ts`, `filter-model.ts`, `filter-rows.ts`, `date-range.ts`, `selection.ts`, `sort-state.ts`, `page-sizes.ts` | shared, `data-table/` | No UI. One copy, so behavior cannot drift between bases. |
+| `use-data-table.ts`, `use-url-state.ts`, `use-search-filter.ts`, `use-is-mobile.ts`, `filter-model.ts`, `filter-rows.ts`, `date-range.ts`, `selection.ts`, `sort-state.ts`, `page-sizes.ts`, `use-scroll-edges.ts` | shared, `data-table/` | No UI. One copy, so behavior cannot drift between bases. |
 | `data-table.tsx`, `data-table-column-header.tsx`, `data-table-pagination.tsx`, `data-table-select-column.tsx`, `data-table-view-options.tsx`, `data-table-toolbar.tsx`, `data-table-faceted-filter.tsx`, `data-table-date-filter.tsx`, `data-table-action-bar.tsx`, `data-table-skeleton.tsx` | one copy each in `base/`, `radix/`, `aria/` | The checkbox, select, menu, button, popover, command, calendar and drawer APIs differ. |
 
 Every per-base copy has the same file names, exported names and props. Each one imports only its own `@repo/ui-<base>` package. The test suite runs against all three.

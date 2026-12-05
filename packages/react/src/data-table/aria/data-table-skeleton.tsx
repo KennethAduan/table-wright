@@ -5,8 +5,8 @@ import { cn } from "@repo/ui-aria/lib/utils";
 const ROW =
   "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted";
 const HEAD =
-  "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground";
-const CELL = "p-2 align-middle whitespace-nowrap";
+  "h-10 max-sm:h-11 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground";
+const CELL = "p-2 max-sm:py-3 align-middle whitespace-nowrap";
 
 interface DataTableSkeletonProps {
   /** Number of columns, for example `columns.length`. */

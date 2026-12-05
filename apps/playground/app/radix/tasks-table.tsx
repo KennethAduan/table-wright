@@ -47,7 +47,7 @@ export function TasksTable() {
                 Object.fromEntries(Object.entries(selection).filter(([id]) => !ids.includes(id))),
               );
               // The Delete button is gone: move focus to a control that is still there, after the dialog restores it.
-              setTimeout(() => document.querySelector<HTMLElement>('[aria-label="Select all"]')?.focus());
+              setTimeout(() => document.querySelector<HTMLElement>('[aria-label="Select all rows on this page"]')?.focus());
             }}
           />
         }

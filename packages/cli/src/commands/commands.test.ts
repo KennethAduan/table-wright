@@ -161,7 +161,7 @@ describe("add", () => {
     // The stamp covers the body as written, so an unedited file is recognised.
     const stamp = parseStamp(table)!;
     expect(stamp.path).toBe("react/data-table/data-table.tsx");
-    expect(lines.filter((line) => line.startsWith("wrote src/components/tablewright/data-table/"))).toHaveLength(20);
+    expect(lines.filter((line) => line.startsWith("wrote src/components/tablewright/data-table/"))).toHaveLength(21);
 
     const [npm, shadcn] = commands;
     // nuqs is already listed, so it is not installed again.
@@ -231,7 +231,7 @@ describe("add", () => {
     try {
       const { log, lines } = logs();
       await add({ cwd, registry: server.url, items: ["data-table"], install: false, log });
-      expect(lines.filter((line) => line.startsWith("wrote "))).toHaveLength(20);
+      expect(lines.filter((line) => line.startsWith("wrote "))).toHaveLength(21);
     } finally {
       await server.close();
     }

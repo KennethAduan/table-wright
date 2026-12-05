@@ -1,29 +1,29 @@
-import { Badge } from "@repo/ui-base/components/badge";
 import {
   ArrowUpDown,
   CheckSquare,
-  Keyboard,
+  ExternalLink,
   Megaphone,
   SlidersHorizontal,
   TableProperties,
 } from "lucide-react";
+import { githubUrl } from "@/lib/shared";
 import { SectionHead } from "./section-head";
 
+// All of these ship today. What is still planned lives in the roadmap, not here.
 const TABLE_ITEMS = [
-  { icon: TableProperties, text: "Native <table>, <thead> and <th scope=\"col\">", today: true },
-  { icon: ArrowUpDown, text: "aria-sort on sorted headers; sort buttons named like “Sort by Title, ascending”", today: true },
-  { icon: CheckSquare, text: "Row checkboxes named “Select row 3”; “Select all” shows the indeterminate state", today: true },
-  { icon: SlidersHorizontal, text: "Filters operable by keyboard; popovers return focus", today: false },
-  { icon: Megaphone, text: "A live region announces result counts after filtering", today: false },
+  { icon: TableProperties, text: "Native <table>, <thead> and <th scope=\"col\">" },
+  { icon: ArrowUpDown, text: "aria-sort on sorted headers; sort buttons named like “Sort by Title, ascending”" },
+  { icon: CheckSquare, text: "Row checkboxes named “Select row 3”; the header checkbox is named “Select all rows on this page” and shows the indeterminate state" },
+  { icon: SlidersHorizontal, text: "Filters operable by keyboard; popovers return focus" },
+  { icon: Megaphone, text: "A live region announces result counts after filtering" },
 ];
 
-const GRID_KEYS = [
-  ["Arrows", "Move between cells"],
-  ["Home / End", "Row start and end"],
-  ["Shift + Arrows", "Extend the selection"],
-  ["Enter / F2", "Edit a cell"],
-  ["Esc", "Cancel the edit"],
-  ["Tab", "Commit and move on"],
+const blob = (path: string) => `${githubUrl}/blob/main/${path}`;
+
+const EVIDENCE = [
+  { label: "axe test", detail: "axe-core runs in Playwright on every playground route, in all three bases, and fails on any violation.", href: blob("tests/e2e/axe.spec.ts") },
+  { label: "keyboard test", detail: "Keyboard-only tests cover sort, the faceted filter, focus return and row selection.", href: blob("tests/e2e/keyboard.spec.ts") },
+  { label: "CI workflow", detail: "Lint, types, unit tests, build and the browser tests run on every pull request.", href: blob(".github/workflows/ci.yml") },
 ];
 
 export function Accessibility() {
@@ -36,40 +36,41 @@ export function Accessibility() {
           label="Accessibility"
           title="Accessibility lives in the markup."
         >
-          It is built in from the first line, not added by an overlay. CI runs axe in Playwright on
-          every playground route, in all three bases, and fails on any violation.
+          It is built in from the first line, not added by an overlay. Each claim below is a test
+          you can read.
         </SectionHead>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-xl border bg-card p-5">
-            <h3 className="mb-4 flex items-center gap-2 font-semibold">Data Table</h3>
+            <h3 className="mb-4 font-semibold">What the Data Table does</h3>
             <ul className="flex flex-col gap-3">
-              {TABLE_ITEMS.map(({ icon: Icon, text, today }) => (
+              {TABLE_ITEMS.map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-start gap-3 text-sm">
                   <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="min-w-0 flex-1">{text}</span>
-                  <Badge variant={today ? "secondary" : "outline"}>{today ? "Today" : "Planned"}</Badge>
                 </li>
               ))}
             </ul>
           </div>
           <div className="rounded-xl border bg-card p-5">
-            <h3 className="mb-1 flex items-center gap-2 font-semibold">
-              Data Grid <Badge variant="outline">Coming</Badge>
-            </h3>
-            <p className="mb-4 flex items-start gap-2 text-sm text-muted-foreground">
-              <Keyboard className="mt-0.5 size-4 shrink-0" aria-hidden />
-              WAI-ARIA grid pattern with one focusable cell at a time (roving tabindex).
-            </p>
-            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 text-sm">
-              {GRID_KEYS.map(([key, action]) => (
-                <div key={key} className="contents">
-                  <dt>
-                    <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">{key}</kbd>
-                  </dt>
-                  <dd className="text-muted-foreground">{action}</dd>
-                </div>
+            <h3 className="mb-4 font-semibold">How we check it</h3>
+            <ul className="flex flex-col gap-3">
+              {EVIDENCE.map(({ label, detail, href }) => (
+                <li key={href} className="text-sm">
+                  <p className="text-pretty">{detail}</p>
+                  <a
+                    href={href}
+                    className="mt-1 inline-flex items-center gap-1 py-1 underline underline-offset-4"
+                  >
+                    {label}
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                </li>
               ))}
-            </dl>
+            </ul>
+            <p className="mt-4 border-t pt-4 text-sm text-pretty text-muted-foreground">
+              The browser tests run in Chromium only for now. Firefox and WebKit are not in the CI
+              matrix yet.
+            </p>
           </div>
         </div>
       </div>

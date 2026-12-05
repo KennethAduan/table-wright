@@ -595,6 +595,8 @@ describe.each(Object.entries(variants))("%s", (name, ui) => {
   it("opens in a drawer on small screens, with its own result count", async () => {
     stubMatchMedia(true);
     const { user } = setup();
+    // Beside the toolbar's own "Filters" button, so the visible text names it fully.
+    expect(opener()).toHaveTextContent("Advanced filters");
     await user.click(opener());
     const drawer = await screen.findByRole("dialog");
     expect(within(drawer).getByRole("heading", { name: "Advanced filters" })).toBeInTheDocument();

@@ -128,7 +128,7 @@ describe.each(Object.entries(variants))("%s action bar", (name, ui) => {
     await user.click(within(bar()!).getByRole("button", { name: "Clear selection" }));
     expect(bar()).not.toBeInTheDocument();
     expect(status()).toBeEmptyDOMElement();
-    expect(screen.getByRole("checkbox", { name: "Select all" })).toHaveFocus();
+    expect(screen.getByRole("checkbox", { name: "Select all rows on this page" })).toHaveFocus();
     expectUnchecked(row(1));
   });
 
@@ -138,7 +138,7 @@ describe.each(Object.entries(variants))("%s action bar", (name, ui) => {
     act(() => within(bar()!).getByRole("button", { name: "Finish" }).focus());
     await user.keyboard("{Enter}");
     expect(bar()).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Select all" })).toHaveFocus();
+    expect(screen.getByRole("checkbox", { name: "Select all rows on this page" })).toHaveFocus();
   });
 
   it("leaves focus alone when the bar goes away while focus is elsewhere", async () => {

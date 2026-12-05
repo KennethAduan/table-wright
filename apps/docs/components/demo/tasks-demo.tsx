@@ -41,15 +41,21 @@ export function TasksDemo({ className }: { className?: string }) {
       className={cn("overflow-hidden rounded-xl border bg-card text-card-foreground", className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-muted/40 px-3 py-2">
-        <p className="min-w-0 truncate font-mono text-xs text-muted-foreground">
-          data-table/<span className="text-foreground">{base}</span>/data-table.tsx
-        </p>
+        <div className="min-w-0">
+          <p className="truncate font-mono text-xs text-muted-foreground">
+            data-table/<span className="text-foreground">{base}</span>/data-table.tsx
+          </p>
+          {/* Row selection and hidden columns live in the table component, which is replaced; the URL keeps the rest. */}
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Switching base resets row selection and column visibility. Sort, filters and page stay in the URL.
+          </p>
+        </div>
         <fieldset className="inline-flex rounded-lg bg-muted p-0.5">
           <legend className="sr-only">Primitive base</legend>
           {BASES.map(({ id, label }) => (
             <label
               key={id}
-              className="relative cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors has-[:checked]:bg-background has-[:checked]:text-foreground has-[:checked]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground hover:text-foreground"
+              className="relative flex cursor-pointer items-center rounded-md px-3 py-1.5 text-sm font-medium text-foreground/75 transition-colors hover:text-foreground has-[:checked]:bg-background has-[:checked]:text-foreground has-[:checked]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground max-sm:min-h-11"
             >
               <input
                 type="radio"

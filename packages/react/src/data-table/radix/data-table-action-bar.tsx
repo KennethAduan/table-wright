@@ -31,7 +31,7 @@ export function DataTableActionBar<TData extends RowData>({
       aria-label="Bulk actions"
       data-slot="data-table-action-bar"
       className={cn(
-        "sticky bottom-4 z-10 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-md border bg-background p-2 text-sm shadow-lg",
+        "sticky bottom-4 z-10 max-sm:[&_button]:min-h-11 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-md border bg-background p-2 text-sm shadow-lg",
         className,
       )}
       onKeyDown={(event) => {

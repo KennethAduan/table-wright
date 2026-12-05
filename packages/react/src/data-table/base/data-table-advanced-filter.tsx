@@ -41,7 +41,7 @@ export function DataTableAdvancedFilter<TData extends RowData>({
   if (builder.fields.length === 0) return null;
 
   const body = (
-    <div ref={root} className="flex flex-col gap-3">
+    <div ref={root} className="flex flex-col gap-3 max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11 max-sm:[&_input]:min-h-11 max-sm:[&_[data-slot=select-trigger]]:min-h-11">
       {builder.rows.length === 0 && (
         <p className="text-sm text-muted-foreground">No filters yet. Add one to narrow the rows.</p>
       )}
@@ -68,10 +68,11 @@ export function DataTableAdvancedFilter<TData extends RowData>({
     </div>
   );
   const label = builder.count > 0 ? `Advanced filters, ${builder.count} active` : "Advanced filters";
-  const trigger = (
+  // Under 640px the toolbar has two filter buttons, so this one names itself.
+  const trigger = (text: string) => (
     <>
       <SlidersHorizontal aria-hidden />
-      Filters
+      {text}
       {builder.count > 0 && <Badge variant="secondary">{builder.count}</Badge>}
     </>
   );
@@ -81,7 +82,7 @@ export function DataTableAdvancedFilter<TData extends RowData>({
       <DrawerTrigger
         render={<Button type="button" variant="outline" size="sm" aria-label={label} className={className} />}
       >
-        {trigger}
+        {trigger("Advanced filters")}
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
@@ -89,7 +90,7 @@ export function DataTableAdvancedFilter<TData extends RowData>({
           <DrawerDescription role="status">{resultText(filters.count)}</DrawerDescription>
         </DrawerHeader>
         <div className="overflow-y-auto p-4">{body}</div>
-        <DrawerFooter>
+        <DrawerFooter className="[&_button]:min-h-11 [&_button]:min-w-11">
           <DrawerClose render={<Button type="button" />}>Show results</DrawerClose>
         </DrawerFooter>
       </DrawerContent>
@@ -99,7 +100,7 @@ export function DataTableAdvancedFilter<TData extends RowData>({
       <PopoverTrigger
         render={<Button type="button" variant="outline" size="sm" aria-label={label} className={className} />}
       >
-        {trigger}
+        {trigger("Filters")}
       </PopoverTrigger>
       <PopoverContent align="start" aria-label="Advanced filters" className="w-[46rem] max-w-[calc(100vw-2rem)]">
         {body}

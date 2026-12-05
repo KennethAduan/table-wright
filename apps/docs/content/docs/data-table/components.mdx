@@ -21,8 +21,9 @@ Components take a `table` instance and render it. They do not fetch data. Every 
 | `className` | `string` | Merged with `cn()`. |
 | `children` | `ReactNode` | A slot above the table, for a toolbar. |
 | `actionBar` | `ReactNode` | A [`DataTableActionBar`](#datatableactionbar), rendered under the table only while a row on the page is selected. |
+| `label` | `string` | Name of the table's scroll region. Default `"Table"`. |
 
-Renders a native `<table>`. Hidden columns are removed from the header and the body. An empty table renders an empty-state row.
+Renders a native `<table>` inside a named, focusable scroll region (`role="region"`), so keyboard users can scroll wide tables. A fade and a chevron mark the side that still has columns. On small screens, rows, buttons and inputs get 44px touch targets; desktop density is unchanged. Hidden columns are removed from the header and the body. An empty table renders an empty-state row.
 
 With a multi-sort, `aria-sort` is only set on the primary sort column. Other sorted columns get visually hidden text such as "(sort priority 2, descending)".
 
@@ -70,6 +71,8 @@ A popover with a calendar. Click two days for a range, or one day twice for a si
 
 <DocsDemo />
 
+On small screens the trigger reads **Advanced filters**, so it is not confused with the toolbar's own Filters drawer.
+
 Open **Filters** in the demo above, add "Status is in Todo, Done", then "Hours is between 2 and 6", and switch the join to "or". Reload the page: the builder comes back from the URL. Pick Todo in the toolbar's Status filter and the same rule changes in the builder.
 
 | Prop | Type | Description |
@@ -102,7 +105,7 @@ Keyboard: "Add filter" moves focus to the new row's column select. Removing a ro
 header: ({ column }) => <DataTableColumnHeader column={column} title="Title" />
 ```
 
-A sort button. A click cycles none, ascending, descending; Shift-click adds the column to a multi-sort. Its accessible name is "Sort by Title, ascending".
+A sort button. A click cycles none, ascending, descending. Its accessible name is "Sort by Title, ascending". Next to it, a **+** button adds the column to a multi-sort without a modifier key, so it works on touch: "Add Title to sort", then "Change Title to descending, keep other sorts", then "Remove Title from sort". Shift-click on the sort button still does the same.
 
 ## DataTablePagination
 
@@ -126,7 +129,7 @@ A column visibility menu. Labels come from each column's `meta.label`.
 const columns = [selectColumn(), /* … */];
 ```
 
-A checkbox column. The header checkbox is named "Select all" and shows the indeterminate state when only some rows on the page are selected. Row checkboxes are named "Select row N".
+A checkbox column. The header checkbox is named "Select all rows on this page" and shows the indeterminate state when only some rows on the page are selected. Row checkboxes are named "Select row N".
 
 ## DataTableActionBar
 
@@ -160,7 +163,7 @@ Bulk actions for the selected rows. Select a row in the demo above to see it. Th
   exactly the counted rows. In server mode it is the rows of the current response.
 </Callout>
 
-`DataTable` keeps a visually hidden `role="status"` region mounted while you pass `actionBar`, and writes "3 rows selected" into it when the count changes, so screen readers announce it. After "Clear selection" or Escape, focus moves to "Select all", because the focused button leaves the page. The bar does the same whenever it unmounts while focus is inside it, for example when "Mark done" makes the rows leave an active filter. A confirm dialog opened from an action is out of the bar in the DOM: Escape there closes the dialog and does not clear the selection. When that dialog closes, the dialog library tries to return focus to a button that may be gone, so an action that deletes rows should focus "Select all" itself.
+`DataTable` keeps a visually hidden `role="status"` region mounted while you pass `actionBar`, and writes "3 rows selected" into it when the count changes, so screen readers announce it. After "Clear selection" or Escape, focus moves to the header checkbox ("Select all rows on this page"), because the focused button leaves the page. The bar does the same whenever it unmounts while focus is inside it, for example when "Mark done" makes the rows leave an active filter. A confirm dialog opened from an action is out of the bar in the DOM: Escape there closes the dialog and does not clear the selection. When that dialog closes, the dialog library tries to return focus to a button that may be gone, so an action that deletes rows should focus the header checkbox itself.
 
 <Callout type="warn" title="Mutable data with row selection needs getRowId">
   In client mode the default row id is the row's index. When an action deletes or reorders rows, the

@@ -213,7 +213,9 @@ describe("shadcn add <url>", { timeout: 60_000 }, () => {
 describe("installation docs", () => {
   it.each(BASES)("lists the shadcn components of the %s base, as the registry needs them", async (base) => {
     const docs = await readFile(join(root, "apps/docs/content/docs/installation.mdx"), "utf8");
-    const listed = new RegExp(`^# ${base}\\nbunx shadcn@latest add (.+)$`, "m").exec(docs)?.[1];
+    // One tab per base holds the component list (the other tab group holds the `add <url>` commands).
+    const tab = { base: "Base UI", radix: "Radix", aria: "React Aria" }[base];
+    const listed = new RegExp(`<Tab value="${tab}">\\s*\`\`\`bash\\nbunx shadcn@latest add (?!https)(.+)\\n`).exec(docs)?.[1];
     const needed = [...new Set(built[base].flatMap((item) => item.registryDependencies ?? []).filter((dep) => !dep.startsWith("http")))].sort();
     expect(listed?.split(" ")).toEqual(needed);
   });

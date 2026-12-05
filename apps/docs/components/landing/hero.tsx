@@ -1,12 +1,14 @@
 import { Badge } from "@repo/ui-base/components/badge";
 import { buttonVariants } from "@repo/ui-base/components/button";
 import { Skeleton } from "@repo/ui-base/components/skeleton";
+import { cn } from "@repo/ui-base/lib/utils";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TasksDemo } from "@/components/demo/tasks-demo";
 import { githubUrl } from "@/lib/shared";
 import { CopyCommand } from "./copy-command";
+import { DemoReadout } from "./demo-readout";
 
 export function Hero() {
   return (
@@ -39,7 +41,7 @@ export function Hero() {
                 slop
               </span>
               .
-              <span className="block text-muted-foreground">For every framework.</span>
+              <span className="block text-muted-foreground">React and Next.js today.</span>
             </h1>
           </div>
           <div
@@ -47,35 +49,39 @@ export function Hero() {
             style={{ "--i": 2 } as React.CSSProperties}
           >
             <p className="max-w-prose text-base text-muted-foreground sm:text-lg">
-              Data tables you copy into your project: a plain TypeScript core,
-              hand-written UI for each framework, and no black box to fight.
+              Data tables you copy into your project: a plain TypeScript core, hand-written UI for
+              React today, and no black box to fight. Vue, Svelte, Solid and Angular are on the
+              roadmap.
             </p>
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-                <Badge variant="secondary">Today</Badge> clone, then copy the files
-              </div>
-              <CopyCommand command="git clone https://github.com/KennethAduan/table-wright.git" />
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
-                <Badge variant="outline">Soon</Badge>
-                <span className="text-foreground/70">npx tablewright add data-table</span>
-                <span>(CLI not published yet)</span>
-              </div>
-            </div>
             <div className="flex flex-wrap gap-2">
               <Link
-                href="/docs"
+                href="/docs/installation"
                 className={buttonVariants({ size: "lg", className: "h-11 px-4 text-base" })}
               >
-                Read the docs
+                Install in your project
                 <ArrowRight aria-hidden data-icon="inline-end" />
               </Link>
               <a
                 href={githubUrl}
-                className={buttonVariants({ size: "lg", variant: "outline", className: "h-11 px-4 text-base" })}
+                // cn merges away the variant's own border colour; buttonVariants alone leaves "border-transparent" winning.
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "outline", className: "h-11 px-4 text-base" }),
+                  "border-foreground/50",
+                )}
               >
                 View on GitHub
                 <ExternalLink aria-hidden data-icon="inline-end" />
               </a>
+            </div>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                <Badge variant="secondary">Today</Badge> clone the repo, then copy the files
+              </div>
+              <CopyCommand command="git clone https://github.com/KennethAduan/table-wright.git" />
+              <p className="text-xs text-muted-foreground">
+                The shadcn registry is live. The <code className="font-mono">tablewright</code> CLI
+                is not on npm yet, so it runs from a clone.
+              </p>
             </div>
           </div>
         </div>
@@ -87,6 +93,7 @@ export function Hero() {
           {/* nuqs reads the URL on the client, so it needs a Suspense boundary. */}
           <Suspense fallback={<Skeleton className="h-[34rem] w-full rounded-xl" />}>
             <TasksDemo />
+            <DemoReadout />
           </Suspense>
         </div>
       </div>

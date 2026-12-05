@@ -12,4 +12,16 @@ const docs = defineDocs({
 export const source = loader({
   baseUrl: docsRoute,
   source: docs.toFumadocsSource(),
+  plugins: [
+    {
+      name: "tablewright:overview",
+      // A folder's own page would repeat the folder name as its first child.
+      transformPageTree: {
+        file(node, filePath) {
+          if (filePath?.includes("/") && filePath.endsWith("index.mdx")) node.name = "Overview";
+          return node;
+        },
+      },
+    },
+  ],
 });

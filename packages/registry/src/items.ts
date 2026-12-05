@@ -38,7 +38,7 @@ export const reactItems: ItemDef[] = [
     title: "Data Table",
     description:
       "A native <table> with sorting, pagination, row selection, toolbar filters, action bar and loading skeleton.",
-    shared: ["sort-state.ts", "selection.ts", "page-sizes.ts", "use-is-mobile.ts", "use-search-filter.ts"],
+    shared: ["sort-state.ts", "selection.ts", "page-sizes.ts", "use-is-mobile.ts", "use-scroll-edges.ts", "use-search-filter.ts"],
     perBase: [
       "data-table.tsx",
       "data-table-column-header.tsx",

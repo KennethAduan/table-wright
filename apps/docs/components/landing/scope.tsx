@@ -1,6 +1,15 @@
 import { Badge } from "@repo/ui-base/components/badge";
 import { SectionHead } from "./section-head";
 
+const GRID_KEYS = [
+  ["Arrows", "Move between cells"],
+  ["Home / End", "Row start and end"],
+  ["Shift + Arrows", "Extend the selection"],
+  ["Enter / F2", "Edit a cell"],
+  ["Esc", "Cancel the edit"],
+  ["Tab", "Commit and move on"],
+];
+
 const ROWS = [
   ["Used for", "Lists, admin pages, dashboards", "Spreadsheet-style bulk editing"],
   ["Data", "Server-side paging, sort and filter", "Client-side, 100k+ rows, virtualized"],
@@ -22,7 +31,25 @@ export function Scope() {
           Two components share one core. The Data Table is simpler and covers most admin work, so it
           ships first and tests the core before the grid&apos;s harder features arrive.
         </SectionHead>
-        <div className="overflow-x-auto rounded-xl border">
+        {/* Phones: one block per criterion, so both components read side by side without sideways scrolling. */}
+        <dl className="flex flex-col gap-4 sm:hidden">
+          {ROWS.map(([label, table, grid]) => (
+            <div key={label} className="rounded-xl border p-4">
+              <dt className="mb-3 text-sm font-medium text-muted-foreground">{label}</dt>
+              <dd className="flex flex-col gap-2 text-sm">
+                <p>
+                  <span className="mb-0.5 block text-xs font-semibold">Data Table</span>
+                  {table}
+                </p>
+                <p className="text-muted-foreground">
+                  <span className="mb-0.5 block text-xs font-semibold">Data Grid, coming</span>
+                  {grid}
+                </p>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="hidden overflow-x-auto rounded-xl border sm:block">
           <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
             <caption className="sr-only">Data Table compared with Data Grid</caption>
             <thead>
@@ -53,6 +80,25 @@ export function Scope() {
             </tbody>
           </table>
         </div>
+        <details className="mt-6 max-w-2xl">
+          <summary className="cursor-pointer py-2 font-medium marker:text-muted-foreground">
+            Planned: the Data Grid keyboard model
+          </summary>
+          <p className="mt-2 text-sm text-muted-foreground">
+            The WAI-ARIA grid pattern, with one focusable cell at a time (roving tabindex). None of
+            this exists yet.
+          </p>
+          <dl className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 text-sm">
+            {GRID_KEYS.map(([key, action]) => (
+              <div key={key} className="contents">
+                <dt>
+                  <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">{key}</kbd>
+                </dt>
+                <dd className="text-muted-foreground">{action}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       </div>
     </section>
   );

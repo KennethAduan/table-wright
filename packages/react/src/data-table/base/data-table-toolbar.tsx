@@ -67,7 +67,10 @@ export function DataTableToolbar<TData extends RowData>({
   };
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-2", className)}>
+    <div className={cn(
+        "flex flex-wrap items-center gap-2 max-sm:[&_button]:min-h-11 max-sm:[&_input]:min-h-11",
+        className,
+      )}>
       {searchColumn && (
         <Input
           ref={searchRef}
@@ -100,7 +103,7 @@ export function DataTableToolbar<TData extends RowData>({
               <DrawerTitle>Filters</DrawerTitle>
               <DrawerDescription role="status">{resultText(count)}</DrawerDescription>
             </DrawerHeader>
-            <div className="flex flex-col gap-4 overflow-y-auto p-4">
+            <div className="flex flex-col gap-4 overflow-y-auto p-4 [&_button]:min-h-11 [&_button]:min-w-11 [&_[data-slot=command-item]]:min-h-11">
               {facets.map((facet) => (
                 <section key={facet.id} className="flex flex-col gap-1">
                   <h3 className="text-sm font-medium">{facet.title}</h3>
@@ -114,7 +117,7 @@ export function DataTableToolbar<TData extends RowData>({
                 </section>
               ))}
             </div>
-            <DrawerFooter>
+            <DrawerFooter className="[&_button]:min-h-11 [&_button]:min-w-11">
               <DrawerClose render={<Button type="button" />}>Show results</DrawerClose>
             </DrawerFooter>
           </DrawerContent>

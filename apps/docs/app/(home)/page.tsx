@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <>
       {/* Fumadocs' HomeLayout already renders the page's <main>. */}
-      <div>
+      <div id="main-content" tabIndex={-1} className="outline-none">
         <Hero />
         <Ownership />
         <Contract />

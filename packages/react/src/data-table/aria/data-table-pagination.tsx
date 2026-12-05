@@ -35,7 +35,7 @@ export function DataTablePagination<TData extends RowData>({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-4 text-sm",
+        "flex flex-wrap items-center justify-between gap-4 text-sm max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11 max-sm:[&_[data-slot=select-trigger]]:min-h-11",
         className,
       )}
     >

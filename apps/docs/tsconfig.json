@@ -8,6 +8,10 @@
     ],
     "strictNullChecks": true,
     "paths": {
+      "@/components/tablewright/data-table/*": [
+        "../../packages/react/src/data-table/base/*",
+        "../../packages/react/src/data-table/*"
+      ],
       "@/components/tablewright/*": [
         "../../packages/react/src/*"
       ],

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@repo/ui-base/components/button";
+import { Check, Copy } from "lucide-react";
 import { DataTable } from "@/components/tablewright/data-table/base/data-table";
 import { DataTableActionBar } from "@/components/tablewright/data-table/base/data-table-action-bar";
 import { DataTableAdvancedFilter } from "@/components/tablewright/data-table/base/data-table-advanced-filter";
@@ -10,7 +11,9 @@ import { selectColumn } from "@/components/tablewright/data-table/base/data-tabl
 import { DataTableToolbar } from "@/components/tablewright/data-table/base/data-table-toolbar";
 import { DataTableViewOptions } from "@/components/tablewright/data-table/base/data-table-view-options";
 import { selectedPageRows } from "@/components/tablewright/data-table/selection";
-import { useDataTable } from "@/components/tablewright/data-table/use-data-table";
+import { useDataTable, type DataTableInstance } from "@/components/tablewright/data-table/use-data-table";
+import type { Task } from "./tasks";
+import { CopyIdsStatus, useCopyIds } from "./copy-ids";
 import { makeColumns, tasks } from "./tasks-columns";
 
 // Module scope: TanStack needs stable `data` and `columns`.
@@ -19,6 +22,20 @@ const columns = makeColumns(
   (title) =>
     ({ column }) => <DataTableColumnHeader column={column} title={title} />,
 );
+
+/** A bulk action: copies the IDs of the selected rows on this page, and says if it worked. */
+function CopyIds({ table }: { table: DataTableInstance<Task> }) {
+  const copy = useCopyIds(() => selectedPageRows(table).map((row) => row.original.id));
+  return (
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={copy.copy}>
+        {copy.status === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
+        Copy IDs
+      </Button>
+      <CopyIdsStatus status={copy.status} ids={copy.ids} />
+    </>
+  );
+}
 
 export default function TasksTable() {
   const { table, filters } = useDataTable({
@@ -31,20 +48,10 @@ export default function TasksTable() {
     <div className="flex flex-col gap-4">
       <DataTable
         table={table}
+        label="Tasks"
         actionBar={
           <DataTableActionBar table={table}>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                navigator.clipboard.writeText(
-                  selectedPageRows(table).map((row) => row.original.id).join("\n"),
-                )
-              }
-            >
-              Copy IDs
-            </Button>
+            <CopyIds table={table} />
           </DataTableActionBar>
         }
       >

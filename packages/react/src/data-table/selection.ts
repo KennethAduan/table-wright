@@ -15,11 +15,14 @@ export function selectionText<TData extends RowData>(table: DataTableInstance<TD
   return `${count} ${count === 1 ? "row" : "rows"} selected${table.getPageCount() > 1 ? " on this page" : ""}`;
 }
 
+/** Accessible name of the header checkbox. It selects the rows on the current page only, and the name says so. */
+export const SELECT_ALL_LABEL = "Select all rows on this page";
+
 function focusSelectAll(from: Element | null) {
-  from?.closest("[data-slot=data-table]")?.querySelector<HTMLElement>('[aria-label="Select all"]')?.focus();
+  from?.closest("[data-slot=data-table]")?.querySelector<HTMLElement>(`[aria-label="${SELECT_ALL_LABEL}"]`)?.focus();
 }
 
-/** Deselects the current page, and moves focus to "Select all" because the button that was focused is about to unmount. */
+/** Deselects the current page, and moves focus to the header checkbox because the button that was focused is about to unmount. */
 export function clearPageSelection<TData extends RowData>(table: DataTableInstance<TData>, from: Element | null) {
   table.toggleAllPageRowsSelected(false);
   focusSelectAll(from);
@@ -27,7 +30,7 @@ export function clearPageSelection<TData extends RowData>(table: DataTableInstan
 
 /**
  * When the bar unmounts while focus is inside it (an action removed the selected rows, for example "Mark done" under a
- * filter that hides done tasks), move focus to "Select all" instead of letting it fall to `<body>`.
+ * filter that hides done tasks), move focus to the header checkbox instead of letting it fall to `<body>`.
  * The layout-effect cleanup of a removed component runs before React detaches its DOM, so the focus check still works.
  */
 export function useFocusSelectAllOnUnmount(ref: RefObject<HTMLElement | null>) {

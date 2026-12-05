@@ -53,3 +53,35 @@ html > body[data-scroll-locked] {
     scroll-behavior: auto;
   }
 }
+
+/* Docs reading: ~65-75 characters per line (64ch of Fira Sans is about 78), no one-word last lines. Code and tables keep their width. */
+.prose :where(p, ul, ol) {
+  max-width: 64ch;
+}
+article :where(p, li) {
+  text-wrap: pretty;
+}
+.prose :where(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+article .prose-no-margin > p {
+  max-width: 64ch;
+}
+
+/* Docs chrome: muted text on the sidebar's grey was 4.3-4.46:1 in light mode. */
+.tw-docs {
+  --color-fd-muted-foreground: oklch(0.48 0 0);
+}
+.dark .tw-docs {
+  --color-fd-muted-foreground: var(--muted-foreground);
+}
+
+/*
+ * Code colors. Shiki's github theme pair leaves comments at 3.7:1 (dark) and the
+ * orange token at 3.5:1 (light); these swaps keep every token at 4.5:1 or more on the code background.
+ */
+.shiki span[style*="--shiki-light:#E36209" i] { --shiki-light: #a84300 !important; }
+.shiki span[style*="--shiki-light:#6A737D" i] { --shiki-light: #59616a !important; }
+.shiki span[style*="--shiki-light:#D73A49" i] { --shiki-light: #b31d28 !important; }
+.shiki span[style*="--shiki-light:#22863A" i] { --shiki-light: #1a6b2c !important; }
+.shiki span[style*="--shiki-dark:#6A737D" i] { --shiki-dark: #9aa4af !important; }

@@ -5,21 +5,6 @@ description: Tablewright takes a table instance and renders it. These recipes sh
 
 The components do not own data fetching, and Tablewright has **no fetching library as a dependency**. You bring the fetcher. In server mode the table needs three things from you: one page of rows, the `pageCount`, and a `getRowId`.
 
-The URL carries the state, and core turns it into a request:
-
-```ts
-import { parse, toQuery } from "@/lib/tablewright";
-
-const query = toQuery(parse({ page: "2", sort: "title.asc" }));
-// { offset: 10, limit: 10, orderBy: [{ column: "title", direction: "asc" }], where: { join: "and", rules: [] } }
-```
-
-Your server maps `{ offset, limit, orderBy, where }` onto its database. The recipes below use `lib/tasks.ts`, a stand-in for your database that applies a query to in-memory rows with core `evaluate` and `sortRows`. Replace it with your own data layer. It builds on `makeTasks`, the seeded sample rows shown on the [Data Table page](/docs/data-table#usage).
-
-<include lang="ts">../../../lib/tasks.ts</include>
-
-Core does not know your schema. Keep these in your data layer, not in the URL parser: an allowlist of columns that may be sorted or filtered, and bounds on the number of filter rules and on `offset`. A hand-edited URL can name any column.
-
 ## Which recipe?
 
 | Where does your page fetch? | Recipe | `shallow` |
@@ -33,3 +18,20 @@ Core does not know your schema. Keep these in your data layer, not in the URL pa
   the server page. That is what you want when the server page fetches. When the client fetches,
   that re-render is wasted work, so use `shallow: true`.
 </Callout>
+
+## Shared pieces
+
+The URL carries the state, and core turns it into a request:
+
+```ts
+import { parse, toQuery } from "@/lib/tablewright";
+
+const query = toQuery(parse({ page: "2", sort: "title.asc" }));
+// { offset: 10, limit: 10, orderBy: [{ column: "title", direction: "asc" }], where: { join: "and", rules: [] } }
+```
+
+Your server maps `{ offset, limit, orderBy, where }` onto its database. The recipes below use `lib/tasks.ts`, a stand-in for your database that applies a query to in-memory rows with core `evaluate` and `sortRows`. Replace it with your own data layer. It builds on `makeTasks`, the seeded sample rows shown on the [Data Table page](/docs/data-table#the-full-demo).
+
+<include lang="ts">../../../lib/tasks.ts</include>
+
+Core does not know your schema. Keep these in your data layer, not in the URL parser: an allowlist of columns that may be sorted or filtered, and bounds on the number of filter rules and on `offset`. A hand-edited URL can name any column.

@@ -45,3 +45,11 @@ export function sortLabel<TData extends RowData>(column: AnyColumn<TData>, title
     ? `Clear sort by ${title}`
     : `Sort by ${title}, ${next === "asc" ? "ascending" : "descending"}`;
 }
+
+/** Accessible name of the "add to sort" button, the visible way to do what Shift-click does. */
+export function addSortLabel<TData extends RowData>(column: AnyColumn<TData>, title: string) {
+  const sorted = column.getIsSorted();
+  if (!sorted) return `Add ${title} to sort`;
+  // The click makes the state "desc"; say the order the user will see.
+  return sorted === "asc" ? `Change ${title} to ${shownDirection(column, "desc") === "asc" ? "ascending" : "descending"}, keep other sorts` : `Remove ${title} from sort`;
+}

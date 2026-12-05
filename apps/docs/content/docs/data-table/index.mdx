@@ -5,11 +5,29 @@ description: A native table on TanStack Table v9, with page, page size, sort and
 
 The Data Table is for lists, admin pages and dashboards. It renders a real `<table>`, keeps state in `data-*` attributes and `aria-sort`, and puts page, page size, sort and filters in the URL through [nuqs](https://nuqs.dev). The URL format comes from the [core `url` feature](/docs/core/url).
 
+## Your first table
+
+This is a complete client table: it sorts and pages three rows, and writes the view to the URL. The imports are the installed paths from [Installation](/docs/installation). Keep `data` and `columns` stable, in module scope or memoized.
+
+<include lang="tsx">../../../examples/data-table/minimal-table.tsx</include>
+
+<Callout title="Needs the nuqs adapter">
+  `useDataTable` reads the URL through nuqs, so wrap your app in `NuqsAdapter` and render the table
+  inside a `<Suspense>` boundary. See [Installation](/docs/installation#add-the-nuqs-adapter).
+</Callout>
+
+Click the **Title** header: the address bar ends in `?sort=title.asc`.
+
+## The full demo
+
+The same table with selection, a toolbar, filters, the advanced filter, view options and an action bar:
+
 <DocsDemo />
 
-## Usage
+<Accordions>
+<Accordion title="Source of the full demo">
 
-Client mode: pass every row and TanStack sorts and pages them. Keep `data` and `columns` stable, in module scope or memoized.
+This is the demo as it runs in this repository, so it imports `data-table/base/...` and `@repo/ui-base`. An installed project has no `base/` folder: drop it from the paths, as in the first table above.
 
 <include lang="tsx">../../../components/demo/base-table.tsx</include>
 
@@ -17,15 +35,12 @@ The columns come from one small file that every base shares. Only the select col
 
 <include lang="ts">../../../components/demo/tasks.ts</include>
 
-
 `tasks-columns.tsx`:
 
 <include lang="tsx">../../../components/demo/tasks-columns.tsx</include>
 
-<Callout title="Needs the nuqs adapter">
-  `useDataTable` reads the URL through nuqs, so wrap your app in `NuqsAdapter` and render the table
-  inside a `<Suspense>` boundary. See [Installation](/docs/installation).
-</Callout>
+</Accordion>
+</Accordions>
 
 ## Client or server
 
@@ -41,7 +56,7 @@ For server mode, see [Data fetching](/docs/data-fetching).
 
 ## Toolbar and filters
 
-The demo above has the toolbar: a search box on the title, faceted filters for status and priority, and a date range for the created date. It comes from `DataTableToolbar`, which reads the column `meta` (an `enum` column with `options` gets a faceted filter, a `date` column gets a date filter) and the `filters` object from `useDataTable`. Everything is in the URL, so reloading or sharing the link keeps the view. Below 640px the filters move into one "Filters" drawer.
+The full demo has the toolbar: a search box on the title, faceted filters for status and priority, and a date range for the created date. It comes from `DataTableToolbar`, which reads the column `meta` (an `enum` column with `options` gets a faceted filter, a `date` column gets a date filter) and the `filters` object from `useDataTable`. Everything is in the URL, so reloading or sharing the link keeps the view. Below 640px the filters move into one "Filters" drawer. The demo also has the [advanced filter builder](/docs/data-table/components#datatableadvancedfilter), which adds rules over any column.
 
 ```tsx
 const { table, filters } = useDataTable({ data, columns, mode: "client" });
@@ -55,11 +70,11 @@ const { table, filters } = useDataTable({ data, columns, mode: "client" });
 
 ## Row actions
 
-Select rows (the demo above has an action bar) and pass a [`DataTableActionBar`](/docs/data-table/components#datatableactionbar) to `actionBar`. For a loading state use [`DataTableSkeleton`](/docs/data-table/components#datatableskeleton).
+Select rows (the full demo has an action bar) and pass a [`DataTableActionBar`](/docs/data-table/components#datatableactionbar) to `actionBar`. For a loading state use [`DataTableSkeleton`](/docs/data-table/components#datatableskeleton).
 
-## Not built yet
+## Empty results
 
-The advanced filter builder and the empty-state component are planned. See [URL format](/docs/data-table/url).
+When no rows match, `DataTable` renders one row that says "No results." A dedicated empty-state component, with its own message and actions, is not built yet. See [URL format](/docs/data-table/url) for what the filters write to the address bar.
 
 <Cards>
   <Card title="useDataTable" href="/docs/data-table/use-data-table">

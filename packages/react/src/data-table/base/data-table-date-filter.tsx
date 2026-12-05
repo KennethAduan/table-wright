@@ -22,7 +22,7 @@ interface DataTableDateFilterProps {
  */
 export function DataTableDateRange(props: Omit<DataTableDateFilterProps, "className">) {
   // Any change to the committed rule (Clear dates, Back, another tab) remounts the picker, dropping a half-chosen range.
-  const committed = JSON.stringify(ruleFor(props.filters.model, props.column)?.value ?? null);
+  const committed = JSON.stringify(ruleFor(props.filters.model, props.column, "between")?.value ?? null);
   return <RangePicker key={committed} {...props} />;
 }
 
@@ -31,7 +31,7 @@ function RangePicker({
   column,
   title,
 }: Omit<DataTableDateFilterProps, "className">) {
-  const days = rangeDays(ruleFor(filters.model, column));
+  const days = rangeDays(ruleFor(filters.model, column, "between"));
   // The first click of a range, until the second one completes it.
   const [anchor, setAnchor] = useState<Date>();
   const selected = anchor ? { from: anchor, to: anchor } : days && { from: fromDay(days.from), to: fromDay(days.to) };
@@ -66,7 +66,7 @@ function RangePicker({
 /** Date column filter: a button showing the chosen days, opening `DataTableDateRange` in a popover. */
 export function DataTableDateFilter({ className, ...props }: DataTableDateFilterProps) {
   const { filters, column, title } = props;
-  const days = rangeDays(ruleFor(filters.model, column));
+  const days = rangeDays(ruleFor(filters.model, column, "between"));
   const label = days && (days.from === days.to ? formatDay(days.from) : `${formatDay(days.from)} – ${formatDay(days.to)}`);
   return (
     <Popover>

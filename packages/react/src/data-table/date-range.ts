@@ -26,16 +26,24 @@ const ISO = /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2
 // A real calendar date: "2026-02-31" and "bad" are not.
 const isDay = (day: string) => toDay(fromDay(day)) === day;
 
-/** The days of a `between` rule written by `dayRange`; `undefined` for any other rule, or one with an invalid operand or an end before the start. */
-export function rangeDays(rule?: FilterRule) {
-  if (rule?.operator !== "between" || !Array.isArray(rule.value)) return undefined;
-  const [a, b] = rule.value;
-  const from = typeof a === "string" ? ISO.exec(a)?.[1] : undefined;
-  const to = typeof b === "string" ? ISO.exec(b)?.[1] : undefined;
-  return from && to && isDay(from) && isDay(to) && Date.parse(a as string) <= Date.parse(b as string)
-    ? { from, to }
-    : undefined;
+/** The "YYYY-MM-DD" day of an ISO date or datetime string; `undefined` for anything else (a non-string, "2026-02-31", "2026-01-07garbage"). */
+export function dayOf(value: unknown) {
+  const day = typeof value === "string" ? ISO.exec(value)?.[1] : undefined;
+  return day && isDay(day) ? day : undefined;
 }
+
+/** The days of a two-item range written by `dayRange`; `undefined` for any other value, an invalid operand or an end before the start. */
+export function dayRangeOf(value: unknown) {
+  if (!Array.isArray(value)) return undefined;
+  const [a, b] = value;
+  const from = dayOf(a);
+  const to = dayOf(b);
+  return from && to && Date.parse(a as string) <= Date.parse(b as string) ? { from, to } : undefined;
+}
+
+/** The days of a `between` rule written by `dayRange`; `undefined` for any other rule, or one with an invalid operand or an end before the start. */
+export const rangeDays = (rule?: FilterRule) =>
+  rule?.operator === "between" ? dayRangeOf(rule.value) : undefined;
 
 /** "Mar 1, 2026" for a "YYYY-MM-DD" day. */
 export const formatDay = (day: string) =>

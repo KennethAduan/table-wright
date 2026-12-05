@@ -1,6 +1,7 @@
 "use client";
 
 import { DataTable } from "@tablewright/react/data-table/aria/data-table";
+import { DataTableAdvancedFilter } from "@tablewright/react/data-table/aria/data-table-advanced-filter";
 import { DataTableColumnHeader } from "@tablewright/react/data-table/aria/data-table-column-header";
 import { DataTablePagination } from "@tablewright/react/data-table/aria/data-table-pagination";
 import { selectColumn } from "@tablewright/react/data-table/aria/data-table-select-column";
@@ -52,6 +53,7 @@ export function TasksTable() {
         }
       >
         <DataTableToolbar table={table} filters={filters} searchColumn="title">
+          <DataTableAdvancedFilter table={table} filters={filters} />
           <DataTableViewOptions table={table} />
         </DataTableToolbar>
       </DataTable>

@@ -22,12 +22,12 @@ export function DataTableDateRange({
   column,
   title,
 }: Omit<DataTableDateFilterProps, "className">) {
-  const days = rangeDays(ruleFor(filters.model, column));
+  const days = rangeDays(ruleFor(filters.model, column, "between"));
   return (
     <div className="flex flex-col items-center gap-1">
       <RangeCalendar
         // Any change to the committed rule remounts the calendar, dropping a half-chosen range.
-        key={JSON.stringify(ruleFor(filters.model, column)?.value ?? null)}
+        key={JSON.stringify(ruleFor(filters.model, column, "between")?.value ?? null)}
         aria-label={title}
         // Leaving the calendar after one click discards the unfinished range instead of committing it.
         commitBehavior="reset"
@@ -53,7 +53,7 @@ export function DataTableDateRange({
 /** Date column filter: a button showing the chosen days, opening `DataTableDateRange` in a popover. */
 export function DataTableDateFilter({ className, ...props }: DataTableDateFilterProps) {
   const { filters, column, title } = props;
-  const days = rangeDays(ruleFor(filters.model, column));
+  const days = rangeDays(ruleFor(filters.model, column, "between"));
   const label = days && (days.from === days.to ? formatDay(days.from) : `${formatDay(days.from)} – ${formatDay(days.to)}`);
   return (
     <PopoverTrigger>

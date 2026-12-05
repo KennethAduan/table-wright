@@ -1,6 +1,6 @@
 ---
 title: Components
-description: DataTable, the toolbar, filters, header, pagination, view options, selectColumn, action bar and skeleton.
+description: DataTable, the toolbar, filters, the advanced rule builder, header, pagination, view options, selectColumn, action bar and skeleton.
 ---
 
 Components take a `table` instance and render it. They do not fetch data. Every component below exists once per base, with the same name and props, in `data-table/base/`, `data-table/radix/` and `data-table/aria/`. All action buttons are `type="button"`, so a table works inside a `<form>`.
@@ -42,7 +42,7 @@ With a multi-sort, `aria-sort` is only set on the primary sort column. Other sor
 | `className` | `string` | Merged with `cn()`. |
 | `children` | `ReactNode` | Rendered at the end, for example the view options. |
 
-Builds the controls from column `meta`: one `DataTableFacetedFilter` per `enum` column with `meta.options`, one `DataTableDateFilter` per `date` column. A "Reset" button appears while any filter or search text is active; it clears every rule, keeps the sort and moves focus to the search box. A visually hidden `role="status"` region announces "24 results" when the count changes. Below 640px (`matchMedia`) the faceted and date filters move into one "Filters" drawer.
+Builds the controls from column `meta`: one `DataTableFacetedFilter` per `enum` column with `meta.options`, one `DataTableDateFilter` per `date` column. A "Reset" button appears while the model has any rule (including a builder rule on the search column) or search text is pending; it clears every rule, keeps the sort and moves focus to the search box. A visually hidden `role="status"` region announces "24 results" when the count changes. Below 640px (`matchMedia`) the faceted and date filters move into one "Filters" drawer. Put [`DataTableAdvancedFilter`](#datatableadvancedfilter) in `children` for a rule builder.
 
 ## DataTableFacetedFilter
 
@@ -59,6 +59,42 @@ An enum filter: a popover with a searchable, multi-select list and a count per o
 ```
 
 A popover with a calendar. Click two days for a range, or one day twice for a single day; it writes one `between` rule with two ISO strings covering whole UTC days, once both ends are chosen (in every base). `DataTableDateRange` is the calendar alone.
+
+## DataTableAdvancedFilter
+
+```tsx
+<DataTableToolbar table={table} filters={filters} searchColumn="title">
+  <DataTableAdvancedFilter table={table} filters={filters} />
+</DataTableToolbar>
+```
+
+<DocsDemo />
+
+Open **Filters** in the demo above, add "Status is in Todo, Done", then "Hours is between 2 and 6", and switch the join to "or". Reload the page: the builder comes back from the URL. Pick Todo in the toolbar's Status filter and the same rule changes in the builder.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `table` | `DataTableInstance<TData>` | From `useDataTable`. |
+| `filters` | `DataTableFilters` | From `useDataTable`. |
+| `className` | `string` | Merged onto the trigger button. |
+
+A rule builder over the same filter model as the toolbar. A "Filters" button (named "Advanced filters, 2 active") opens a popover, and a drawer below 640px. Every column with `meta` can be filtered, with as many rules as you like, each with an operator from core `operatorsFor(kind)` and one **and** / **or** for all of them.
+
+| Column kind | Operators | Value control |
+| --- | --- | --- |
+| `text` | is, is not, contains, does not contain, is empty, is not empty | text box (debounced) |
+| `number` | is, is not, is less than, is at most, is greater than, is at least, is between, is empty, is not empty | number input; two for "is between" |
+| `date` | is before, is on or before, is after, is on or after, is between, is empty, is not empty | date input; two for "is between" (whole UTC days, like the date filter). For one whole day, pick the same day at both ends of "is between": the builder has no "is" / "is not" for dates, because a date is an instant and "is Jan 3" would miss a row at 13:00. A rule that already has `eq` / `neq` in the URL is still shown and editable. |
+| `enum` | is, is not, is in, is not in, is empty, is not empty | select for one value, toggle buttons for several |
+| `boolean` | is, is empty, is not empty | select |
+
+**Edits apply live.** The URL is the source of truth, and every complete edit is one discrete choice, like the toolbar: it is written at once, with one page reset. Typed values wait 300 ms, so the table does not refilter on every key and the result count is announced once. There is no Apply button.
+
+**A rule without a value is a draft.** A new row, a changed column, an empty text box or a range with its ends the wrong way round stays in the builder. It does not filter, is not counted on the trigger and is not written to the URL until it is complete. Drafts are not kept across a reload.
+
+**It shares the model with the toolbar.** A faceted filter's `in` rule is a row in the builder, and a builder rule such as "Status is in Todo" shows in the faceted filter of that column. Editing one never drops the other's rules: the toolbar owns one rule per column and operator (`in`, `contains`, `between`), the builder everything else. "Clear all" and the toolbar's "Reset" both remove every rule.
+
+Keyboard: "Add filter" moves focus to the new row's column select. Removing a row moves focus to the next row, then the previous one, then "Add filter". Every control is named by its row ("Filter 2 operator"), each row is a group ("Filter 2 of 3"), and "Remove filter: Status is in Todo" names what it removes.
 
 ## DataTableColumnHeader
 

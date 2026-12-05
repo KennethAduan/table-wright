@@ -16,7 +16,7 @@ export function useSearchFilter(filters: DataTableFilters, column: string, delay
   const latest = useRef(filters);
   latest.current = filters;
 
-  const stored = ruleFor(filters.model, column)?.value;
+  const stored = ruleFor(filters.model, column, "contains")?.value;
   const storedText = typeof stored === "string" ? stored : "";
 
   const cancel = () => {
@@ -28,11 +28,11 @@ export function useSearchFilter(filters: DataTableFilters, column: string, delay
     clearTimeout(timer.current);
     // The rule this keystroke saw. An outside change can still be waiting in a suspended transition (no effect has run to cancel us),
     // so the write checks the current rule inside the URL update and skips itself, page reset included, when it moved.
-    const seen = JSON.stringify(ruleFor(latest.current.model, column));
+    const seen = JSON.stringify(ruleFor(latest.current.model, column, "contains"));
     timer.current = setTimeout(() => {
       written.current = text.trim() === "" ? "" : text;
       latest.current.setModel((prev) =>
-        JSON.stringify(ruleFor(prev, column)) === seen
+        JSON.stringify(ruleFor(prev, column, "contains")) === seen
           ? withRule(prev, column, "contains", text.trim() === "" ? undefined : text)
           : prev,
       );

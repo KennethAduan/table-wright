@@ -129,7 +129,7 @@ export function DataTableToolbar<TData extends RowData>({
           ))}
         </>
       )}
-      {(active > 0 || search.value !== "") && (
+      {(filters.model.rules.length > 0 || search.value !== "") && (
         <Button type="button" variant="ghost" size="sm" onClick={reset}>
           Reset
           <X aria-hidden />

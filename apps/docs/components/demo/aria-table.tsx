@@ -3,6 +3,7 @@
 import { Button } from "@repo/ui-aria/components/button";
 import { DataTable } from "@/components/tablewright/data-table/aria/data-table";
 import { DataTableActionBar } from "@/components/tablewright/data-table/aria/data-table-action-bar";
+import { DataTableAdvancedFilter } from "@/components/tablewright/data-table/aria/data-table-advanced-filter";
 import { DataTableColumnHeader } from "@/components/tablewright/data-table/aria/data-table-column-header";
 import { DataTablePagination } from "@/components/tablewright/data-table/aria/data-table-pagination";
 import { selectColumn } from "@/components/tablewright/data-table/aria/data-table-select-column";
@@ -48,6 +49,7 @@ export default function TasksTable() {
         }
       >
         <DataTableToolbar table={table} filters={filters} searchColumn="title">
+          <DataTableAdvancedFilter table={table} filters={filters} />
           <DataTableViewOptions table={table} />
         </DataTableToolbar>
       </DataTable>

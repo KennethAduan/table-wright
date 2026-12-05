@@ -14,7 +14,9 @@ export function useSearchFilter(filters: DataTableFilters, column: string, delay
   const written = useRef<string | null>(null);
   // The toolbar re-renders on every filters change, so the timer reads the latest setter through a ref.
   const latest = useRef(filters);
-  latest.current = filters;
+  useEffect(() => {
+    latest.current = filters;
+  });
 
   const stored = ruleFor(filters.model, column, "contains")?.value;
   const storedText = typeof stored === "string" ? stored : "";
@@ -39,10 +41,14 @@ export function useSearchFilter(filters: DataTableFilters, column: string, delay
       setDraft(null);
     }, delay);
   };
-  // The write above is for the column of that keystroke: a new column drops it.
+  // The write above is for the column of that keystroke: a new column drops it (the cleanup clears the timer).
+  const [draftColumn, setDraftColumn] = useState(column);
+  if (draftColumn !== column) {
+    setDraftColumn(column);
+    setDraft(null);
+  }
   useEffect(() => {
     written.current = null;
-    cancel();
     return () => clearTimeout(timer.current);
   }, [column]);
   useEffect(() => {

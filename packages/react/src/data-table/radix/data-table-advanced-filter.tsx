@@ -37,11 +37,11 @@ export function DataTableAdvancedFilter<TData extends RowData>({
   className,
 }: DataTableAdvancedFilterProps<TData>) {
   const isMobile = useIsMobile();
-  const builder = useAdvancedFilter(table, filters);
+  const { root, ...builder } = useAdvancedFilter(table, filters);
   if (builder.fields.length === 0) return null;
 
   const body = (
-    <div ref={builder.root} className="flex flex-col gap-3">
+    <div ref={root} className="flex flex-col gap-3">
       {builder.rows.length === 0 && (
         <p className="text-sm text-muted-foreground">No filters yet. Add one to narrow the rows.</p>
       )}

@@ -8,9 +8,9 @@ type Status = "In place" | "Partly" | "Planned";
 const RULES: { rule: string; check: string; status: Status }[] = [
   { rule: "Semantic markup: a real <table>, never div soup", check: "Vitest asserts a native table with aria-sort; axe-core in Playwright is planned", status: "Partly" },
   { rule: "Keyboard first: every mouse action has a key", check: "Native buttons and menus, tested with user-event; keyboard-only e2e planned", status: "Partly" },
-  { rule: "No framework code in core", check: "Core declares no framework dependency; a lint and build rule is planned", status: "Partly" },
+  { rule: "No framework code in core", check: "ESLint fails CI on framework imports or DOM globals in core; a build-time check is planned", status: "In place" },
   { rule: "Derived state is derived: no effect to sync computed state", check: "Review checklist", status: "In place" },
-  { rule: "Typed end to end: strict, no any", check: "Strict mode is on and the root check-types script runs tsc; a CI workflow is planned", status: "Partly" },
+  { rule: "Typed end to end: strict, no any", check: "Strict mode, tsc --noEmit and a no-explicit-any lint rule run in CI", status: "In place" },
   { rule: "Performance has numbers", check: "A benchmark job with budgets", status: "Planned" },
   { rule: "Ships with demo, docs, tests and an llms.txt entry", check: "Registry build fails if one is missing", status: "Planned" },
   { rule: "Readable source a human would be proud of", check: "Review", status: "In place" },

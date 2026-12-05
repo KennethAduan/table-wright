@@ -11,7 +11,9 @@ export function useDebouncedText<S>(stored: string, commit: (text: string, seen:
   const seen = useRef<{ value: S } | null>(null);
   // The timer fires later: it must call the commit of the latest render.
   const latest = useRef(commit);
-  latest.current = commit;
+  useEffect(() => {
+    latest.current = commit;
+  });
 
   const flush = (text: string) => {
     clearTimeout(timer.current);

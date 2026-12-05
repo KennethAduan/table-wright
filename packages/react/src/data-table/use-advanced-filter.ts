@@ -53,7 +53,9 @@ export function useAdvancedFilter<TData extends RowData>(
   }
   // Edits in one event (a blur commit, then a click) build on each other; the next render starts again from the state.
   const current = useRef(rows);
-  current.current = rows;
+  useEffect(() => {
+    current.current = rows;
+  });
 
   /** What to focus after the next render: a rule id (its column select) or "add". */
   const focus = useRef<string | null>(null);
@@ -148,4 +150,5 @@ export function useAdvancedFilter<TData extends RowData>(
   };
 }
 
-export type AdvancedFilter = ReturnType<typeof useAdvancedFilter>;
+/** What the rows of the builder need: everything but the `root` ref, which only the container uses. */
+export type AdvancedFilter = Omit<ReturnType<typeof useAdvancedFilter>, "root">;

@@ -29,6 +29,7 @@ export function useRawUrl(shallow: boolean) {
   const [raw, setRaw] = useQueryStates(parsers, { shallow });
   const filters: FilterModel = useMemo(
     () => toUrlState(raw, null).filters,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `raw` is a new object each render; only its two keys matter
     [raw.filters, raw.join],
   );
   return { raw, setRaw, filters };
@@ -38,11 +39,13 @@ export function useRawUrl(shallow: boolean) {
 export function useUrlState(raw: RawUrl, rowCount: number | null) {
   const url = useMemo(
     () => toUrlState(raw, rowCount),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `raw` is a new object each render; its keys are the dependencies
     [raw.page, raw.perPage, raw.sort, raw.filters, raw.join, rowCount],
   );
   // Stable while the request is unchanged, so it can be a query key. Keyed on the effective page, not rowCount.
   const query = useMemo(
     () => toQuery(url),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the request, not on `url`, so a rowCount change keeps the same query
     [url.page, raw.perPage, raw.sort, raw.filters, raw.join],
   );
   return { url, query };

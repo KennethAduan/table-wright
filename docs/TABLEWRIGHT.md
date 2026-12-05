@@ -156,7 +156,7 @@ tablewright/
 ├─ benchmarks/               # perf scenarios (see §14)
 ├─ .changeset/
 ├─ turbo.json
-├─ pnpm-workspace.yaml
+├─ package.json              # bun workspaces
 ├─ LICENSE                   # MIT
 ├─ THIRD_PARTY_LICENSES.md
 └─ TABLEWRIGHT.md            # this file
@@ -172,7 +172,7 @@ tablewright/
 
 | Area | Choice | Notes |
 |---|---|---|
-| Package manager | pnpm (workspaces) | |
+| Package manager | bun (workspaces) | |
 | Task runner | Turborepo | cached builds/tests |
 | Language | TypeScript (strict) | |
 | Table engine | `@tanstack/table-core` v9 / `@tanstack/react-table` v9 | v9 is new (Aug 2026); pin exact versions early on |
@@ -182,7 +182,7 @@ tablewright/
 | Docs | Next.js (App Router) + MDX | also hosts the registry |
 | Unit tests | Vitest | core logic, pure functions |
 | e2e / a11y | Playwright + `@axe-core/playwright` | shared across frameworks |
-| Lint / format | Biome (or ESLint + Prettier) | plus a custom "no framework in core" rule |
+| Lint / format | ESLint (typescript-eslint) + Prettier | `no-restricted-imports` for "no framework in core"; typescript-eslint runs on a TS 6 copy (`@typescript/typescript6`) because it does not support TS 7 yet |
 | Versioning | Changesets | per-file version stamps (see §11) |
 | CI | GitHub Actions | typecheck, unit, e2e matrix, a11y, bench, registry build |
 
@@ -508,9 +508,9 @@ Order only; no dates yet.
 
 ### Phase 0: Foundations
 - [ ] Confirm name availability: `npm view tablewright`, GitHub org, `tablewright.dev`
-- [ ] Create monorepo: pnpm workspaces, Turborepo, TS strict base config
-- [ ] Biome/ESLint + custom rule: no framework imports in `packages/core`
-- [ ] GitHub Actions: typecheck, lint, unit, e2e, a11y
+- [x] Create monorepo: bun workspaces, Turborepo, TS strict base config
+- [x] ESLint + `no-restricted-imports`: no framework imports in `packages/core`
+- [ ] GitHub Actions: typecheck, lint, unit, build (done, `.github/workflows/ci.yml`); e2e, a11y (todo)
 - [ ] `apps/playground` (Next.js App Router + Tailwind v4 + shadcn init + nuqs adapter)
 - [ ] `apps/docs` skeleton (Next.js + MDX)
 - [ ] MIT `LICENSE`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`, code of conduct
@@ -590,4 +590,4 @@ Order only; no dates yet.
 | Distribution: jsrepo, shadcn registry JSON, or both? | shadcn JSON first (React); add jsrepo when other frameworks land |
 | Vendor TanStack for zero npm deps? | No: keep TanStack as a normal npm dependency |
 | Default install paths? | `src/lib/tablewright` (core), `src/components/tablewright` (UI) |
-| Biome or ESLint + Prettier? | Biome for speed; revisit if a needed lint rule is missing |
+| Biome or ESLint + Prettier? | ESLint + Prettier (decided in Phase 0): `no-restricted-imports` is the "no framework in core" rule |

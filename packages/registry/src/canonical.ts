@@ -7,7 +7,7 @@ export type Base = (typeof BASES)[number];
  * when you run the registry build and the CLI build (the CLI bakes it in). The registry build writes it into item dependencies
  * and the CLI uses it as its default registry and to read those dependencies back.
  */
-export const CANONICAL_REGISTRY_URL = (process.env.TABLEWRIGHT_REGISTRY_URL || "https://tablewright.dev/r").replace(/\/+$/, "");
+export const CANONICAL_REGISTRY_URL = (process.env.TABLEWRIGHT_REGISTRY_URL || "https://table-wright.vercel.app/r").replace(/\/+$/, "");
 
 /**
  * The shadcn-style names the registry output uses. The CLI replaces them with the user's own aliases;

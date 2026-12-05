@@ -411,7 +411,7 @@ The CLI compares your file's hash with the stamped hash to know if you've edited
     "styles": "src/styles/tablewright.css"
   },
   "aliases": { "core": "@/lib/tablewright" },
-  "registry": "https://tablewright.dev/r"
+  "registry": "https://table-wright.vercel.app/r"
 }
 ```
 
@@ -423,7 +423,7 @@ The CLI compares your file's hash with the stamped hash to know if you've edited
 
 - `packages/registry` builds JSON from the source in `packages/*` into `apps/docs/public/r/`.
 - **shadcn-compatible format first** (React), so this also works, with `base`, `radix` or `aria` for your primitive base:
-  `npx shadcn@latest add https://tablewright.dev/r/react/base/data-table.json`
+  `npx shadcn@latest add https://table-wright.vercel.app/r/react/base/data-table.json`
 - Items are `core`, `use-data-table`, `data-table` and `data-table-advanced-filter` under `r/react/<base>/`, with a `registry.json` index per base.
 - Item types: core files as `registry:lib`, components as `registry:component`, hooks as `registry:hook`, `styles.css` as a style item.
 - Each item lists `dependencies` (npm), `registryDependencies` (shadcn components + other Tablewright items), and `files` with target paths.
@@ -486,7 +486,7 @@ Rules: memoize column definitions, avoid re-rendering all cells on selection cha
 
 ## 16. Docs site (`apps/docs`)
 
-- Next.js + MDX, deployed to Vercel at `tablewright.dev`.
+- Next.js + MDX, deployed to Vercel at `table-wright.vercel.app` (no custom domain yet).
 - Also hosts the registry (`/r/...`), so one deploy does everything.
 - Pages per component: live demo, install command, usage, API, accessibility notes, recipes.
 - Recipes: Next.js App Router + server actions, Drizzle, Prisma, tRPC/TanStack Query.
@@ -512,7 +512,7 @@ Order only; no dates yet.
 ## 18. v0.1 task checklist
 
 ### Phase 0: Foundations
-- [ ] Confirm name availability: `npm view tablewright`, GitHub org, `tablewright.dev`
+- [ ] Confirm name availability: `npm view tablewright` (free on 2026-12-05), GitHub org; no custom domain, using `table-wright.vercel.app`
 - [x] Create monorepo: bun workspaces, Turborepo, TS strict base config
 - [x] ESLint + `no-restricted-imports`: no framework imports in `packages/core`
 - [x] GitHub Actions: typecheck, lint, unit, build, e2e, a11y (`.github/workflows/ci.yml`; Playwright runs Chromium only for now)

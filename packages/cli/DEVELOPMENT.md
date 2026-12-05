@@ -14,7 +14,7 @@ Options: `--registry <url|folder>` (also on `init`; default: the registry URL ba
 
 ## Release checklist
 
-The registry URL lives in one place: `CANONICAL_REGISTRY_URL` in `packages/registry/src/canonical.ts`, which reads `TABLEWRIGHT_REGISTRY_URL` and falls back to `https://tablewright.dev/r`. The registry build writes it into item dependencies, and the CLI build bakes it in as its default registry.
+The registry URL lives in one place: `CANONICAL_REGISTRY_URL` in `packages/registry/src/canonical.ts`, which reads `TABLEWRIGHT_REGISTRY_URL` and falls back to `https://table-wright.vercel.app/r`. The registry build writes it into item dependencies, and the CLI build bakes it in as its default registry.
 
 1. Deploy the docs site (Vercel) with `TABLEWRIGHT_REGISTRY_URL=https://<project>.vercel.app/r` in its environment: the docs build runs the registry build first. Or change the fallback in `canonical.ts`.
 2. In this repo, with the same variable set, run `bun run registry:build` and `bun run build`.

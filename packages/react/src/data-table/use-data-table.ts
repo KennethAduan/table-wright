@@ -22,6 +22,7 @@ import {
   MAX_PER_PAGE,
   parse,
   serialize,
+  toQuery,
   type ColumnMeta,
   type TableUrlState,
 } from "@tablewright/core";
@@ -76,6 +77,26 @@ function toUrlState(raw: RawUrl, rowCount: number | null): TableUrlState {
   return { ...url, page: Math.max(1, Math.min(url.page, pageCount)) };
 }
 
+function useUrlState(rowCount: number | null, shallow: boolean) {
+  const [raw, setRaw] = useQueryStates(parsers, { shallow });
+  const url = useMemo(
+    () => toUrlState(raw, rowCount),
+    [raw.page, raw.perPage, raw.sort, raw.filters, raw.join, rowCount],
+  );
+  // Stable while the request is unchanged, so it can be a query key. Keyed on the effective page, not rowCount.
+  const query = useMemo(
+    () => toQuery(url),
+    [url.page, raw.perPage, raw.sort, raw.filters, raw.join],
+  );
+  return { setRaw, url, query };
+}
+
+/** URL state and `toQuery` of it, readable before the table data exists (for example as a `useQuery` key). Unclamped, like server mode. */
+export function useDataTableQuery() {
+  const { url, query } = useUrlState(null, true);
+  return { state: url, query };
+}
+
 interface BaseOptions<TData extends RowData> {
   data: TData[];
   columns: DataTableColumnDef<TData>[];
@@ -88,6 +109,8 @@ export type UseDataTableOptions<TData extends RowData> = BaseOptions<TData> &
         mode: "client";
         /** Ignored in client mode. */
         pageCount?: number;
+        /** Client mode is always shallow. */
+        shallow?: never;
         getRowId?: (row: TData, index: number) => string;
       }
     | {
@@ -95,6 +118,8 @@ export type UseDataTableOptions<TData extends RowData> = BaseOptions<TData> &
         mode: "server";
         /** Total number of pages. */
         pageCount: number;
+        /** Default `false`: the URL update reaches the server, so a Server Component refetches. Use `true` when fetching on the client. */
+        shallow?: boolean;
         /** Required: without it, selection follows row position across pages. */
         getRowId: (row: TData, index: number) => string;
       }
@@ -106,15 +131,14 @@ export function useDataTable<TData extends RowData>({
   columns,
   mode,
   pageCount,
+  shallow,
   getRowId,
 }: UseDataTableOptions<TData>) {
   const server = mode === "server";
   const rowCount = server ? null : data.length;
-  // Server mode must refetch on the server, so the URL update cannot stay shallow.
-  const [raw, setRaw] = useQueryStates(parsers, { shallow: !server });
-  const url = useMemo(
-    () => toUrlState(raw, rowCount),
-    [raw.page, raw.perPage, raw.sort, raw.filters, raw.join, rowCount],
+  const { setRaw, url, query } = useUrlState(
+    rowCount,
+    server ? (shallow ?? false) : true,
   );
 
   const pagination: PaginationState = {
@@ -174,5 +198,5 @@ export function useDataTable<TData extends RowData>({
     autoResetPageIndex: false,
   });
 
-  return { table };
+  return { table, query };
 }

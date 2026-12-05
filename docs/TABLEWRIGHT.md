@@ -404,22 +404,27 @@ The CLI compares your file's hash with the stamped hash to know if you've edited
 ```json
 {
   "framework": "react",
+  "base": "base",
   "paths": {
     "core": "src/lib/tablewright",
     "components": "src/components/tablewright",
     "styles": "src/styles/tablewright.css"
   },
+  "aliases": { "core": "@/lib/tablewright" },
   "registry": "https://tablewright.dev/r"
 }
 ```
+
+`base` is what `shadcn info --json` reports (`config.base`). `aliases.core` is the import alias of `paths.core`, so `add` does not need shadcn to find it. `paths.styles` is written once a `styles.css` item exists; there is none yet.
 
 ---
 
 ## 12. Registry
 
 - `packages/registry` builds JSON from the source in `packages/*` into `apps/docs/public/r/`.
-- **shadcn-compatible format first** (React), so this also works:
-  `npx shadcn@latest add https://tablewright.dev/r/react/data-table.json`
+- **shadcn-compatible format first** (React), so this also works, with `base`, `radix` or `aria` for your primitive base:
+  `npx shadcn@latest add https://tablewright.dev/r/react/base/data-table.json`
+- Items are `core`, `use-data-table`, `data-table` and `data-table-advanced-filter` under `r/react/<base>/`, with a `registry.json` index per base.
 - Item types: core files as `registry:lib`, components as `registry:component`, hooks as `registry:hook`, `styles.css` as a style item.
 - Each item lists `dependencies` (npm), `registryDependencies` (shadcn components + other Tablewright items), and `files` with target paths.
 - **Later:** add jsrepo output when Vue/Svelte land.
@@ -542,8 +547,8 @@ Order only; no dates yet.
 - [ ] e2e keyboard suite + axe
 
 ### Phase 1c: Distribution
-- [ ] `packages/registry`: build shadcn-compatible JSON with version stamps
-- [ ] `packages/cli`: `init`, `add`, `list`
+- [x] `packages/registry`: build shadcn-compatible JSON with version stamps (`bun run registry:build`; not deployed yet)
+- [x] `packages/cli`: `init`, `add`, `list` (not published yet)
 - [ ] `diff`, `update` with edited-file detection
 - [ ] Publish CLI `tablewright@0.1.0`, deploy docs
 - [ ] `llms.txt`, benchmarks page, launch post

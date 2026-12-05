@@ -1,0 +1,219 @@
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, posix } from "node:path";
+import { registryItemSchema, registrySchema } from "shadcn/schema";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildRegistry, type RegistryItem } from "./build";
+import { BASES, CANONICAL_REGISTRY_URL, type Base } from "./canonical";
+import { listSpecifiers } from "./rewrite";
+import { isEdited, parseStamp, shortSha } from "./stamp";
+
+const root = join(import.meta.dirname, "../../..");
+let outDir: string;
+let built: Record<Base, RegistryItem[]>;
+let version: string;
+
+beforeAll(async () => {
+  outDir = await mkdtemp(join(tmpdir(), "tablewright-registry-"));
+  built = await buildRegistry({ root, outDir });
+  version = (JSON.parse(await readFile(join(root, "packages/registry/package.json"), "utf8")) as { version: string }).version;
+});
+afterAll(() => rm(outDir, { recursive: true, force: true }));
+
+const allFiles = (base: Base) => built[base].flatMap((item) => item.files.map((file) => ({ item, file })));
+
+describe.each(BASES)("registry build: %s", (base) => {
+  it("has the expected items, types and dependencies", () => {
+    const summary = built[base].map(({ name, type, dependencies, registryDependencies }) => ({
+      name,
+      type,
+      dependencies,
+      shadcn: registryDependencies?.filter((dep) => !dep.startsWith("http")),
+      items: registryDependencies?.filter((dep) => dep.startsWith("http")).map((dep) => posix.basename(dep, ".json")),
+    }));
+    expect(summary.map(({ name, type }) => [name, type])).toEqual([
+      ["core", "registry:lib"],
+      ["use-data-table", "registry:hook"],
+      ["data-table", "registry:component"],
+      ["data-table-advanced-filter", "registry:component"],
+    ]);
+    const byName = Object.fromEntries(summary.map((item) => [item.name, item]));
+    expect(byName["core"]).toMatchObject({ dependencies: undefined, shadcn: undefined, items: undefined });
+    expect(byName["use-data-table"]).toMatchObject({
+      dependencies: ["@tanstack/react-table@9.3.1", "nuqs@2.10.3"],
+      items: ["core"],
+    });
+    expect(byName["data-table"]?.items).toEqual(["core", "use-data-table"]);
+    expect(byName["data-table-advanced-filter"]?.items).toEqual(["core", "data-table", "use-data-table"]);
+    expect(byName["data-table"]?.shadcn).toEqual(
+      expect.arrayContaining(["badge", "button", "checkbox", "command", "drawer", "dropdown-menu", "input", "select", "skeleton"]),
+    );
+    expect(byName["data-table-advanced-filter"]?.shadcn).toEqual(["badge", "button", "drawer", "input", "popover", "select"]);
+  });
+
+  it("validates against shadcn's registry schemas", async () => {
+    for (const item of built[base]) {
+      const result = registryItemSchema.safeParse(item);
+      expect(result.success, `${item.name}: ${result.error?.message}`).toBe(true);
+      // The file on disk is what gets served.
+      const onDisk = JSON.parse(await readFile(join(outDir, "react", base, `${item.name}.json`), "utf8"));
+      expect(onDisk).toEqual(item);
+    }
+    const index = JSON.parse(await readFile(join(outDir, "react", base, "registry.json"), "utf8"));
+    const result = registrySchema.safeParse(index);
+    expect(result.success, result.error?.message).toBe(true);
+    expect(index.items).toHaveLength(built[base].length);
+    expect(JSON.stringify(index)).not.toContain('"content"');
+  });
+
+  it("leaves no workspace import behind and flattens relative paths", () => {
+    for (const { file } of allFiles(base)) {
+      for (const specifier of listSpecifiers(file.content)) {
+        expect(specifier, file.path).not.toMatch(/^@repo\//);
+        expect(specifier, file.path).not.toMatch(/^@tablewright\//);
+        if (file.path.startsWith("react/")) expect(specifier, file.path).not.toMatch(/^\.\.\//);
+      }
+    }
+    const table = built[base].find((item) => item.name === "data-table")!.files.find((file) => file.path.endsWith("/data-table.tsx"))!;
+    expect(listSpecifiers(table.content)).toEqual(
+      expect.arrayContaining(["@/lib/utils", "./sort-state", "./use-data-table"]),
+    );
+    // React Aria's Data Table renders native table elements itself (spec §2 rule 1).
+    expect(listSpecifiers(table.content).includes("@/components/ui/table")).toBe(base !== "aria");
+    const hook = built[base].find((item) => item.name === "use-data-table")!.files.find((file) => file.path.endsWith("/use-data-table.ts"))!;
+    expect(listSpecifiers(hook.content)).toContain("@/lib/tablewright");
+  });
+
+  it("stamps every file with a correct version and hash", () => {
+    for (const { file } of allFiles(base)) {
+      const stamp = parseStamp(file.content);
+      expect(stamp, file.path).not.toBeNull();
+      expect(stamp).toMatchObject({ path: file.path, version });
+      expect(shortSha(stamp!.body)).toBe(stamp!.sha);
+      expect(isEdited(file.content)).toBe(false);
+      expect(file.content.split("\n")[1]).toBe("// You own this file. Run `npx tablewright diff` before updating.");
+    }
+    expect(isEdited(`${allFiles(base)[0]!.file.content}// edit`)).toBe(true);
+  });
+
+  it("does not count a BOM or CRLF line endings as an edit, but counts a real edit", () => {
+    const { content } = allFiles(base)[0]!.file;
+    expect(isEdited(`\uFEFF${content}`)).toBe(false);
+    expect(isEdited(content.replaceAll("\n", "\r\n"))).toBe(false);
+    expect(parseStamp(content.replaceAll("\n", "\r\n"))?.body).toBe(parseStamp(content)!.body);
+    expect(isEdited(`\uFEFF${content.replaceAll("\n", "\r\n")}// edit\r\n`)).toBe(true);
+  });
+
+  it("ships no tests and no READMEs, and targets the default folders", () => {
+    for (const { file } of allFiles(base)) {
+      expect(file.path).not.toMatch(/\.test\.|README/);
+      expect(file.target).toMatch(/^@(lib|components)\/tablewright\//);
+    }
+    expect(allFiles(base).filter(({ item }) => item.name === "core").every(({ file }) => file.target.startsWith("@lib/tablewright/"))).toBe(true);
+  });
+
+  it("resolves every relative import inside the item or the items it depends on", () => {
+    const byUrl = new Map(built[base].map((item) => [`${CANONICAL_REGISTRY_URL}/react/${base}/${item.name}.json`, item]));
+    const targets = (item: RegistryItem): Set<string> => {
+      const own = item.files.map((file) => file.target.replace(/\.tsx?$/, ""));
+      const required = (item.registryDependencies ?? []).flatMap((dep) => (byUrl.has(dep) ? [...targets(byUrl.get(dep)!)] : []));
+      return new Set([...own, ...required]);
+    };
+    for (const item of built[base]) {
+      const available = targets(item);
+      for (const file of item.files) {
+        for (const specifier of listSpecifiers(file.content).filter((s) => s.startsWith("."))) {
+          const resolved = posix.join(posix.dirname(file.target), specifier);
+          // `./x` may also point at a folder's index.
+          expect(available.has(resolved) || available.has(posix.join(resolved, "index")), `${item.name}: ${file.path} -> ${specifier}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("includes every source file of the feature in some item", async () => {
+    const dir = join(root, "packages/react/src/data-table");
+    const isSource = (name: string) => /\.tsx?$/.test(name) && !name.includes(".test.");
+    const shared = (await readdir(dir, { withFileTypes: true })).filter((e) => e.isFile() && isSource(e.name)).map((e) => e.name);
+    const perBase = (await readdir(join(dir, base))).filter(isSource);
+    const shipped = allFiles(base).filter(({ file }) => file.path.startsWith("react/")).map(({ file }) => posix.basename(file.path));
+    // Same names, none twice: a file is in exactly one item.
+    expect([...shipped].sort()).toEqual([...shared, ...perBase].sort());
+  });
+});
+
+describe("registry build: all bases", () => {
+  it("ships the same file names for every base", () => {
+    const names = (base: Base) => allFiles(base).map(({ file }) => file.path);
+    expect(names("radix")).toEqual(names("base"));
+    expect(names("aria")).toEqual(names("base"));
+  });
+
+  it("uses only its own base's primitives", () => {
+    for (const base of BASES) {
+      for (const { file } of allFiles(base)) expect(file.content).not.toMatch(new RegExp(`ui-(?!${base})`));
+    }
+    const aria = built["aria"].flatMap((item) => item.dependencies ?? []);
+    expect(aria).toContain("@internationalized/date@3.12.4");
+    expect(built["base"].flatMap((item) => item.dependencies ?? [])).not.toContain("@internationalized/date@3.12.4");
+  });
+});
+
+/** Runs the real `shadcn add` for the core and the hook of the base build in a project with the given `components.json` aliases. */
+async function shadcnAdd(aliases: Record<string, string>) {
+  const cwd = await mkdtemp(join(tmpdir(), "tablewright-shadcn-"));
+  try {
+    const write = async (path: string, content: string) => {
+      await mkdir(join(cwd, path, ".."), { recursive: true });
+      await writeFile(join(cwd, path), content);
+    };
+    await write("package.json", JSON.stringify({ name: "fixture", dependencies: { react: "19.2.8", next: "16.3.8" } }));
+    await write("tsconfig.json", JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "~/*": ["./src/*"] } } }));
+    await write("src/app/globals.css", '@import "tailwindcss";\n');
+    await write(
+      "components.json",
+      JSON.stringify({
+        style: "base-nova",
+        rsc: true,
+        tsx: true,
+        tailwind: { config: "", css: "src/app/globals.css", baseColor: "neutral", cssVariables: true },
+        aliases: { components: "~/components", utils: "~/shared/utils", ui: "~/components/ui", ...aliases },
+      }),
+    );
+    // The item URLs in `registryDependencies` are the production ones; this test is offline, so it adds the items one by one.
+    const hook = built["base"].find((item) => item.name === "use-data-table")!;
+    await writeFile(join(cwd, "hook.json"), JSON.stringify({ ...hook, registryDependencies: undefined, dependencies: undefined }));
+    const shadcn = createRequire(import.meta.url).resolve("shadcn");
+    for (const item of [join(outDir, "react/base/core.json"), join(cwd, "hook.json")]) {
+      const result = spawnSync(process.execPath, [shadcn, "add", item, "--yes", "--overwrite", "--cwd", cwd], { encoding: "utf8" });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+    }
+    const exists = (path: string) => readFile(join(cwd, path), "utf8").then(() => true, () => false);
+    return { coreFolder: (await exists("src/shared/tablewright/index.ts")) ? "src/shared" : "src/lib", hookImport: /from "([^"]*tablewright)";/.exec(await readFile(join(cwd, "src/components/tablewright/data-table/use-data-table.ts"), "utf8"))![1] };
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
+}
+
+describe("shadcn add <url>", () => {
+  it("puts the files under the user's own lib and components aliases, where the imports point", async () => {
+    // `aliases.lib` is not `@/lib`: the core must land in src/shared and the imports must say so.
+    expect(await shadcnAdd({ lib: "~/shared" })).toEqual({ coreFolder: "src/shared", hookImport: "~/shared/tablewright" });
+  });
+
+  // Documented in installation.mdx: the direct route needs `aliases.lib`. The CLI route reads it from `shadcn info` and checks it.
+  it("needs aliases.lib in components.json: without it the core lands next to utils but the imports say ~/lib", async () => {
+    expect(await shadcnAdd({})).toEqual({ coreFolder: "src/shared", hookImport: "~/lib/tablewright" });
+  });
+});
+
+describe("installation docs", () => {
+  it.each(BASES)("lists the shadcn components of the %s base, as the registry needs them", async (base) => {
+    const docs = await readFile(join(root, "apps/docs/content/docs/installation.mdx"), "utf8");
+    const listed = new RegExp(`^# ${base}\\nbunx shadcn@latest add (.+)$`, "m").exec(docs)?.[1];
+    const needed = [...new Set(built[base].flatMap((item) => item.registryDependencies ?? []).filter((dep) => !dep.startsWith("http")))].sort();
+    expect(listed?.split(" ")).toEqual(needed);
+  });
+});

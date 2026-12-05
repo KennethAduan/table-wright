@@ -1,0 +1,27 @@
+{
+  "name": "@repo/registry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./build": "./src/build.ts",
+    "./rewrite": "./src/rewrite.ts",
+    "./stamp": "./src/stamp.ts",
+    "./canonical": "./src/canonical.ts"
+  },
+  "scripts": {
+    "registry:build": "bun src/main.ts",
+    "lint": "eslint . --max-warnings 0",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/node": "26.4.1",
+    "eslint": "10.9.1",
+    "shadcn": "4.24.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

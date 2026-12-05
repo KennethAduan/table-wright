@@ -18,6 +18,8 @@ This Turborepo includes the following packages/apps:
 
 - `docs`: a [Next.js](https://nextjs.org/) app
 - `playground`: a [Next.js](https://nextjs.org/) app that demos the Data Table (`bunx turbo dev --filter=playground`, then open http://localhost:3000)
+- `@repo/registry`: builds the shadcn-compatible registry JSON into `apps/docs/public/r` (`bun run registry:build`)
+- `tablewright` (`packages/cli`): the CLI (`init`, `add`, `list`), not published yet
 - `@repo/ui-base`, `@repo/ui-radix`, `@repo/ui-aria`: the shadcn/ui components for each base (`@repo/ui-<base>/components/<name>`), used by `playground`, `docs` and `@tablewright/react`
 - `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
 - `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo

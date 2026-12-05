@@ -26,7 +26,7 @@ The bases differ in API: `asChild` against `render`, checkbox and select props, 
 
 Every per-base copy has the same file names, exported names and props. Each one imports only its own `@repo/ui-<base>` package. The test suite runs against all three.
 
-When you copy the files, keep only your base's folder. The planned CLI picks the base from the `style` in your shadcn config and rewrites the imports to your own aliases.
+When you copy the files, keep only your base's folder and move its files up into `data-table/` (see [Installation](/docs/installation)). The CLI picks the base from your shadcn config (`shadcn info`) and does this for you, rewriting the imports to your own aliases.
 
 ## Always a native table
 
@@ -35,10 +35,10 @@ The Data Table renders a real `<table>` in every base, with `<th scope="col">` a
 ## Importing by base
 
 ```tsx
-import { DataTable } from "@/components/tablewright/data-table/base/data-table";
-// or .../data-table/radix/data-table
-// or .../data-table/aria/data-table
-
-// Shared by every base:
+// An installed project has the files of your base only, in one folder:
+import { DataTable } from "@/components/tablewright/data-table/data-table";
 import { useDataTable } from "@/components/tablewright/data-table/use-data-table";
+
+// This repository keeps all three bases side by side, so its demos import by base:
+// @tablewright/react/data-table/base/data-table, .../radix/data-table, .../aria/data-table
 ```

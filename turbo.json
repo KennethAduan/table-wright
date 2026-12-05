@@ -5,7 +5,7 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "dist/**"]
     },
     "lint": {
       "dependsOn": ["^lint"]
@@ -22,6 +22,10 @@
       "dependsOn": ["^build"],
       "passThroughEnv": ["PLAYWRIGHT_*", "CI"],
       "outputs": ["playwright-report/**", "test-results/**"]
+    },
+    "registry:build": {
+      "inputs": ["$TURBO_DEFAULT$", "../core/src/**", "../react/src/**"],
+      "outputs": ["../../apps/docs/public/r/**"]
     }
   }
 }

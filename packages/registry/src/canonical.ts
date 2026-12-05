@@ -1,0 +1,22 @@
+/** The three shadcn bases Tablewright supports. */
+export const BASES = ["base", "radix", "aria"] as const;
+export type Base = (typeof BASES)[number];
+
+/** Where the registry is served once the docs site is deployed. Dependencies between items use it. */
+export const CANONICAL_REGISTRY_URL = "https://tablewright.dev/r";
+
+/**
+ * The shadcn-style names the registry output uses. The CLI replaces them with the user's own aliases;
+ * `shadcn add <url>` users get these defaults.
+ */
+export const UI_ALIAS = "@/components/ui";
+export const UTILS_ALIAS = "@/lib/utils";
+export const CORE_ALIAS = "@/lib/tablewright";
+
+/**
+ * Default install locations (spec §22) as shadcn `target`s. `@lib/` and `@components/` are shadcn's target
+ * placeholders: shadcn puts the file under the user's own `aliases.lib` / `aliases.components` folder, so
+ * the files land where the `@/lib/...` imports (rewritten to the same aliases) point.
+ */
+export const TARGET_CORE = "@lib/tablewright";
+export const TARGET_COMPONENTS = "@components/tablewright";

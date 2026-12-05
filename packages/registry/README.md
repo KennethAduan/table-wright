@@ -1,0 +1,69 @@
+# @repo/registry
+
+Builds the shadcn-compatible registry from the source in `packages/core/src` and `packages/react/src/data-table` (spec §12). The output goes to `apps/docs/public/r/` and is served at `https://tablewright.dev/r` once the docs site is deployed. It is generated and not committed.
+
+```sh
+bun run registry:build        # from the repo root
+```
+
+`bun run build` runs it before the docs build (turbo task `registry:build`, wired in `apps/docs/turbo.json`).
+
+## Output
+
+One folder per base, because the UI files differ per base (see `packages/react/src/data-table/README.md`):
+
+```
+r/react/<base>/            base | radix | aria
+  registry.json            every item without file contents (what `tablewright list` reads)
+  core.json                registry:lib        all of packages/core/src
+  use-data-table.json      registry:hook       the hook and its pure helpers
+  data-table.json          registry:component  table, header, pagination, select, view options, toolbar, filters, action bar, skeleton
+  data-table-advanced-filter.json  registry:component  the rule builder
+```
+
+`shadcn add https://tablewright.dev/r/react/base/data-table.json` installs the item and, through `registryDependencies`, the items it needs (`core`, `use-data-table`) and the shadcn components.
+
+Every item has:
+
+- `dependencies`: npm packages as `name@version`, versions from `packages/react/package.json`. `react` and `react-dom` are left out.
+- `registryDependencies`: shadcn component names (found from `@repo/ui-<base>/components/<name>` imports) and the other Tablewright items as `https://tablewright.dev/r/react/<base>/<item>.json`.
+- `files[]`: `path` (the logical path used in the stamp, such as `core/filters/operators.ts` or `react/data-table/data-table.tsx`), `type`, `target` and `content`.
+- `meta`: `{ version, base }`. The version is this package's `version`.
+
+Tests (`*.test.ts`) and READMEs are never copied.
+
+## Rewrite rules
+
+| In the source | In the registry output |
+|---|---|
+| `@repo/ui-<base>/components/<name>` | `@/components/ui/<name>` |
+| `@repo/ui-<base>/lib/utils` | `@/lib/utils` |
+| `@tablewright/core` | `@/lib/tablewright` |
+| `../<file>` inside `base/`, `radix/` or `aria/` | `./<file>`: the base folder is flattened into `data-table/` |
+| `./<file>` | unchanged |
+
+The build throws on any other `@repo/*` or `@tablewright/*` import, on a base importing another base's UI package, and on an npm package that `packages/react/package.json` does not list.
+
+`target` uses shadcn's placeholders: `@lib/tablewright/<path>` for core files and `@components/tablewright/data-table/<file>` for the rest. shadcn resolves `@lib/` and `@components/` to the user's own `aliases.lib` and `aliases.components` folders (so `src/shared/tablewright` when `aliases.lib` is `~/shared`), and it rewrites the `@/lib/...` imports to the same aliases, so a plain `shadcn add <url>` gets files and imports that agree. The Tablewright CLI resolves the same placeholders to the paths in `tablewright.json` and the aliases in `components.json`. The CLI refuses a `target` that does not start with one of them or that climbs out with `..`.
+
+## Version stamp
+
+Every file starts with the two lines from spec §11:
+
+```ts
+// tablewright: core/filters/operators.ts@0.1.0 (sha:3f9a1c2)
+// You own this file. Run `npx tablewright diff` before updating.
+```
+
+`sha` is the first 7 hex characters of the SHA-256 of the body (the file without these two lines), as LF text without a BOM: CRLF line endings and a BOM do not make a file "edited". Any other rewrite does, for example a formatter that changes the file. The CLI writes its own stamp when it rewrites imports for the user's aliases, so the hash always matches the file as copied. `shadcn add <url>` does not keep the stamp, so the CLI treats those files as user-owned.
+
+## Public API
+
+- `buildRegistry({ root, outDir })` (`build.ts`): writes the output and returns the items per base.
+- `addStamp`, `parseStamp`, `isEdited`, `shortSha`, `normalizeText` (`stamp.ts`).
+- `mapSpecifiers`, `listSpecifiers` (`rewrite.ts`): the import rewriting the CLI reuses.
+- `BASES`, `CANONICAL_REGISTRY_URL`, the alias and target constants (`canonical.ts`).
+
+## Adding a file
+
+Put it in the `shared` or `perBase` list of one item in `src/items.ts`. The tests fail when a source file is in no item, when an import does not resolve inside the item or its dependencies, or when a base is missing a file.

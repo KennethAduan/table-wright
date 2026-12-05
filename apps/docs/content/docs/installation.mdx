@@ -1,14 +1,16 @@
 ---
 title: Installation
-description: Copy the files by hand today. The CLI is not published yet.
+description: Install from a clone today. The CLI and the shadcn registry URL work once the CLI is published and this site is deployed.
 ---
 
-<Callout type="warn" title="The CLI is not published yet">
-  `npx tablewright add data-table` is the planned command. It does not work today, and neither
-  does the shadcn registry. This page describes the manual path, which does work.
+<Callout type="warn" title="Not published yet">
+  `npx tablewright add data-table` is coming soon: the CLI is built in the repository but not
+  published to npm. The shadcn registry URLs below are the same: the files are built, but this
+  site is not deployed, so `https://tablewright.dev/r` does not answer yet. The manual steps
+  and [the local CLI](#use-the-cli-from-a-clone) work today.
 </Callout>
 
-Tablewright files are copied into your project, so you read and edit them like your own code. Each step below is something you do yourself today; the CLI will do the same steps for you.
+Tablewright files are copied into your project, so you read and edit them like your own code. Each step below is something you do yourself; the CLI does most of them for you (not the nuqs adapter: see [The CLI](#the-cli)).
 
 ## Requirements
 
@@ -25,15 +27,22 @@ Tablewright files are copied into your project, so you read and edit them like y
 bun add @tanstack/react-table@9.3.1 nuqs lucide-react
 ```
 
+React Aria base only: also `bun add @internationalized/date@3.12.4` (its date filter uses it).
+
 </Step>
 <Step>
 
 ### Add the shadcn components your base needs
 
-Base UI and Radix use `button`, `checkbox`, `dropdown-menu`, `select` and `table`. React Aria uses the same list without `table`: its Data Table renders a native `<table>` itself.
+The Data Table and the rule builder together use these components. React Aria has no `table` in the list: its Data Table renders a native `<table>` itself. Run the line of your base:
 
 ```bash
-bunx shadcn@latest add button checkbox dropdown-menu select table
+# base
+bunx shadcn@latest add badge button calendar checkbox command drawer dropdown-menu input popover select skeleton table
+# radix
+bunx shadcn@latest add badge button calendar checkbox command drawer dropdown-menu input popover select skeleton table
+# aria
+bunx shadcn@latest add badge button calendar checkbox command drawer dropdown-menu input popover select skeleton
 ```
 
 </Step>
@@ -48,7 +57,15 @@ Clone the [repository](https://github.com/KennethAduan/table-wright) and copy tw
 | `packages/core/src` (without `*.test.ts`) | `src/lib/tablewright` |
 | `packages/react/src/data-table` (without `*.test.*`) | `src/components/tablewright/data-table` |
 
-From `data-table/` keep the three shared files (`use-data-table.ts`, `sort-state.ts`, `page-sizes.ts`) and **only your base's folder** (`base/`, `radix/` or `aria/`). Delete the other two.
+From `data-table/` keep every shared file (the ones next to the `base/`, `radix/` and `aria/` folders) and **only your base's folder**. Delete the other two folders, then move the files of your base's folder up into `data-table/`, so the layout matches what the CLI and the registry install:
+
+```txt
+src/components/tablewright/data-table/
+  data-table.tsx            from your base's folder
+  data-table-toolbar.tsx    from your base's folder
+  use-data-table.ts         shared
+  …
+```
 
 </Step>
 <Step>
@@ -62,8 +79,9 @@ The copied files use this repository's workspace names. Point them at your proje
 | `@repo/ui-<base>/components/<name>` | your shadcn alias, for example `@/components/ui/<name>` |
 | `@repo/ui-<base>/lib/utils` | your `cn` helper, for example `@/lib/utils` |
 | `@tablewright/core` | `@/lib/tablewright` |
+| `../<file>` (in the files you moved up) | `./<file>` |
 
-The docs use the default locations, so `@/components/tablewright/data-table/base/data-table` and `@/lib/tablewright` in a code sample are the paths after this step.
+The docs use the default locations, so `@/components/tablewright/data-table/data-table` and `@/lib/tablewright` in a code sample are the paths after this step. This repository's own folder has one subfolder per base (`data-table/base/data-table`); an installed project has none.
 
 </Step>
 <Step>
@@ -93,6 +111,56 @@ nuqs reads the URL on the client, so a page that renders a table needs a `<Suspe
 
 Now render your first table: see [Data Table](/docs/data-table).
 
-## Later: the CLI
+## The CLI
 
-The plan is `npx tablewright add data-table`: it reads your shadcn config, picks your base, copies only that base's files and rewrites the imports above. `npx tablewright diff` and `update` will bring in later fixes. None of this is published yet.
+`tablewright init` and `tablewright add` do the steps above, **except the nuqs adapter: you add `NuqsAdapter` to your app yourself.** Once the CLI is published (coming soon) the commands will be:
+
+```bash
+npx tablewright init
+npx tablewright add data-table
+```
+
+- `init` detects React or Next.js from `package.json`, asks shadcn for your base (`shadcn info`: legacy styles such as `new-york` count as Radix) and writes `tablewright.json` with the folders and your import alias. It copies the core.
+- `add data-table` copies the Data Table for your base, rewrites the imports to your own `components.json` aliases, installs the npm packages and runs `shadcn add` for the components you do not have.
+- `init --base <base>` must match the base shadcn reports; use `--force` to override it (the primitives of two bases are then mixed), and `add` stops if the saved base and shadcn's differ.
+- `add data-table-advanced-filter` adds the rule builder. `list` shows the items and the versions you have.
+- It never overwrites a file you edited. Each file has a stamp (`// tablewright: <path>@<version> (sha:<hash>)`); when the file no longer matches its hash, `add` skips it and says so. Line endings (CRLF) and a BOM do not count as edits, but any other rewrite does: a formatter that changes a copied file makes it count as edited.
+- It checks your dependencies first. If you already have a version of a package outside what an item needs (for example TanStack Table v8 under the v9 hook), it stops before copying anything and tells you the version to upgrade to. It never replaces your dependencies.
+- A custom `--registry` is trusted like any code you install: its files become your source code and its npm package names are installed with their lifecycle scripts, so only use a registry you trust.
+- A registry is read over https (plain http only for localhost), and the names it gives for packages and shadcn components are checked before they reach `npm`, `bun`, `pnpm` or `shadcn`.
+
+`diff` and `update` are not built yet.
+
+### Use the CLI from a clone
+
+Today you can build the registry and the CLI from the repository and point the CLI at the local registry:
+
+```bash
+bun install
+bun run registry:build            # writes apps/docs/public/r
+(cd packages/cli && bun run build)
+
+cd your-next-app                  # React or Next.js, shadcn already initialised
+R=/path/to/table-wright
+node $R/packages/cli/dist/index.js init --registry $R/apps/docs/public/r
+node $R/packages/cli/dist/index.js add data-table --registry $R/apps/docs/public/r
+```
+
+## The shadcn registry
+
+The registry is shadcn-compatible JSON, one folder per base. Once this site is deployed, the shadcn CLI can install an item from its URL:
+
+```bash
+bunx shadcn@latest add https://tablewright.dev/r/react/base/data-table.json
+```
+
+Use `base`, `radix` or `aria` in the path to match your [primitive base](/docs/primitive-bases). The URL installs the item and, through its `registryDependencies`, the core, the hook and the shadcn components. The files go under your own `aliases.components` and `aliases.lib` folders, in `tablewright/data-table` and `tablewright` (for example `src/components/tablewright/data-table` and `src/lib/tablewright`), and the imports use the same aliases. Set `aliases.lib` in `components.json` first: without it shadcn puts the core next to your `aliases.utils` folder, but the imports still say `@/lib/tablewright`, so they do not reach it. (The CLI reads `aliases.lib` through shadcn and stops when the two disagree.) shadcn does not write `tablewright.json` and does not keep the stamp, so the Tablewright CLI treats those files as yours and never updates them.
+
+| Item | Contains |
+| --- | --- |
+| `core` | filters, sorting, column kinds and URL state |
+| `use-data-table` | the hook and its pure helpers |
+| `data-table` | the table, header, pagination, row selection, view options, toolbar, faceted and date filters, action bar and skeleton |
+| `data-table-advanced-filter` | the rule builder |
+
+The files are generated by `bun run registry:build` from `packages/core` and `packages/react`.

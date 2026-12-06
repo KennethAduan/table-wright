@@ -23,21 +23,19 @@
  * One accent for the site chrome only: signal blue. Components copied from Tablewright stay on the user's shadcn tokens.
  * --brand is blue used as text, a line or a tint: 8:1 on the dark page, 6:1 on the light one.
  * --brand-solid fills a button; its label is --brand-solid-foreground (8:1 dark, 6:1 light).
- * --glow-* are the two soft washes behind the hero and the closing band. Decorative, static.
+ * --glow is the one soft wash behind the hero's product window. Decorative, static, and the only gradient background.
  */
 :root {
   --brand: oklch(0.5 0.17 255);
   --brand-solid: oklch(0.5 0.17 255);
   --brand-solid-foreground: oklch(1 0 0);
-  --glow-a: oklch(0.62 0.17 255 / 0.18);
-  --glow-b: oklch(0.62 0.17 255 / 0.26);
+  --glow: oklch(0.62 0.17 255 / 0.14);
 }
 .dark {
   --brand: oklch(0.74 0.14 250);
   --brand-solid: oklch(0.74 0.14 250);
   --brand-solid-foreground: oklch(0.16 0.03 255);
-  --glow-a: oklch(0.6 0.17 255 / 0.22);
-  --glow-b: oklch(0.6 0.17 255 / 0.32);
+  --glow: oklch(0.6 0.17 255 / 0.2);
 }
 
 /* Docs: the same accent on links, the active sidebar row and the focus ring. Reading surfaces stay neutral otherwise. */
@@ -55,24 +53,45 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
-/* Hero entrance: runs once on load, off under reduced motion. */
-@keyframes tw-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
+/*
+ * Landing entrances run in Motion (components/landing/motion.tsx). The server HTML is fully visible; the hidden start
+ * states below apply only under `tw-motion`, which motion-gate.ts sets on <html> before first paint when script will
+ * animate (and drops after 2.5s if hydration has not happened). Motion reads its start from these rules.
+ * `--tw-y` is each element's rise; a bento tile also starts at 98% scale.
+ */
+html.tw-motion [data-reveal] {
+  opacity: 0;
+  transform: translateY(var(--tw-y, 14px));
 }
-.tw-enter {
-  animation: tw-enter 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
+html.tw-motion [data-reveal="blur"] {
+  filter: blur(10px);
 }
+html.tw-motion [data-reveal="tile"] {
+  --tw-y: 18px;
+  transform: translateY(var(--tw-y)) scale(0.98);
+}
+/* Final state at once: with reduced motion, in print, and for a section the keyboard has entered (a hidden link must not take focus). */
 @media (prefers-reduced-motion: reduce) {
-  .tw-enter {
-    animation: none;
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
   }
   html {
     scroll-behavior: auto;
   }
+}
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+html.tw-motion section:focus-within [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
 }
 
 /* Docs and landing reading: ~65-75 characters per line (64ch of Fira Sans is about 78), no one-word last lines. Code and tables keep their width. */
@@ -180,12 +199,9 @@ article div[style*="--callout-color"] > [role="none"] {
 
 /* ---- Landing: motion and surfaces. Every effect below is off under reduced motion. ---- */
 
-/* The glow behind the hero: one wash from the top edge, one behind the product window. Static; they fade in once. */
-.tw-glow-top {
-  background: radial-gradient(ellipse 52rem 26rem at 50% 0%, var(--glow-a), transparent 70%);
-}
+/* The one glow: a faint wash behind the product window. Static; it fades in once. */
 .tw-glow-window {
-  background: radial-gradient(ellipse closest-side, var(--glow-b), transparent);
+  background: radial-gradient(ellipse closest-side, var(--glow), transparent);
 }
 @keyframes tw-fade {
   from {
@@ -311,9 +327,4 @@ article div[style*="--callout-color"] > [role="none"] {
     min-width: 2.75rem;
     min-height: 2.75rem;
   }
-}
-
-/* The URL tile: a faint wash from its top corner, the same blue as the hero glow. */
-.tw-glow-tile {
-  background-image: radial-gradient(ellipse 28rem 14rem at 100% 0%, var(--glow-a), transparent 70%);
 }

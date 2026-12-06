@@ -6,8 +6,8 @@ colors:
   brand-blue-light-theme: "oklch(0.5 0.17 255)"
   brand-foreground-dark-theme: "oklch(0.16 0.03 255)"
   brand-foreground-light-theme: "oklch(1 0 0)"
-  glow-dark-theme: "oklch(0.6 0.17 255 / 0.32)"
-  glow-light-theme: "oklch(0.62 0.17 255 / 0.26)"
+  glow-dark-theme: "oklch(0.6 0.17 255 / 0.2)"
+  glow-light-theme: "oklch(0.62 0.17 255 / 0.14)"
   ground-dark: "oklch(0.145 0 0)"
   ground-light: "oklch(1 0 0)"
   window: "var(--card)"
@@ -89,10 +89,11 @@ The page proves one claim in the open: your sort is the URL. A preset or a heade
 
 **Key Characteristics:**
 - Dark first, light also designed: both themes are shadcn neutrals plus one blue, and both pass contrast.
-- One blue, used as text on the key phrase, the primary button, small live-state marks and two quiet washes of light. Never as a surface for a whole region.
+- One blue, used as text on the key phrase, the primary button, small live-state marks and one quiet wash of light behind the window. Never as a surface for a whole region.
 - Product as hero: the framed live table sits right under the actions on every width.
 - Ruled, not carded: the feature grid is one bordered block divided by 1px lines, not six floating cards.
-- Motion only where it explains state or introduces the page: one entrance, one beam, one ring, one press. All off under reduced motion.
+- Motion introduces the page and answers the visitor: the hero headline resolves word by word, the sections rise in once as they scroll into view, controls press and grow a few percent under the pointer, and the page scrolls smoothly. One beam and one ring explain the URL. All of it is off, or final at once, under reduced motion.
+- Flat surfaces: no gradient text, one glow, no gradient fills. Solid colours, borders and the one accent carry the page.
 
 ## Colors
 
@@ -101,7 +102,7 @@ Strategy: **Restrained.** Neutral ground, one accent under 10% of the surface, p
 ### Primary
 - **Signal Blue** (`--brand`): dark theme `oklch(0.74 0.14 250)` (8:1 on the page, 7:1 on the card); light theme `oklch(0.5 0.17 255)` (6:1 on white). Used for the second half of the headline and of the closing h2, the pill's label, feature icons, URL token chips, the sorted-header outline, the beam and the pressed-preset ring.
 - **Solid Blue** (`--brand-solid` with `--brand-solid-foreground`): the same blue as a fill for the primary button. Dark theme: dark ink on blue, 8:1. Light theme: white on blue, 6:1. Hover is the fill at 90%.
-- **Glow** (`--glow-a`, `--glow-b`): the same hue at 18 to 32% alpha, as radial gradients only. Two uses: a wash from the top edge of the hero, and a wash behind the product window. A third faint one in a corner of the URL tile.
+- **Glow** (`--glow`): the same hue at 14% (light) to 20% (dark) alpha, one radial gradient, one use: a faint wash behind the product window. It is the only gradient background on the page. (The border beam's arc, a state cue that runs once, is the only other gradient.)
 
 ### Neutral
 - **Ground**: shadcn `--background` (near-black `oklch(0.145 0 0)` in dark, white in light). **Window and tiles**: `--card`. **Rules**: `--border`. **Quiet text**: `--muted-foreground`. No second palette in either theme.
@@ -144,7 +145,7 @@ A 72rem (`max-w-6xl`) column, 16px gutters on a phone, 24px from `sm`. Order: he
 
 ## Elevation & Depth
 
-Flat. Depth comes from the page being dark, the window border being lit, and the glow behind the window. No drop shadows anywhere: a border or a fill, never both on one tile. The glow is a gradient, not a box shadow, and it sits behind the window, never on it.
+Flat. Depth comes from the page being dark, the window border being lit, and the glow behind the window. No drop shadows anywhere: a border or a fill, never both on one tile. The glow is the one gradient, not a box shadow, and it sits behind the window, never on it.
 
 ## Shapes
 
@@ -156,7 +157,7 @@ Band 24px, grid block 16px, window 12px, controls 8px, pill fully round and used
 A link, 34px tall (44px on a phone), border and a translucent card fill: a Signal Blue tinted label "Pre-release" and the text "Base UI, Radix and React Aria", with an arrow. It states a true fact (three bases, pre-release) and links to "Find your base". It never says "new" and carries no count.
 
 ### Actions
-Primary: Signal Blue fill, 44px high, 8px radius, label and arrow. Secondary: card fill, 1px border, same size. Both press with a 3% scale (transform only). In the hero: "Get started" (carries the chosen base to the guide) and "View on GitHub". In the band: "Installation guide" and the same GitHub link.
+Primary: Signal Blue fill, 44px high, 8px radius, label and arrow. Secondary: card fill, 1px border, same size. Both sit in a spring wrapper: 3% larger on hover, 3% smaller on press (transform only; they never slide, so the pointer stays on them). In the hero: "Get started" (carries the chosen base to the guide) and "View on GitHub". In the band: "Installation guide" and the same GitHub link.
 
 ### The window
 A card with an address bar (live URL, tokens split on `&`, the `sort=` token tinted, Copy URL), a row with the Preview/Source switch and the Base switch, a row of presets, the table, and a footer of live checks plus what a shared link carries. The sorted header carries a 2px Signal Blue inset outline.
@@ -177,7 +178,21 @@ A bordered card-coloured line with a `$`, the command (scrolls sideways, never b
 Icon (lucide, 20px, Signal Blue, decorative) beside a 600-weight title; one muted sentence. Hover lifts the cell to the card fill. No tiles around the icons.
 
 ### Bento tiles
-Card-filled, bordered tiles. The URL tile has a faint blue wash from its top corner and live key rows (values as blue chips); neutral tiles for installed files (the real registry output for the chosen base), markup (live checks and test links) and scope (Today and Planned badges).
+Card-filled, bordered tiles. The URL tile has live key rows (values as blue chips); neutral tiles for installed files (the real registry output for the chosen base), markup (live checks and test links) and scope (Today and Planned badges).
+
+## Motion
+
+Library: Motion (`motion/react`), loaded as `LazyMotion` with `domAnimation` and the small `m` components, in `components/landing/motion.tsx`. Smooth scrolling: Lenis, mounted by the home layout only (`smooth-scroll.tsx`), so the docs keep native scrolling.
+
+**The focal moment.** On load the hero headline resolves word by word (blur 10px to 0, 14px rise, 70ms apart, 0.7s each, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`), then the sentence, the actions, the install command and the window follow at 0.5, 0.62, 0.74 and 0.86s. The window only fades (no rise), because `#live-checks` lives inside it and a cold link must land where it ends up. The closing h2 resolves the same way when it scrolls into view: the page's bookend.
+
+**Scroll reveals.** Once only, when 20% is in view: section headers fade and rise 14px; feature cell content fades and rises (the cell keeps its fill, so the 1px grid lines never flash); bento tiles rise 18px and settle from 98% scale, staggered 40 to 120ms; the closing band's command, actions and clone line follow the h2 at 0.25, 0.35 and 0.45s.
+
+**Hover and press.** Actions grow 3% on hover and shrink 3% on press (spring). Bento tiles grow 1%. A feature icon turns and grows on its cell's hover. Nothing slides, so the pointer never leaves its target. Touch devices get no hover motion.
+
+**Smooth scroll.** Lenis eases wheel input. `#...` links scroll through one click handler (not Lenis `anchors`; the skip link and modified clicks stay native) and stop at the target's `scroll-margin-top` (the sticky header). Nested scrollers (the table region, the source box, popovers) and dialogs scroll natively. Keyboard scrolling, find-in-page and touch are native.
+
+**Reduced motion and no-JS.** The server HTML is fully visible. Hidden start states live in CSS under `html.tw-motion`, a class an inline script (`motion-gate.ts`) sets before first paint only when reduced motion is off; it drops the class after 2.5s if hydration has not set `data-tw-ready`. Print and a section holding keyboard focus force the final state. Under reduced motion Lenis is not created, every `[data-reveal]` is pinned to its final state, and hover and press are off (and rest at once if the setting turns on mid-hover).
 
 ## Do's and Don'ts
 
@@ -186,11 +201,11 @@ Card-filled, bordered tiles. The URL tile has a faint blue wash from its top cor
 - **Do** keep every claim attached to something the visitor can operate, read or open (a test link, a file, the live DOM).
 - **Do** mark planned work "Planned" and today's work "Today".
 - **Do** give any blue fill its foreground token, and check both themes.
-- **Do** animate only transform and opacity, and turn every effect off under `prefers-reduced-motion`.
+- **Do** animate only transform, opacity and the headline's blur, and turn every effect off under `prefers-reduced-motion`.
 
 ### Don't:
 - **Don't** add a kicker or a number above a heading. (The pill is a link with a fact in it, not a label for the heading.)
-- **Don't** use gradient text, drop shadows, or a second accent hue.
+- **Don't** use gradient text, gradient fills, a second glow, drop shadows, or a second accent hue.
 - **Don't** invent numbers, logos, testimonials, star counts or "trusted by".
 - **Don't** wrap feature icons in tiles or float six equal cards; the grid is one ruled block.
 - **Don't** let the landing's blue or fonts leak into the copied library components. The docs take only the accent (links, the active sidebar row, focus ring).

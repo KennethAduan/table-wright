@@ -1,6 +1,7 @@
 import { Badge } from "@repo/ui-base/components/badge";
 import { Suspense } from "react";
 import type { LandingSource } from "./landing-source";
+import { Reveal, Tile } from "./motion";
 import { NativeTile, NativeTileView } from "./native-tile";
 import { OwnTile, OwnTileView } from "./own-tile";
 import { Rules } from "./rules";
@@ -49,7 +50,7 @@ function ScopeTile() {
 export function Bento({ source }: { source: LandingSource }) {
   return (
     <section aria-labelledby="bento-title" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 md:pb-24">
-      <header className="mx-auto mb-10 max-w-2xl text-center md:mb-14">
+      <Reveal as="header" className="mx-auto mb-10 max-w-2xl text-center md:mb-14">
         <h2 id="bento-title" className="text-3xl font-bold tracking-[-0.02em] text-balance sm:text-5xl">
           Check it. Do not take our word.
         </h2>
@@ -57,26 +58,26 @@ export function Bento({ source }: { source: LandingSource }) {
           Each card below shows something real: the address bar, this page&apos;s own markup, the files the command
           copies, and what is not built yet.
         </p>
-      </header>
+      </Reveal>
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-6">
-        <div className={`${tile} tw-glow-tile flex flex-col lg:col-span-4`}>
+        <Tile className={`${tile} flex flex-col lg:col-span-4`}>
           <Suspense fallback={<UrlTileView values={{}} />}>
             <UrlTile />
           </Suspense>
-        </div>
-        <div className={`${tile} lg:col-span-2 lg:row-span-2`}>
+        </Tile>
+        <Tile delay={0.08} className={`${tile} lg:col-span-2 lg:row-span-2`}>
           <Suspense fallback={<OwnTileView base="base" trees={source.trees} stamped={source.stamped} />}>
             <OwnTile trees={source.trees} stamped={source.stamped} />
           </Suspense>
-        </div>
-        <div className={`${tile} lg:col-span-2`}>
+        </Tile>
+        <Tile delay={0.04} className={`${tile} lg:col-span-2`}>
           <Suspense fallback={<NativeTileView reading={null} />}>
             <NativeTile />
           </Suspense>
-        </div>
-        <div className={`${tile} lg:col-span-2`}>
+        </Tile>
+        <Tile delay={0.12} className={`${tile} lg:col-span-2`}>
           <ScopeTile />
-        </div>
+        </Tile>
       </div>
       <Rules />
     </section>

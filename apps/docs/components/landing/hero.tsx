@@ -2,13 +2,17 @@ import { buttonVariants } from "@repo/ui-base/components/button";
 import { Skeleton } from "@repo/ui-base/components/skeleton";
 import { cn } from "@repo/ui-base/lib/utils";
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 import { TasksDemo } from "@/components/demo/tasks-demo";
 import { installCommand } from "@/components/demo/demo-base";
 import { githubUrl } from "@/lib/shared";
 import { CopyCommand } from "./copy-command";
 import { DemoReadout } from "./demo-readout";
+import { GuideLink } from "./guide-link";
 import { InstallCommand } from "./install-command";
+
+const linkClass = "underline underline-offset-4 hover:text-foreground";
 
 export function Hero() {
   return (
@@ -63,7 +67,20 @@ export function Hero() {
           <div className="min-w-0 md:max-w-4xl md:flex-1">
             {/* Reads ?base= like the demo does, so it needs a Suspense boundary; the fallback is the default base. */}
             <Suspense fallback={<CopyCommand command={installCommand("base")} />}>
-              <InstallCommand />
+              <InstallCommand
+                footer={
+                  <p className="text-xs text-muted-foreground">
+                    Set <code className="font-mono">aliases.lib</code> in{" "}
+                    <code className="font-mono">components.json</code> first, or the copied imports will not
+                    resolve.{" "}
+                    <Link href="/docs/installation#check-aliaseslib" className={linkClass}>
+                      Check your alias
+                    </Link>
+                    {" · "}
+                    <GuideLink className={linkClass}>Installation guide</GuideLink>
+                  </p>
+                }
+              />
             </Suspense>
           </div>
           <a
@@ -85,7 +102,7 @@ export function Hero() {
         >
           {/* nuqs reads the URL on the client, so it needs a Suspense boundary. */}
           <Suspense fallback={<Skeleton className="h-[34rem] w-full rounded-xl" />}>
-            <TasksDemo intro={<DemoReadout />} />
+            <TasksDemo intro={<DemoReadout />} switcher={false} />
           </Suspense>
         </div>
 

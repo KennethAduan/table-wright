@@ -5,6 +5,7 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import { DocsDemo } from "@/components/demo/docs-demo";
 import { OldInstallHashes } from "@/components/old-install-hashes";
+import { OpenBaseTab } from "@/components/open-base-tab";
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -13,6 +14,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Accordions,
     DocsDemo,
     OldInstallHashes,
+    OpenBaseTab,
     Step,
     Steps,
     Tab,

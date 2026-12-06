@@ -6,6 +6,7 @@ description: Add a Data Table to a shadcn project with one command for your base
 Tablewright files are copied into your project, so you read and edit them like your own code. The shadcn registry is live, so the route below works today. The `tablewright` CLI is not on npm yet; [run it from a clone](/docs/installation/cli) if you prefer it.
 
 <OldInstallHashes />
+<OpenBaseTab />
 
 ## Requirements
 
@@ -23,10 +24,18 @@ Tablewright files are copied into your project, so you read and edit them like y
 Tablewright has one set of files per [primitive base](/docs/primitive-bases): Base UI, Radix or React Aria. Ask shadcn which one your project uses:
 
 ```npm
-npx shadcn@latest info
+npx shadcn@latest info --json
 ```
 
-Match the style it reports: `base-nova` is Base UI (the default), `radix-nova` is Radix and `aria-nova` is React Aria. The legacy styles `new-york` and `default` are **Radix**, so do not guess from the style prefix. You pick the base in the next step: the command installs the base you name, so use the one your project has.
+Read `config.base` in the output. Its three values match the three command tabs in the last step:
+
+| `config.base` | Your base | Command tab |
+| --- | --- | --- |
+| `base` | Base UI (the default) | Base UI |
+| `radix` | Radix | Radix |
+| `aria` | React Aria | React Aria |
+
+`config.base` is what shadcn resolved from `components.json`, so trust it over the style name. The style is only a hint: `base-nova`, `radix-nova` and `aria-nova` follow the base, but the legacy styles `new-york` and `default` are **Radix**. The command installs the base you name, so use the one your project has.
 
 </Step>
 <Step>

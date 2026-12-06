@@ -1,5 +1,7 @@
 "use client";
 
+import { parse, type SortItem } from "@tablewright/core";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 /** One sorted column, as the header says it: primary from `aria-sort`, the rest from the hidden "(sort priority 2, ...)" text. */
@@ -8,6 +10,8 @@ export interface SortEntry {
   rank: number;
   label: string;
   direction: "ascending" | "descending";
+  /** The URL says it is sorted but its column is hidden (View): the label is the column id, and the cells can't verify it. */
+  hidden?: boolean;
 }
 
 export interface Reading {
@@ -21,9 +25,9 @@ export interface Reading {
   grid: boolean;
   /** Headers that carry `aria-sort`: the primary sort only. */
   sorted: string[];
-  /** The sort order of the visible headers, primary first. */
+  /** The sort order, primary first: the visible headers, plus any URL sort whose column is hidden. */
   order: SortEntry[];
-  /** A secondary sort shows but no header has `aria-sort`: the primary sorted column is hidden (View), so its cells can't be read. */
+  /** The table is sorted (the URL says so, or a secondary sort shows) but no header has `aria-sort`: the primary sorted column is hidden (View), so its cells can't be read. */
   primaryHidden: boolean;
   /** Whether the rows really are in the primary header's `aria-sort` order. `null`: no sort, or too few rows to compare. */
   rowsMatch: boolean | null;
@@ -53,8 +57,8 @@ const headerLabel = (th: Element) =>
     .join("")
     .trim() || (th.textContent ?? "").trim();
 
-/** Reads the hero table's DOM, so the claims on this page can be checked against the real thing. */
-function read(): Reading | null {
+/** Reads the hero table's DOM, so the claims on this page can be checked against the real thing. `urlSort` is the URL's own sort: the DOM only says what is visible. */
+function read(urlSort: SortItem[]): Reading | null {
   const active = activeTable();
   if (!active) return null;
   const { panel, table } = active;
@@ -76,6 +80,13 @@ function read(): Reading | null {
     return match ? [{ rank: Number(match[1]), label: headerLabel(th), direction: match[2] as SortEntry["direction"] }] : [];
   });
   order.push(...others.sort((a, b) => a.rank - b.rank));
+  // A sorted column that is hidden has no header to read: the URL still knows it.
+  urlSort.forEach(({ id, desc }, i) => {
+    if (!order.some((entry) => entry.rank === i + 1)) {
+      order.push({ rank: i + 1, label: id, direction: desc ? "descending" : "ascending", hidden: true });
+    }
+  });
+  order.sort((a, b) => a.rank - b.rank);
 
   let rowsMatch: boolean | null = null;
   if (primary && rows.length > 1) {
@@ -97,7 +108,7 @@ function read(): Reading | null {
       .filter((th) => th.hasAttribute("aria-sort"))
       .map((th) => `${headerLabel(th)}: ${th.getAttribute("aria-sort")}`),
     order,
-    primaryHidden: !primary && others.length > 0,
+    primaryHidden: !primary && (urlSort.length > 0 || others.length > 0),
     rowsMatch,
   };
 }
@@ -105,11 +116,13 @@ function read(): Reading | null {
 /** The live reading of the hero table, or null until it has loaded. It changes as the visitor sorts, filters or switches base. */
 export function useLiveReading() {
   const [reading, setReading] = useState<Reading | null>(null);
+  // The sort as the URL has it, so a hidden sorted column is still reported. The caller needs a Suspense boundary.
+  const sort = useSearchParams().get("sort") ?? "";
   useEffect(() => {
     const update = () => {
       let next: Reading | null = null;
       try {
-        next = read();
+        next = read(parse({ sort }).sort);
       } catch {
         // The DOM can change mid-read when bases switch quickly: show pending and read again on the next mutation.
       }
@@ -120,6 +133,6 @@ export function useLiveReading() {
     const observer = new MutationObserver(update);
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-sort", "aria-label", "scope", "style", "hidden", "data-tw-base"] });
     return () => observer.disconnect();
-  }, []);
+  }, [sort]);
   return reading;
 }

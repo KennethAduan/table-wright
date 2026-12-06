@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Minus, X } from "lucide-react";
+import { Suspense } from "react";
 import { useLiveReading } from "./use-live-reading";
 
 /** `ok: null` means nothing to judge yet, or nothing to judge at all: `pending` names which. */
@@ -27,8 +28,63 @@ function Row({
   );
 }
 
-export function LiveChecks() {
+function Waiting() {
+  return (
+    <p className="text-sm text-muted-foreground" role="status">
+      Waiting for the selected table to load…
+    </p>
+  );
+}
+
+/** Its own component: the hook reads the URL, so it needs a Suspense boundary. */
+function Readings() {
   const reading = useLiveReading();
+  if (!reading) return <Waiting />;
+  const hiddenFirst = reading.order[0]?.hidden ? reading.order[0] : null;
+  return (
+    <ul className="flex flex-col gap-2.5 text-sm" aria-live="polite">
+      <Row ok={reading.tag === "table" && !reading.grid}>
+        Markup is a native <code className="font-mono">&lt;{reading.tag}&gt;</code>, not{" "}
+        <code className="font-mono">role=&quot;grid&quot;</code>
+      </Row>
+      <Row ok={reading.headers > 0 && reading.scoped === reading.headers}>
+        <code className="font-mono">scope=&quot;col&quot;</code> on {reading.scoped} of{" "}
+        {reading.headers} column headers
+      </Row>
+      {/* An empty table (a search with no match) has no checkboxes to judge: that is not a failure. */}
+      <Row ok={reading.rows === 0 ? null : reading.named === reading.rows} pending="Nothing to check">
+        {reading.rows === 0
+          ? "No rows to check. Clear the filters to bring the rows back."
+          : `${reading.named} of ${reading.rows} rows have one checkbox named like “Select row 1”`}
+      </Row>
+      <Row
+        ok={reading.order.length === 0 ? null : reading.rowsMatch}
+        pending={reading.order.length === 0 ? "Not yet" : reading.primaryHidden ? "Not checked" : "Too few rows to compare"}
+      >
+        {reading.primaryHidden ? (
+          hiddenFirst
+            ? `Sorted by ${hiddenFirst.label} ${hiddenFirst.direction} (from the URL), but that column is hidden, so its order can't be verified from visible cells`
+            : "Primary sort column is hidden; its order can't be verified from visible cells"
+        ) : reading.order.length === 0 ? (
+          <>
+            <code className="font-mono">aria-sort</code>: no column sorted yet, so none set
+          </>
+        ) : (
+          <>
+            <code className="font-mono">aria-sort</code> on {reading.sorted.join(", ")}
+            {reading.rowsMatch === null
+              ? ": too few rows to compare their order"
+              : reading.rowsMatch
+                ? ", and the rows are in that order"
+                : ", but the rows are not in that order"}
+          </>
+        )}
+      </Row>
+    </ul>
+  );
+}
+
+export function LiveChecks() {
   return (
     // The target of "All live checks" under the demo. scroll-mt clears the sticky header.
     <div id="live-checks" className="scroll-mt-20 rounded-xl border bg-card p-5">
@@ -36,49 +92,9 @@ export function LiveChecks() {
       <p className="mt-1 mb-4 text-sm text-muted-foreground">
         This reads the live table at the top of the page. Sort a column there and watch it change.
       </p>
-      {reading ? (
-        <ul className="flex flex-col gap-2.5 text-sm" aria-live="polite">
-          <Row ok={reading.tag === "table" && !reading.grid}>
-            Markup is a native <code className="font-mono">&lt;{reading.tag}&gt;</code>, not{" "}
-            <code className="font-mono">role=&quot;grid&quot;</code>
-          </Row>
-          <Row ok={reading.headers > 0 && reading.scoped === reading.headers}>
-            <code className="font-mono">scope=&quot;col&quot;</code> on {reading.scoped} of{" "}
-            {reading.headers} column headers
-          </Row>
-          {/* An empty table (a search with no match) has no checkboxes to judge: that is not a failure. */}
-          <Row ok={reading.rows === 0 ? null : reading.named === reading.rows} pending="Nothing to check">
-            {reading.rows === 0
-              ? "No rows to check. Clear the filters to bring the rows back."
-              : `${reading.named} of ${reading.rows} rows have one checkbox named like “Select row 1”`}
-          </Row>
-          <Row
-            ok={reading.order.length === 0 ? null : reading.rowsMatch}
-            pending={reading.order.length === 0 ? "Not yet" : reading.primaryHidden ? "Not checked" : "Too few rows to compare"}
-          >
-            {reading.primaryHidden ? (
-              "Primary sort column is hidden; its order can't be checked from visible cells"
-            ) : reading.order.length === 0 ? (
-              <>
-                <code className="font-mono">aria-sort</code>: no column sorted yet, so none set
-              </>
-            ) : (
-              <>
-                <code className="font-mono">aria-sort</code> on {reading.sorted.join(", ")}
-                {reading.rowsMatch === null
-                  ? ": too few rows to compare their order"
-                  : reading.rowsMatch
-                    ? ", and the rows are in that order"
-                    : ", but the rows are not in that order"}
-              </>
-            )}
-          </Row>
-        </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground" role="status">
-          Waiting for the selected table to load…
-        </p>
-      )}
+      <Suspense fallback={<Waiting />}>
+        <Readings />
+      </Suspense>
     </div>
   );
 }

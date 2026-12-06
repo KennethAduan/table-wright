@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { CopyCommand } from "./copy-command";
+import { GuideLink } from "./guide-link";
+import { Hero } from "./hero";
 import { InstallCommand } from "./install-command";
 import { DemoReadout } from "./demo-readout";
 import { LiveChecks } from "./live-checks";
@@ -66,6 +68,7 @@ function Demo({
 
 describe("LiveChecks", () => {
   beforeEach(() => {
+    url.search = "filter=R%26D";
     // jsdom has no layout: say the panel is rendered.
     vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
   });
@@ -119,9 +122,22 @@ describe("LiveChecks", () => {
   it("keeps the sort priority and says so when the primary sorted column is hidden", async () => {
     show(<Demo rows={3} secondSort />);
     expect(
-      await screen.findByText("Primary sort column is hidden; its order can't be checked from visible cells"),
+      await screen.findByText("Primary sort column is hidden; its order can't be verified from visible cells"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/too few rows/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Fail")).not.toBeInTheDocument();
+  });
+
+  it("still reports the sort from the URL when the only sorted column is hidden", async () => {
+    // Sort Status, then hide Status: no header has aria-sort and no header says "sort priority".
+    url.search = "sort=status.asc";
+    show(<Demo rows={3} />);
+    expect(
+      await screen.findByText(
+        "Sorted by status ascending (from the URL), but that column is hidden, so its order can't be verified from visible cells",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no column sorted yet/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Fail")).not.toBeInTheDocument();
   });
 
@@ -132,10 +148,14 @@ describe("LiveChecks", () => {
   });
 });
 
+// The query string the page is "at": tests set it before rendering.
+const url = vi.hoisted(() => ({ search: "filter=R%26D" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
-  useSearchParams: () => new URLSearchParams("filter=R%26D"),
+  useSearchParams: () => new URLSearchParams(url.search),
 }));
+// The hero's demo is a heavy lazy table; the Hero tests only look at what surrounds it.
+vi.mock("@/components/demo/tasks-demo", () => ({ TasksDemo: () => null }));
 
 describe("DemoReadout", () => {
   it("on a blocked copy shows the exact absolute URL, so a filter such as R&D keeps its encoding", async () => {
@@ -178,6 +198,29 @@ describe("DemoReadout", () => {
   });
 });
 
+describe("DemoReadout with a hidden sorted column", () => {
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    url.search = "sort=status.asc";
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    url.search = "filter=R%26D";
+  });
+
+  it("names the active sort and says it can't be verified, never 'none yet'", async () => {
+    render(
+      <>
+        <Demo rows={3} />
+        <DemoReadout />
+      </>,
+    );
+    expect(await screen.findByText("1 status ascending (hidden column)")).toBeInTheDocument();
+    expect(screen.getByText(/the sorted column is hidden, so it can't be verified from visible cells/)).toBeInTheDocument();
+    expect(screen.queryByText("none yet")).not.toBeInTheDocument();
+  });
+});
+
 describe("CopyCommand", () => {
   const stubClipboard = (writeText: () => Promise<void>) =>
     Object.defineProperty(navigator, "clipboard", {
@@ -209,25 +252,75 @@ describe("CopyCommand", () => {
   });
 });
 
-describe("InstallCommand", () => {
-  const show = (searchParams: string) =>
-    render(
-      <NuqsTestingAdapter searchParams={searchParams}>
-        <InstallCommand />
-      </NuqsTestingAdapter>,
-    );
+const show = (ui: React.ReactNode, searchParams = "") =>
+  render(<NuqsTestingAdapter searchParams={searchParams}>{ui}</NuqsTestingAdapter>);
 
+describe("InstallCommand", () => {
   it("installs the Base UI version by default, from the registry, in one unbroken line", () => {
-    show("");
+    show(<InstallCommand />);
     const command = screen.getByText(/^npx shadcn@latest add /);
     expect(command).toHaveTextContent("https://table-wright.vercel.app/r/react/base/data-table.json");
     expect(command).toHaveClass("whitespace-nowrap", "overflow-x-auto");
-    expect(screen.getByText(/Base UI version/)).toBeInTheDocument();
   });
 
-  it("follows the demo's base from the URL", () => {
-    show("?base=radix");
+  it("follows the base from the URL", () => {
+    show(<InstallCommand />, "?base=radix");
     expect(screen.getByText(/^npx shadcn@latest add /)).toHaveTextContent("/r/react/radix/data-table.json");
-    expect(screen.getByText(/Radix version/)).toBeInTheDocument();
+  });
+
+  it("shows the choice of the three bases beside the command, with the current one checked", () => {
+    show(<InstallCommand />, "?base=aria");
+    const group = screen.getByRole("radiogroup", { name: "Match your project's shadcn base" });
+    expect(group).toBeVisible();
+    expect(screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual(["base", "radix", "aria"]);
+    expect(screen.getByRole("radio", { name: "React Aria" })).toBeChecked();
+  });
+
+  it("swaps the command when another base is picked", () => {
+    show(<InstallCommand />);
+    fireEvent.click(screen.getByRole("radio", { name: "React Aria" }));
+    expect(screen.getByText(/^npx shadcn@latest add /)).toHaveTextContent("/r/react/aria/data-table.json");
+  });
+});
+
+describe("GuideLink", () => {
+  it("carries the chosen base to the installation guide", () => {
+    show(<GuideLink>Installation guide</GuideLink>, "?base=aria");
+    expect(screen.getByRole("link", { name: "Installation guide" })).toHaveAttribute(
+      "href",
+      "/docs/installation?base=aria",
+    );
+  });
+
+  it("follows the switch", () => {
+    show(
+      <>
+        <InstallCommand />
+        <GuideLink>Installation guide</GuideLink>
+      </>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Radix" }));
+    expect(screen.getByRole("link", { name: "Installation guide" })).toHaveAttribute(
+      "href",
+      "/docs/installation?base=radix",
+    );
+  });
+});
+
+describe("Hero", () => {
+  it("puts the aliases.lib note and its link beside the first command", () => {
+    show(<Hero />, "?base=radix");
+    expect(screen.getByRole("link", { name: "Check your alias" })).toHaveAttribute(
+      "href",
+      "/docs/installation#check-aliaseslib",
+    );
+    expect(screen.getByText("components.json", { selector: "code" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Match your project's shadcn base" })).toBeVisible();
+    // Its guide link follows the base, and the demo carries no second switch.
+    expect(screen.getByRole("link", { name: "Installation guide" })).toHaveAttribute(
+      "href",
+      "/docs/installation?base=radix",
+    );
+    expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
   });
 });

@@ -49,12 +49,18 @@ export function DemoReadout() {
           {!reading
             ? "loading…"
             : order.length
-              ? order.map(({ rank, label, direction }) => `${rank} ${label} ${direction}`).join(" · ")
+              ? order.map(({ rank, label, direction, hidden }) => `${rank} ${label} ${direction}${hidden ? " (hidden column)" : ""}`).join(" · ")
               : "none yet"}
         </dd>
         <dt className="text-muted-foreground max-sm:hidden">aria-sort</dt>
         <dd className="min-w-0 break-words max-sm:hidden">
-          {reading ? (reading.sorted.length ? `${reading.sorted.join(", ")} (primary only)` : "none yet") : "loading…"}
+          {!reading
+            ? "loading…"
+            : reading.sorted.length
+              ? `${reading.sorted.join(", ")} (primary only)`
+              : reading.primaryHidden
+                ? "none visible: the sorted column is hidden, so it can't be verified from visible cells"
+                : "none yet"}
         </dd>
         <dt className="text-muted-foreground">URL</dt>
         <dd className="min-w-0 break-all select-all">

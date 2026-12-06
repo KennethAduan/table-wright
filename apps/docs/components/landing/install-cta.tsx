@@ -1,11 +1,11 @@
 import { buttonVariants } from "@repo/ui-base/components/button";
 import { cn } from "@repo/ui-base/lib/utils";
 import { ArrowRight, ExternalLink } from "lucide-react";
-import Link from "next/link";
 import { Suspense } from "react";
 import { installCommand } from "@/components/demo/demo-base";
 import { githubUrl } from "@/lib/shared";
 import { CopyCommand } from "./copy-command";
+import { GuideLink } from "./guide-link";
 import { InstallCommand } from "./install-command";
 
 /** The one install action after the evidence: the same registry command as the top of the page. */
@@ -25,10 +25,10 @@ export function InstallCta() {
           </Suspense>
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
-          <Link href="/docs/installation" className={buttonVariants({ size: "lg", className: "h-11 px-4 text-base" })}>
+          <GuideLink className={buttonVariants({ size: "lg", className: "h-11 px-4 text-base" })}>
             Installation guide
             <ArrowRight aria-hidden data-icon="inline-end" />
-          </Link>
+          </GuideLink>
           <a
             href={githubUrl}
             className={cn(

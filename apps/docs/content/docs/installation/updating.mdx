@@ -3,7 +3,19 @@ title: Updating
 description: Bring upstream changes into the files you copied with tablewright diff and update, without losing your edits.
 ---
 
-You own the copied files, so a new Tablewright release never changes them behind your back. Two commands bring the changes over. They are available now from a clone (`TW_CLI` is the path to the CLI entry file from [the CLI page](/docs/installation/cli)):
+You own the copied files, so a new Tablewright release never changes them behind your back. Whether the CLI can bring a release over depends on how you installed:
+
+| You installed with | `diff` and `update` |
+| --- | --- |
+| The `tablewright` CLI (`init` and `add`, run from a clone) | Work. The CLI stamps each file and saves the original in `.tablewright/base.json`. |
+| `shadcn add` from the registry URL, or by copying files | Do not work. Those files have no stamp, so the CLI cannot tell what you edited. |
+
+Installed from the registry? You have two ways to update:
+
+- **Review the diff in a branch.** Create a branch, run the same `shadcn add <url> --overwrite` command from [Installation](/docs/installation#run-the-command-for-your-base), then read `git diff`. Keep the lines you edited and take the rest, or discard the branch.
+- **Switch to the CLI.** The CLI never overwrites a file without its stamp, so commit your work, delete the `tablewright` folders the registry made, run `init` and `add data-table` from [the CLI page](/docs/installation/cli), then copy your edits back by hand. From then on `diff` and `update` work.
+
+For files the CLI installed, two commands bring the changes over. They are available now from a clone (`TW_CLI` is the path to the CLI entry file from [the CLI page](/docs/installation/cli)):
 
 ```bash
 node "$TW_CLI" diff                # what changed upstream, file by file

@@ -3,8 +3,9 @@
 import { Skeleton } from "@repo/ui-base/components/skeleton";
 import { cn } from "@repo/ui-base/lib/utils";
 import { useQueryState } from "nuqs";
-import { Suspense, lazy, useId, type ReactNode } from "react";
-import { BASES, baseParser } from "./demo-base";
+import { Suspense, lazy, type ReactNode } from "react";
+import { BaseSwitch } from "./base-switch";
+import { baseParser } from "./demo-base";
 
 // One chunk per base: a visitor downloads only the primitives they look at.
 const TABLES = {
@@ -23,10 +24,20 @@ function TableFallback() {
   );
 }
 
-/** The real Data Table in client mode, with a switch that swaps the per-base components. */
-export function TasksDemo({ className, intro }: { className?: string; intro?: ReactNode }) {
-  const [base, setBase] = useQueryState("base", baseParser);
-  const name = useId();
+/**
+ * The real Data Table in client mode. Its base comes from `?base=`; `switcher` adds the control that sets it.
+ * A page with its own switch next to the install command passes `switcher={false}`: one control, not two.
+ */
+export function TasksDemo({
+  className,
+  intro,
+  switcher = true,
+}: {
+  className?: string;
+  intro?: ReactNode;
+  switcher?: boolean;
+}) {
+  const [base] = useQueryState("base", baseParser);
   const Table = TABLES[base];
   return (
     <div
@@ -41,28 +52,11 @@ export function TasksDemo({ className, intro }: { className?: string; intro?: Re
           </p>
           {/* Row selection and hidden columns live in the table component, which is replaced; the URL keeps the rest. */}
           <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
-            Switching base resets row selection and column visibility. Sort, filters and page stay in the URL.
+            {switcher ? "Switching base" : "Changing the base above"} resets row selection and column visibility. Sort,
+            filters and page stay in the URL.
           </p>
         </div>
-        <fieldset className="inline-flex rounded-lg bg-muted p-0.5">
-          <legend className="sr-only">Primitive base</legend>
-          {BASES.map(({ id, label }) => (
-            <label
-              key={id}
-              className="relative flex cursor-pointer items-center rounded-md px-3 py-1.5 text-sm font-medium text-foreground/75 transition-colors hover:text-foreground has-[:checked]:bg-background has-[:checked]:text-foreground has-[:checked]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground max-sm:min-h-11"
-            >
-              <input
-                type="radio"
-                name={name}
-                value={id}
-                checked={base === id}
-                onChange={() => setBase(id)}
-                className="peer sr-only"
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
+        {switcher && <BaseSwitch />}
       </div>
       {intro}
       <div className="p-3 sm:p-4">

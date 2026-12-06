@@ -25,28 +25,28 @@ Status: pre-release. The shadcn registry is live. The \`tablewright\` CLI is not
 
 ## Supported shadcn bases
 
-Base UI (\`base\`, default), Radix (\`radix\`) and React Aria (\`aria\`). The registry URL names the base, so run the command for the base the project already has (see components.json or \`shadcn info\`).
+Base UI (\`base\`, default), Radix (\`radix\`) and React Aria (\`aria\`). The registry URL names the base, so run the command for the base the project already has (read \`config.base\` in \`npx shadcn@latest info --json\`).
 
 ## Install
 
 1. Set \`aliases.lib\` (for example \`@/lib\`) in components.json.
-2. Find the project's base: \`npx shadcn@latest info\`. Do not guess from the style prefix.
+2. Find the project's base: run \`npx shadcn@latest info --json\` and read \`config.base\`. It is \`base\`, \`radix\` or \`aria\`, and each value is the base of one command below. Do not guess from the style name.
 3. Run exactly ONE of the three commands below, the one for that base. Do not run more than one. Use \`pnpm dlx\`, \`yarn dlx\` or \`bunx\` in place of \`npx\` if the project uses that manager.
 4. Wrap the app in \`NuqsAdapter\` (for the Next.js App Router: \`import { NuqsAdapter } from "nuqs/adapters/next/app"\` around \`{children}\` in app/layout.tsx).
 
-Base UI (style \`base-nova\`, the default):
+Base UI (\`config.base\` is \`base\`, the default; style \`base-nova\`):
 
 \`\`\`bash
 npx shadcn@latest add ${siteUrl}/r/react/base/data-table.json
 \`\`\`
 
-Radix (style \`radix-nova\`; the legacy styles \`new-york\` and \`default\` are also Radix):
+Radix (\`config.base\` is \`radix\`; style \`radix-nova\`, and the legacy styles \`new-york\` and \`default\` are also Radix):
 
 \`\`\`bash
 npx shadcn@latest add ${siteUrl}/r/react/radix/data-table.json
 \`\`\`
 
-React Aria (style \`aria-nova\`; this one also installs \`@internationalized/date\`):
+React Aria (\`config.base\` is \`aria\`; style \`aria-nova\`; this one also installs \`@internationalized/date\`):
 
 \`\`\`bash
 npx shadcn@latest add ${siteUrl}/r/react/aria/data-table.json

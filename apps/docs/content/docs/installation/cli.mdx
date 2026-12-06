@@ -22,7 +22,7 @@ After the npm release, `npx tablewright init` and `npx tablewright add data-tabl
 
 ## What the commands do
 
-- `init` detects React or Next.js from `package.json`, asks shadcn for your base (`shadcn info`: legacy styles such as `new-york` count as Radix) and writes `tablewright.json` with the folders and your import alias. It copies the core.
+- `init` detects React or Next.js from `package.json`, asks shadcn for your base (`shadcn info --json`, `config.base`: legacy styles such as `new-york` count as Radix) and writes `tablewright.json` with the folders and your import alias. It copies the core.
 - `add data-table` copies the Data Table for your base, rewrites the imports to your own `components.json` aliases, installs the npm packages and runs `shadcn add` for the components you do not have.
 - `init --base <base>` must match the base shadcn reports; use `--force` to override it (the primitives of two bases are then mixed), and `add` stops if the saved base and shadcn's differ.
 - `add data-table-advanced-filter` adds the rule builder. `list` shows the items and the versions you have.

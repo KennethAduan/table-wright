@@ -11,7 +11,7 @@ shadcn/ui comes in three bases. Tablewright supports all of them:
 | **Radix** | `radix-nova` | `radix-ui` |
 | **React Aria** | `aria-nova` | `react-aria-components` |
 
-Tablewright uses the base that shadcn resolves from your `components.json`, not one you pick by style name. The legacy styles `new-york` and `default` are Radix. Run `bunx shadcn@latest info` to see yours.
+Tablewright uses the base that shadcn resolves from your `components.json`, not one you pick by style name. The legacy styles `new-york` and `default` are Radix. Run `npx shadcn@latest info --json` and read `config.base` (`base`, `radix` or `aria`) to see yours.
 
 Switch the base in the demo below. Only the per-base components change; the data and the code that reads the URL stay the same. Page, page size and sort live in the URL, so they survive a switch. Row selection and column visibility are local to the table and are **not** in the URL, so switching base resets them.
 

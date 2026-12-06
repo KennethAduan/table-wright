@@ -541,7 +541,7 @@ Order only; no dates yet.
 - [x] `core/selection`: cell ranges
 - [x] `core/editing`: edit state machine
 - [x] `core/clipboard`: TSV copy/paste
-- [ ] `use-data-grid` hook + virtualization (rows + columns)
+- [x] `use-data-grid` hook + virtualization (rows + columns)
 - [ ] Cell editors: text, number, select, date, checkbox
 - [ ] Context menu: copy, paste, clear, insert/delete row
 - [ ] Perf benchmarks hit §14 budgets

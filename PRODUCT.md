@@ -48,7 +48,7 @@ Terms: Data Table, Data Grid, core, base (a shadcn primitive base), registry, `a
 ## Brand Commitments
 
 - Name: Tablewright. Voice: plain, specific, no hype; claims name their check.
-- One brand accent, orange, used boldly on the marketing site only. Components copied into user projects stay on the user's shadcn CSS variables and never carry the accent (spec §10).
+- One brand accent, a signal blue, used on the marketing site and as the docs' link and focus colour only. Components copied into user projects stay on the user's shadcn CSS variables and never carry the accent (spec §10).
 - Neutrals are shadcn tokens so light and dark both work.
 - No fake numbers, testimonials, logos or customers.
 

@@ -59,7 +59,7 @@ export function NativeTileView({ reading }: { reading: ReturnType<typeof useLive
           <Line ok={null}>Waiting for the table to load</Line>
         )}
       </ul>
-      <pre className="mt-4 overflow-x-auto rounded-lg bg-muted/60 p-3 font-mono text-sm">
+      <pre className="mt-4 rounded-lg bg-muted/60 p-3 font-mono text-sm break-words whitespace-pre-wrap">
         <code>{`<th scope="col" aria-sort="ascending">`}</code>
       </pre>
       <ul className="mt-4 flex flex-col gap-2 text-sm">

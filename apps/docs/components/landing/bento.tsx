@@ -48,9 +48,9 @@ function ScopeTile() {
 /** Unequal tiles, each holding one real artifact: the live URL, the live markup check, the installed files, what is and is not built. */
 export function Bento({ source }: { source: LandingSource }) {
   return (
-    <section aria-labelledby="bento-title" className="mx-auto max-w-[96rem] px-2 py-12 sm:px-4 md:py-20">
-      <header className="mb-8 max-w-2xl px-1 md:mb-12">
-        <h2 id="bento-title" className="text-3xl font-bold tracking-[-0.025em] text-balance sm:text-5xl">
+    <section aria-labelledby="bento-title" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 md:pb-24">
+      <header className="mx-auto mb-10 max-w-2xl text-center md:mb-14">
+        <h2 id="bento-title" className="text-3xl font-bold tracking-[-0.02em] text-balance sm:text-5xl">
           Check it. Do not take our word.
         </h2>
         <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">
@@ -59,7 +59,7 @@ export function Bento({ source }: { source: LandingSource }) {
         </p>
       </header>
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-6">
-        <div className="flex min-w-0 flex-col rounded-2xl bg-field p-5 text-field-ink sm:p-6 lg:col-span-4">
+        <div className={`${tile} tw-glow-tile flex flex-col lg:col-span-4`}>
           <Suspense fallback={<UrlTileView values={{}} />}>
             <UrlTile />
           </Suspense>

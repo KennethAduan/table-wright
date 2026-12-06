@@ -18,7 +18,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="flex min-h-screen flex-col">
-        <RootProvider search={{ SearchDialog }}>
+        <RootProvider search={{ SearchDialog }} theme={{ defaultTheme: "dark" }}>
           <NuqsAdapter>{children}</NuqsAdapter>
         </RootProvider>
       </body>

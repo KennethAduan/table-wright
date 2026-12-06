@@ -19,11 +19,11 @@ export function InstallCommandView({ base, footer }: { base: BaseId; footer?: Re
   const label = BASES.find((b) => b.id === base)?.label;
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm">
-        Command for <strong className="font-semibold">{label}</strong>. Pick yours with the Base switch on the demo.
+      <p className="text-center text-sm text-muted-foreground">
+        Command for <strong className="font-semibold text-foreground">{label}</strong>. Pick yours with the Base switch on the demo.
       </p>
-      <CopyCommand command={installCommand(base)} primary />
-      {footer}
+      <CopyCommand command={installCommand(base)} />
+      {footer && <div className="flex flex-col items-center gap-1 text-center">{footer}</div>}
     </div>
   );
 }

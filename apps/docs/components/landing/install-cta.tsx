@@ -1,41 +1,37 @@
-import { buttonVariants } from "@repo/ui-base/components/button";
-import { cn } from "@repo/ui-base/lib/utils";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { Suspense } from "react";
 import { githubUrl } from "@/lib/shared";
 import { CopyCommand } from "./copy-command";
+import { ctaPrimary, ctaSecondary } from "./cta";
 import { GuideLink } from "./guide-link";
 import { InstallCommand, InstallCommandView } from "./install-command";
 
-/** The close: the same command as the hero, on a second orange plate. GitHub is here, once, as the quiet option. */
+/** The close: the same command as the hero, in a band with its own glow. GitHub is here too, as the quiet option. */
 export function InstallCta() {
   return (
-    <section aria-labelledby="install-title" className="px-2 pb-2 sm:px-4 sm:pb-4">
-      <div className="tw-plate mx-auto max-w-[96rem] overflow-hidden rounded-2xl bg-field p-5 text-field-ink sm:rounded-3xl sm:p-10 lg:p-14">
-        <h2 id="install-title" className="max-w-3xl text-3xl font-bold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
-          One command. Then it is your code.
+    <section aria-labelledby="install-title" className="mx-auto max-w-6xl px-2 pb-16 sm:px-6 sm:pb-24">
+      <div className="overflow-hidden rounded-3xl border px-5 py-14 text-center sm:px-10 sm:py-20">
+        <h2 id="install-title" className="mx-auto max-w-3xl text-3xl font-bold tracking-[-0.02em] text-balance sm:text-5xl">
+          One command. Then it is <span className="text-brand">your code.</span>
         </h2>
-        <div className="mt-6 max-w-3xl">
+        <div className="mx-auto mt-8 max-w-4xl text-left">
           <Suspense fallback={<InstallCommandView base="base" />}>
             <InstallCommand />
           </Suspense>
         </div>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <GuideLink className={cn(buttonVariants({ size: "lg", className: "h-11 px-4 text-base" }))}>
+        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+          <GuideLink className={ctaPrimary}>
             Installation guide
-            <ArrowRight aria-hidden data-icon="inline-end" />
+            <ArrowRight className="size-4" aria-hidden />
           </GuideLink>
-          <a
-            href={githubUrl}
-            className={cn(buttonVariants({ size: "lg", variant: "outline", className: "h-11 border-field-ink bg-transparent px-4 text-base text-field-ink hover:bg-field-ink/10 hover:text-field-ink focus-visible:border-field-ink focus-visible:ring-field-ink dark:border-field-ink dark:bg-transparent dark:hover:bg-field-ink/10" }))}
-          >
+          <a href={githubUrl} className={ctaSecondary}>
             View on GitHub
-            <ExternalLink aria-hidden data-icon="inline-end" />
+            <ExternalLink className="size-4" aria-hidden />
           </a>
         </div>
-        <div className="mt-8 flex max-w-3xl flex-col gap-2 border-t border-field-ink/25 pt-5">
-          <p className="text-sm text-field-ink/90">
-            Contribute, or use the <code className="font-mono">tablewright</code> CLI from source (not on npm yet):
+        <div className="mx-auto mt-10 flex max-w-2xl flex-col gap-2 border-t pt-6 text-left">
+          <p className="text-sm text-muted-foreground">
+            Contribute, or use the <code className="font-mono text-foreground">tablewright</code> CLI from source (not on npm yet):
           </p>
           <CopyCommand command="git clone https://github.com/KennethAduan/table-wright.git" />
         </div>

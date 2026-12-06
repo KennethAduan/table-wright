@@ -50,7 +50,7 @@ export function DemoFrame() {
       ref={frame}
       data-tw-demo
       data-tw-base={base}
-      className="tw-window tw-hero-table relative overflow-hidden rounded-2xl border bg-card text-card-foreground"
+      className="tw-window tw-hero-table relative overflow-hidden rounded-xl border bg-card text-card-foreground"
     >
       <div className="flex flex-col gap-3 border-b bg-muted/40 p-3">
         <UrlBar />

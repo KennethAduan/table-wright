@@ -373,8 +373,8 @@ describe("Hero", () => {
     expect(screen.getByRole("link", { name: "Check your alias" })).toHaveAttribute("href", "/docs/installation#check-aliaseslib");
     expect(screen.getByRole("link", { name: "Find your base" })).toHaveAttribute("href", "/docs/installation#check-your-base");
     expect(screen.getByText("components.json", { selector: "code" })).toBeInTheDocument();
-    // Its guide link follows the base.
-    expect(screen.getByRole("link", { name: "Installation guide" })).toHaveAttribute("href", "/docs/installation?base=radix");
+    // The primary action follows the base.
+    expect(screen.getByRole("link", { name: /Get started/ })).toHaveAttribute("href", "/docs/installation?base=radix");
   });
 
   it("has one base control, on the demo, and the one copy-and-own sentence at every width", () => {
@@ -386,10 +386,17 @@ describe("Hero", () => {
     expect(screen.getByText(/One shadcn command copies the source into your project/).className).not.toMatch(/hidden/);
   });
 
-  it("has one filled install action and no GitHub button above the demo", () => {
+  it("has one install command, one filled brand action and GitHub as the quiet one", () => {
     show(<Hero />);
     expect(screen.getAllByRole("button", { name: "Copy command" })).toHaveLength(1);
-    expect(screen.queryByRole("link", { name: /GitHub/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Get started/ })).toHaveClass("bg-brand-solid", "text-brand-solid-foreground");
+    expect(screen.getByRole("link", { name: /View on GitHub/ })).not.toHaveClass("bg-brand-solid");
+  });
+
+  it("opens with a true announcement pill, not a count or a claim of newness", () => {
+    show(<Hero />);
+    const pill = screen.getByRole("link", { name: /Pre-release Base UI, Radix and React Aria/ });
+    expect(pill).toHaveAttribute("href", "/docs/installation#check-your-base");
   });
 
   it("switches the demo between its table and its source, keeping the table mounted, and fetches the code only when Source opens", async () => {

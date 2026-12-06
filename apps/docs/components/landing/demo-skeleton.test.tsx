@@ -13,3 +13,8 @@ it("reserves the loaded window's sections: header, a 10-row table skeleton, and 
   // No fixed `h-[34rem]` guess any more.
   expect(container.querySelector(".h-\\[34rem\\]")).toBeNull();
 });
+
+it("carries the #live-checks anchor before hydration, so a cold /#live-checks visit can scroll", () => {
+  const { container } = render(<DemoFrameSkeleton />);
+  expect(container.querySelector("#live-checks")).not.toBeNull();
+});

@@ -7,19 +7,16 @@ import { UrlBar } from "./url-bar";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useSearchParams: () => new URLSearchParams("sort=title.asc") }));
 
-// jsdom computes no CSS, so these pin the classes that carry the contrast: Tailwind's `dark:` variants of the
-// shadcn outline button would otherwise turn the GitHub text light on the orange plate on hover.
-it("keeps ink text and an ink hover wash on the orange plate in dark theme", () => {
+// jsdom computes no CSS, so these pin the token pair that carries the contrast: the filled CTA is always the brand
+// fill with its own foreground (8:1 dark, 6:1 light), never a fixed white or black.
+it("fills the closing CTA with the brand pair and keeps the GitHub link on page tokens", () => {
   render(
     <NuqsTestingAdapter>
       <InstallCta />
     </NuqsTestingAdapter>,
   );
-  const github = screen.getByRole("link", { name: /View on GitHub/ });
-  for (const c of ["text-field-ink", "hover:text-field-ink", "dark:hover:bg-field-ink/10", "dark:bg-transparent", "dark:border-field-ink"]) {
-    expect(github).toHaveClass(c);
-  }
-  expect(github.className).not.toContain("dark:hover:bg-input");
+  expect(screen.getByRole("link", { name: /Installation guide/ })).toHaveClass("bg-brand-solid", "text-brand-solid-foreground");
+  expect(screen.getByRole("link", { name: /View on GitHub/ }).className).not.toMatch(/text-(white|black)|bg-(white|black)/);
 });
 
 it("gives the scrollable command a solid focus ring, not a 50% one", () => {

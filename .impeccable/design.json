@@ -1,46 +1,119 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T00:00:00Z",
+  "generatedAt": "2026-12-06T12:00:00Z",
   "title": "Design System: Tablewright landing",
   "extensions": {
     "colorMeta": {
-      "field-orange": { "role": "primary", "displayName": "Signal Orange", "canonical": "oklch(0.72 0.18 52)", "tonalRamp": ["oklch(0.25 0.06 45)", "oklch(0.35 0.1 45)", "oklch(0.46 0.14 46)", "oklch(0.56 0.17 48)", "oklch(0.64 0.18 50)", "oklch(0.72 0.18 52)", "oklch(0.82 0.13 60)", "oklch(0.93 0.05 70)"] },
-      "brand-orange": { "role": "primary", "displayName": "Brand Orange", "canonical": "oklch(0.646 0.194 41)", "tonalRamp": ["oklch(0.25 0.07 38)", "oklch(0.35 0.11 38)", "oklch(0.45 0.15 39)", "oklch(0.55 0.18 40)", "oklch(0.646 0.194 41)", "oklch(0.74 0.16 48)", "oklch(0.84 0.1 58)", "oklch(0.94 0.04 70)"] },
-      "field-ink": { "role": "neutral", "displayName": "Plate Ink", "canonical": "oklch(0.17 0.04 45)", "tonalRamp": ["oklch(0.15 0.03 45)", "oklch(0.2 0.04 45)", "oklch(0.3 0.04 45)", "oklch(0.42 0.04 45)", "oklch(0.55 0.03 45)", "oklch(0.7 0.03 45)", "oklch(0.85 0.02 45)", "oklch(0.95 0.01 45)"] }
+      "brand-blue-dark-theme": {
+        "role": "primary",
+        "displayName": "Signal Blue (dark)",
+        "canonical": "oklch(0.74 0.14 250)",
+        "tonalRamp": [
+          "oklch(0.25 0.06 255)",
+          "oklch(0.35 0.1 255)",
+          "oklch(0.45 0.14 255)",
+          "oklch(0.5 0.17 255)",
+          "oklch(0.6 0.17 255)",
+          "oklch(0.74 0.14 250)",
+          "oklch(0.85 0.09 250)",
+          "oklch(0.94 0.04 250)"
+        ]
+      },
+      "brand-blue-light-theme": {
+        "role": "primary",
+        "displayName": "Signal Blue (light)",
+        "canonical": "oklch(0.5 0.17 255)",
+        "tonalRamp": [
+          "oklch(0.25 0.06 255)",
+          "oklch(0.35 0.1 255)",
+          "oklch(0.42 0.14 255)",
+          "oklch(0.5 0.17 255)",
+          "oklch(0.6 0.17 255)",
+          "oklch(0.74 0.14 250)",
+          "oklch(0.85 0.09 250)",
+          "oklch(0.94 0.04 250)"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Night ground",
+        "canonical": "oklch(0.145 0 0)",
+        "tonalRamp": [
+          "oklch(0.145 0 0)",
+          "oklch(0.205 0 0)",
+          "oklch(0.269 0 0)",
+          "oklch(0.4 0 0)",
+          "oklch(0.556 0 0)",
+          "oklch(0.708 0 0)",
+          "oklch(0.922 0 0)",
+          "oklch(0.985 0 0)"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "The h1 on the plate and the closing slab." },
-      "data": { "displayName": "Data", "purpose": "Address bar, URL tokens, commands, file names, code." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "The centered h1 and the closing h2; the key phrase in Signal Blue."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Address bar, URL tokens, commands, file names, code."
+      }
     },
-    "shadows": [
-      { "name": "window", "value": "0 28px 60px -24px oklch(0.2 0.08 40 / 0.55)", "purpose": "The one lifted object: the window on the plate." }
-    ],
+    "shadows": [],
     "motion": [
-      { "name": "draw", "value": "cubic-bezier(0.3, 0.6, 0.2, 1)", "purpose": "Beam segments and the border beam; transform and opacity only." },
-      { "name": "enter", "value": "cubic-bezier(0.2, 0.7, 0.2, 1) 500ms", "purpose": "One-shot hero entrance." }
+      {
+        "name": "enter",
+        "value": "cubic-bezier(0.2, 0.7, 0.2, 1) 500ms",
+        "purpose": "One-shot hero entrance, staggered 70ms; transform and opacity."
+      },
+      {
+        "name": "glow-in",
+        "value": "ease-out 1200ms",
+        "purpose": "The two glows fade in once; opacity only."
+      },
+      {
+        "name": "draw",
+        "value": "cubic-bezier(0.3, 0.6, 0.2, 1)",
+        "purpose": "Beam segments and the border beam; transform and opacity only."
+      },
+      {
+        "name": "press",
+        "value": "120ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "3% scale on press; transform only."
+      }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
     ]
   },
   "components": [
     {
-      "name": "Plate",
-      "kind": "custom",
-      "refersTo": "plate",
-      "description": "The orange field that carries the hero and the closing slab.",
-      "html": "<div class=\"ds-plate\"><h2>Copy a data table in. Own every line.</h2></div>",
-      "css": ".ds-plate { background: oklch(0.72 0.18 52); color: oklch(0.17 0.04 45); border-radius: 24px; padding: 32px; } .ds-plate h2 { margin: 0; font: 700 40px/1.02 'Fira Sans', system-ui, sans-serif; letter-spacing: -0.03em; }"
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "cta-primary",
+      "description": "Signal Blue fill with its own foreground; 44px high.",
+      "html": "<a class=\"ds-cta\">Get started</a>",
+      "css": ".ds-cta { display:inline-flex; align-items:center; height:44px; padding:0 20px; border-radius:8px; background: oklch(0.74 0.14 250); color: oklch(0.16 0.03 255); font: 500 16px 'Fira Sans', system-ui, sans-serif; transition: transform 120ms cubic-bezier(.2,.7,.2,1); } .ds-cta:active { transform: scale(.97); } .ds-cta:focus-visible { outline: 2px solid oklch(0.74 0.14 250); outline-offset: 2px; }"
     },
     {
-      "name": "Preset button",
-      "kind": "button",
-      "refersTo": "window",
-      "description": "Drives the real table and URL; filled when pressed.",
-      "html": "<button class=\"ds-preset\">Sort by title</button>",
-      "css": ".ds-preset { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #111; font: 500 14px 'Fira Sans', system-ui, sans-serif; transition: transform 120ms cubic-bezier(.2,.7,.2,1); } .ds-preset:active { transform: scale(.97); } .ds-preset:focus-visible { outline: 2px solid oklch(0.646 0.194 41); outline-offset: 2px; }"
+      "name": "Announcement pill",
+      "kind": "badge",
+      "refersTo": "pill",
+      "description": "A link that states a true fact: pre-release, three bases.",
+      "html": "<a class=\"ds-pill\"><span>Pre-release</span> Base UI, Radix and React Aria</a>",
+      "css": ".ds-pill { display:inline-flex; gap:8px; align-items:center; padding:4px 12px 4px 4px; border:1px solid #2a2a2a; border-radius:9999px; color:#a1a1a1; font: 400 14px 'Fira Sans', system-ui, sans-serif; } .ds-pill span { padding:2px 10px; border-radius:9999px; background: oklch(0.74 0.14 250 / .15); color: oklch(0.74 0.14 250); font-weight:500; }"
     },
     {
       "name": "Address bar",
@@ -48,18 +121,45 @@
       "refersTo": "window",
       "description": "The live URL; the sort token is tinted and is the end of the beam.",
       "html": "<div class=\"ds-url\">/?<span class=\"ds-tok\">sort=title.asc</span></div>",
-      "css": ".ds-url { font: 400 14px 'Fira Code Variable', ui-monospace, monospace; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; background: #fff; } .ds-tok { background: oklch(0.646 0.194 41 / .2); border-radius: 2px; padding: 0 4px; font-weight: 500; }"
+      "css": ".ds-url { font: 400 14px 'Fira Code Variable', ui-monospace, monospace; padding: 10px 12px; border: 1px solid #2a2a2a; border-radius: 8px; background:#0a0a0a; color:#eee; } .ds-tok { background: oklch(0.74 0.14 250 / .2); border-radius: 2px; padding: 0 4px; font-weight: 500; }"
     }
   ],
   "narrative": {
-    "northStar": "The Marking Plate",
-    "overview": "One signal-orange plate with the real Data Table in a window on top; neutral shadcn tiles below, each holding one real artifact.",
-    "keyCharacteristics": ["Committed orange field", "Product as hero at every width", "Motion explains state and is off under reduced motion"],
-    "rules": [
-      { "name": "The One Field Rule", "body": "Orange is a surface that owns a region, or a small mark for a live state. Never sprinkled.", "section": "colors" },
-      { "name": "The 14 Rule", "body": "No text under 14px, badges and inline code included.", "section": "typography" }
+    "northStar": "The Lit Window",
+    "overview": "A near-black page with one soft blue light behind the live Data Table in a framed window; ruled grids of plain statements and shadcn neutrals everywhere else.",
+    "keyCharacteristics": [
+      "Dark first, light also designed",
+      "One blue, one source of light",
+      "Product as hero under the first actions",
+      "Ruled grid, not floating cards",
+      "Motion explains state and is off under reduced motion"
     ],
-    "dos": ["Do keep the live table first on every width.", "Do tie every claim to something the visitor can open."],
-    "donts": ["Don't add kickers or section numbers.", "Don't invent numbers, logos or testimonials."]
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "One accent and one source of light. A second hue is only ever a status colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Pair Rule",
+        "body": "A blue fill always carries its own foreground token, never fixed white or black.",
+        "section": "colors"
+      },
+      {
+        "name": "The 14 Rule",
+        "body": "No text under 14px, badges and inline code included.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep the live table directly under the first actions.",
+      "Do tie every claim to something the visitor can open.",
+      "Do check both themes for every blue fill."
+    ],
+    "donts": [
+      "Don't add kickers, section numbers, gradient text or drop shadows.",
+      "Don't invent numbers, logos or testimonials.",
+      "Don't wrap feature icons in tiles."
+    ]
   }
 }

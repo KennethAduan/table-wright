@@ -15,27 +15,35 @@
   --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Fira Code Variable", ui-monospace, monospace;
   --color-brand: var(--brand);
-  --color-field: var(--field);
-  --color-field-ink: var(--field-ink);
-  --color-field-rule: var(--field-rule);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-solid-foreground: var(--brand-solid-foreground);
 }
 
-/* One accent for the site chrome only. Components copied from Tablewright stay on the user's shadcn tokens. */
+/*
+ * One accent for the site chrome only: signal blue. Components copied from Tablewright stay on the user's shadcn tokens.
+ * --brand is blue used as text, a line or a tint: 8:1 on the dark page, 6:1 on the light one.
+ * --brand-solid fills a button; its label is --brand-solid-foreground (8:1 dark, 6:1 light).
+ * --glow-* are the two soft washes behind the hero and the closing band. Decorative, static.
+ */
 :root {
-  --brand: oklch(0.646 0.194 41);
+  --brand: oklch(0.5 0.17 255);
+  --brand-solid: oklch(0.5 0.17 255);
+  --brand-solid-foreground: oklch(1 0 0);
+  --glow-a: oklch(0.62 0.17 255 / 0.18);
+  --glow-b: oklch(0.62 0.17 255 / 0.26);
 }
 .dark {
-  --brand: oklch(0.74 0.16 52);
+  --brand: oklch(0.74 0.14 250);
+  --brand-solid: oklch(0.74 0.14 250);
+  --brand-solid-foreground: oklch(0.16 0.03 255);
+  --glow-a: oklch(0.6 0.17 255 / 0.22);
+  --glow-b: oklch(0.6 0.17 255 / 0.32);
 }
 
-/* Landing only: the orange marking plate. Ink on it is dark in both themes (6:1 or more), so the plate is the same object in light and dark. */
-:root {
-  --field: oklch(0.72 0.18 52);
-  --field-ink: oklch(0.17 0.04 45);
-  --field-rule: oklch(0.2 0.04 45 / 0.13);
-}
-.dark {
-  --field: oklch(0.68 0.18 50);
+/* Docs: the same accent on links, the active sidebar row and the focus ring. Reading surfaces stay neutral otherwise. */
+.tw-docs {
+  --color-fd-primary: var(--brand);
+  --color-fd-ring: var(--brand);
 }
 
 html {
@@ -172,20 +180,25 @@ article div[style*="--callout-color"] > [role="none"] {
 
 /* ---- Landing: motion and surfaces. Every effect below is off under reduced motion. ---- */
 
-/* The plate's ruled columns, like the lines of a ledger. Decorative. */
-.tw-plate {
-  background-image: linear-gradient(to right, var(--field-rule) 1px, transparent 1px);
-  background-size: calc(100% / 6) 100%;
+/* The glow behind the hero: one wash from the top edge, one behind the product window. Static; they fade in once. */
+.tw-glow-top {
+  background: radial-gradient(ellipse 52rem 26rem at 50% 0%, var(--glow-a), transparent 70%);
 }
-@media (min-width: 768px) {
-  .tw-plate {
-    background-size: calc(100% / 12) 100%;
+.tw-glow-window {
+  background: radial-gradient(ellipse closest-side, var(--glow-b), transparent);
+}
+@keyframes tw-fade {
+  from {
+    opacity: 0;
   }
 }
+.tw-fade {
+  animation: tw-fade 1.2s ease-out both;
+}
 
-/* The window set on the plate: one soft, offset shadow. */
+/* The product window: a border that picks up the accent. The border is the one edge; no shadow under it. */
 .tw-window {
-  box-shadow: 0 28px 60px -24px oklch(0.2 0.08 40 / 0.55);
+  border-color: color-mix(in oklab, var(--brand) 28%, var(--border));
 }
 
 /* The sorted header in the demo, tied by name to its URL token. */
@@ -264,7 +277,7 @@ article div[style*="--callout-color"] > [role="none"] {
   width: 140%;
   margin-top: -70%;
   aspect-ratio: 1;
-  background: conic-gradient(from 0deg, transparent 0 62%, var(--brand) 88%, var(--field) 96%, transparent 100%);
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in oklab, var(--brand) 45%, transparent) 88%, var(--brand) 96%, transparent 100%);
   animation: tw-ring-spin 1.3s cubic-bezier(0.3, 0.6, 0.2, 1) both;
 }
 
@@ -279,6 +292,7 @@ article div[style*="--callout-color"] > [role="none"] {
 @media (prefers-reduced-motion: reduce) {
   .tw-seg,
   .tw-settle,
+  .tw-fade,
   .tw-press {
     animation: none;
     transition: none;
@@ -297,4 +311,9 @@ article div[style*="--callout-color"] > [role="none"] {
     min-width: 2.75rem;
     min-height: 2.75rem;
   }
+}
+
+/* The URL tile: a faint wash from its top corner, the same blue as the hero glow. */
+.tw-glow-tile {
+  background-image: radial-gradient(ellipse 28rem 14rem at 100% 0%, var(--glow-a), transparent 70%);
 }

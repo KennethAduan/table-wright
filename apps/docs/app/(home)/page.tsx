@@ -1,4 +1,5 @@
 import { Bento } from "@/components/landing/bento";
+import { Features } from "@/components/landing/features";
 import { Footer } from "@/components/landing/footer";
 import { Hero } from "@/components/landing/hero";
 import { InstallCta } from "@/components/landing/install-cta";
@@ -11,6 +12,7 @@ export default async function Page() {
       {/* Fumadocs' HomeLayout already renders the page's <main>. */}
       <div id="main-content" tabIndex={-1} className="scroll-mt-20 outline-none">
         <Hero />
+        <Features />
         <Bento source={source} />
         <InstallCta />
       </div>

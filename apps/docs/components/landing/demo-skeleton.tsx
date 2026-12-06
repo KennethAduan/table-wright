@@ -9,7 +9,7 @@ import { PanelSkeleton } from "@/components/demo/tasks-demo";
 export function DemoFrameSkeleton() {
   return (
     <div className="@container">
-      <div className="tw-window overflow-hidden rounded-2xl border bg-card text-card-foreground">
+      <div className="tw-window overflow-hidden rounded-xl border bg-card text-card-foreground">
         <div className="flex h-[279px] flex-col gap-3 border-b bg-muted/40 p-3 sm:h-[167px]">
           <Skeleton className="h-[46px] shrink-0" />
           <Skeleton className="h-11 shrink-0 sm:h-9" />
@@ -18,7 +18,10 @@ export function DemoFrameSkeleton() {
         <div className="p-3 sm:p-4">
           <PanelSkeleton />
         </div>
-        <Skeleton className="h-[360px] rounded-none sm:h-[248px] sm:@min-[860px]:h-[208px]" />
+        {/* Same id as the live checks it stands in for, so a cold visit to /#live-checks scrolls before hydration. */}
+        <div id="live-checks" className="scroll-mt-20">
+          <Skeleton className="h-[360px] rounded-none sm:h-[248px] sm:@min-[860px]:h-[208px]" />
+        </div>
       </div>
     </div>
   );

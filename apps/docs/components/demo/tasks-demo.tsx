@@ -4,6 +4,7 @@ import { Skeleton } from "@repo/ui-base/components/skeleton";
 import { cn } from "@repo/ui-base/lib/utils";
 import { useQueryState } from "nuqs";
 import { Suspense, lazy, type ReactNode } from "react";
+import { DataTableSkeleton } from "@/components/tablewright/data-table/base/data-table-skeleton";
 import { BaseSwitch } from "./base-switch";
 import { baseParser } from "./demo-base";
 
@@ -14,13 +15,36 @@ const TABLES = {
   aria: lazy(() => import("./aria-table")),
 };
 
-function TableFallback() {
+/**
+ * What the table looks like before its chunk loads: a toolbar, the table's own skeleton (same row height) and a
+ * pager, at the heights the loaded table has, so nothing below moves when it arrives. Phones stack the toolbar and
+ * pager into more rows; the toolbar is one row once the panel is wide.
+ */
+export function PanelSkeleton() {
   return (
-    <div className="flex flex-col gap-2" role="status" aria-label="Loading table">
-      <Skeleton className="h-8 w-28 self-end" />
-      <Skeleton className="h-[26rem] w-full" />
-      <Skeleton className="h-8 w-full" />
+    <div className="@container" role="status" aria-label="Loading table">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-24 sm:h-[68px] @min-[800px]:h-8" />
+          <Skeleton className="h-4 sm:hidden" />
+          <DataTableSkeleton columnCount={5} />
+        </div>
+        <Skeleton className="h-[140px] sm:h-8" />
+      </div>
     </div>
+  );
+}
+
+/** The table for the base in `?base=`, without any frame. Only committed once that base's table has loaded, so a reader can tell which base is on screen. */
+export function TasksPanel() {
+  const [base] = useQueryState("base", baseParser);
+  const Table = TABLES[base];
+  return (
+    <Suspense fallback={<PanelSkeleton />}>
+      <div data-tw-panel={base}>
+        <Table />
+      </div>
+    </Suspense>
   );
 }
 
@@ -38,7 +62,6 @@ export function TasksDemo({
   switcher?: boolean;
 }) {
   const [base] = useQueryState("base", baseParser);
-  const Table = TABLES[base];
   return (
     <div
       data-tw-demo
@@ -60,12 +83,7 @@ export function TasksDemo({
       </div>
       {intro}
       <div className="p-3 sm:p-4">
-        <Suspense fallback={<TableFallback />}>
-          {/* Only committed once this base's table has loaded, so a reader can tell which base is on screen. */}
-          <div data-tw-panel={base}>
-            <Table />
-          </div>
-        </Suspense>
+        <TasksPanel />
       </div>
     </div>
   );

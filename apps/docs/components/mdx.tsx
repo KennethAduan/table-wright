@@ -3,9 +3,11 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
+import { CodeBlockWithCopy } from "@/components/code-block-copy";
 import { DocsDemo } from "@/components/demo/docs-demo";
 import { OldInstallHashes } from "@/components/old-install-hashes";
 import { OpenBaseTab } from "@/components/open-base-tab";
+import { FirstTable } from "@/examples/data-table/live-first-table";
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -13,8 +15,10 @@ export function getMDXComponents(components?: MDXComponents) {
     Accordion,
     Accordions,
     DocsDemo,
+    FirstTable,
     OldInstallHashes,
     OpenBaseTab,
+    pre: CodeBlockWithCopy,
     Step,
     Steps,
     Tab,

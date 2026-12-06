@@ -15,6 +15,10 @@ A complete client table: it sorts and pages three rows and writes the view to th
   `nuqs requires an adapter`.
 </Callout>
 
+Here is the result of the two files below, running:
+
+<FirstTable />
+
 Create the table:
 
 <include lang="tsx" meta='title="components/tasks-table.tsx"'>../../../examples/data-table/minimal-table.tsx</include>
@@ -23,7 +27,7 @@ Render it from a page, inside the `<Suspense>` boundary that nuqs needs:
 
 <include lang="tsx" meta='title="app/tasks/page.tsx"'>../../../examples/data-table/page.tsx</include>
 
-Open `/tasks` and click the **Title** header: the address bar ends in `?sort=title.asc`.
+Open `/tasks` and click the **Title** header: the address bar ends in `?sort=title.asc`. That is what the live table at the top of this page does, with the address bar it would write in your app. That small table and the full demo below share one URL, so they share sort, filters and page: sorting one sorts the other. Press **Reset** in the full demo's toolbar to clear its filters, and click a sorted header a third time to clear the sort.
 
 ## The full demo
 
@@ -32,7 +36,7 @@ The same table with selection, a toolbar, filters, the advanced filter, view opt
 <DocsDemo />
 
 <Accordions>
-<Accordion title="Source of the full demo">
+<Accordion title="Base UI demo source (repo paths)">
 
 This is the demo as it runs in this repository, so it imports `data-table/base/...` and `@repo/ui-base`. An installed project has no `base/` folder: drop it from the paths, as in the first table above.
 
@@ -81,7 +85,18 @@ Select rows (the full demo has an action bar) and pass a [`DataTableActionBar`](
 
 ## Empty results
 
-When no rows match, `DataTable` renders one row that says "No results." A dedicated empty-state component, with its own message and actions, is not built yet. See [URL format](/docs/data-table/url) for what the filters write to the address bar.
+There are two empty states, and they come from different causes.
+
+- **No data.** `data` has no rows, and no filter is active: `DataTable` renders one row that says "No results."
+- **Filters hide every row.** Pass `filters` from `useDataTable` to `DataTable`. The row then says "No rows match these filters" and shows a "Clear filters" button, which resets the filters and moves focus to the search box. Without the `filters` prop you get the plain "No results." instead, with no way back.
+
+```tsx
+const { table, filters } = useDataTable({ data, columns, mode: "client" });
+
+<DataTable table={table} filters={filters} />;
+```
+
+A dedicated empty-state component, with its own message and actions, is not built yet. See [URL format](/docs/data-table/url) for what the filters write to the address bar.
 
 <Cards>
   <Card title="useDataTable" href="/docs/data-table/use-data-table">

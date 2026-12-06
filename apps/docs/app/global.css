@@ -15,6 +15,9 @@
   --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Fira Code Variable", ui-monospace, monospace;
   --color-brand: var(--brand);
+  --color-field: var(--field);
+  --color-field-ink: var(--field-ink);
+  --color-field-rule: var(--field-rule);
 }
 
 /* One accent for the site chrome only. Components copied from Tablewright stay on the user's shadcn tokens. */
@@ -23,6 +26,16 @@
 }
 .dark {
   --brand: oklch(0.74 0.16 52);
+}
+
+/* Landing only: the orange marking plate. Ink on it is dark in both themes (6:1 or more), so the plate is the same object in light and dark. */
+:root {
+  --field: oklch(0.72 0.18 52);
+  --field-ink: oklch(0.17 0.04 45);
+  --field-rule: oklch(0.2 0.04 45 / 0.13);
+}
+.dark {
+  --field: oklch(0.68 0.18 50);
 }
 
 html {
@@ -155,4 +168,133 @@ article div[style*="--callout-color"] > [role="none"] {
   margin: -1rem;
   border: 0;
   border-radius: 0;
+}
+
+/* ---- Landing: motion and surfaces. Every effect below is off under reduced motion. ---- */
+
+/* The plate's ruled columns, like the lines of a ledger. Decorative. */
+.tw-plate {
+  background-image: linear-gradient(to right, var(--field-rule) 1px, transparent 1px);
+  background-size: calc(100% / 6) 100%;
+}
+@media (min-width: 768px) {
+  .tw-plate {
+    background-size: calc(100% / 12) 100%;
+  }
+}
+
+/* The window set on the plate: one soft, offset shadow. */
+.tw-window {
+  box-shadow: 0 28px 60px -24px oklch(0.2 0.08 40 / 0.55);
+}
+
+/* The sorted header in the demo, tied by name to its URL token. */
+.tw-hero-table th[aria-sort="ascending"],
+.tw-hero-table th[aria-sort="descending"] {
+  box-shadow: inset 0 0 0 2px var(--brand);
+  border-radius: 2px;
+}
+
+/* Beam: three segments draw one after the other from the sorted header to its URL token. Transform only. */
+@keyframes tw-draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes tw-draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes tw-settle {
+  from {
+    opacity: 1;
+  }
+}
+.tw-settle {
+  opacity: 0.55;
+  animation: tw-settle 600ms var(--delay, 0ms) ease-out both;
+}
+.tw-seg {
+  animation-duration: var(--dur, 200ms);
+  animation-delay: var(--delay, 0ms);
+  animation-timing-function: cubic-bezier(0.3, 0.6, 0.2, 1);
+  animation-fill-mode: both;
+}
+.tw-seg-x {
+  animation-name: tw-draw-x;
+}
+.tw-seg-y {
+  animation-name: tw-draw-y;
+}
+
+/* Border beam: one arc travels once around the URL bar's edge after the URL really changes. Rotation and opacity only. */
+@keyframes tw-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tw-ring-fade {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.tw-ring {
+  padding: 2px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: tw-ring-fade 1.3s ease-out both;
+}
+.tw-ring > span {
+  position: absolute;
+  left: -20%;
+  top: 50%;
+  width: 140%;
+  margin-top: -70%;
+  aspect-ratio: 1;
+  background: conic-gradient(from 0deg, transparent 0 62%, var(--brand) 88%, var(--field) 96%, transparent 100%);
+  animation: tw-ring-spin 1.3s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+
+/* A press you can feel: transform only. */
+.tw-press {
+  transition: transform 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.tw-press:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-seg,
+  .tw-settle,
+  .tw-press {
+    animation: none;
+    transition: none;
+  }
+  .tw-press:active {
+    transform: none;
+  }
+  .tw-ring {
+    display: none;
+  }
+}
+
+/* Phones: the landing header's controls are 44px targets (Fumadocs ships them at 36px). */
+@media (max-width: 767px) {
+  #nd-nav :is(a, button) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
 }

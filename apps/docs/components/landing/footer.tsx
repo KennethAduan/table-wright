@@ -12,16 +12,13 @@ export function Footer() {
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <Link href="/docs" className="py-2 underline-offset-4 hover:underline">
+          <Link href="/docs" className="inline-flex items-center py-2 underline-offset-4 hover:underline max-sm:min-h-11">
             Docs
           </Link>
-          <Link href="/docs/installation" className="py-2 underline-offset-4 hover:underline">
+          <Link href="/docs/installation" className="inline-flex items-center py-2 underline-offset-4 hover:underline max-sm:min-h-11">
             Installation
           </Link>
-          <a
-            href={githubUrl}
-            className="py-2 underline-offset-4 hover:underline"
-          >
+          <a href={githubUrl} className="inline-flex items-center py-2 underline-offset-4 hover:underline max-sm:min-h-11">
             GitHub
           </a>
         </nav>

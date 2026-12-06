@@ -3,14 +3,28 @@ title: Introduction
 description: Data tables you own. A plain TypeScript core and hand-written UI that you copy into your project.
 ---
 
-[Install and render your first table](/docs/installation): one command, then a table in the [Data Table guide](/docs/data-table#your-first-table).
+Install, render, sort, in three steps.
+
+**1. Install.** Run one command. This one is for Base UI; [Radix and React Aria](/docs/installation#run-the-command-for-your-base) have their own.
+
+```npm
+npx shadcn@latest add https://table-wright.vercel.app/r/react/base/data-table.json
+```
+
+**2. Render.** Wrap the app in the [nuqs adapter](/docs/installation#add-the-nuqs-adapter), then render the table from the [first table guide](/docs/data-table#your-first-table). The one below is that code, running here.
+
+**3. Sort.** Click **Title**. The URL gets `?sort=title.asc` and the header gets `aria-sort="ascending"`.
+
+<FirstTable />
+
+[Installation](/docs/installation) has the requirements and the checks.
 
 ## What works today
 
 - **Data Table for React**, in client and server mode, with page, page size, sort and filters (search, faceted and date) kept in the URL.
 - **Three shadcn bases**: Base UI (the default), Radix and React Aria. See [Primitive bases](/docs/primitive-bases).
 - **A framework-agnostic core** for columns, filters, sorting and URL state.
-- **The shadcn registry**, live at `https://table-wright.vercel.app/r`.
+- **The shadcn registry**, described in the [registry reference](/docs/installation/registry). Each item is one JSON file, for example [`https://table-wright.vercel.app/r/react/base/data-table.json`](https://table-wright.vercel.app/r/react/base/data-table.json).
 - **The `tablewright` CLI** (`init`, `add`, `list`, `diff`, `update`), which runs from a clone until it is on npm.
 
 Not built yet: the Data Grid and other frameworks (Vue, Svelte, Solid, Angular, vanilla).
@@ -33,7 +47,7 @@ Tablewright makes three bets:
 
 <DocsDemo />
 
-Sort a column, change the page, then look at the address bar: the state is in the URL.
+Sort a column, change the page, then look at the address bar: the state is in the URL. The small table above and this full demo share one URL, so they share sort, filters and page: sorting one sorts the other. To start over, press **Reset** in this demo's toolbar (it clears the filters) and click a sorted header a third time to clear the sort.
 
 ## Where to go next
 

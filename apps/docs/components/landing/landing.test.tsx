@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { CopyCommand } from "./copy-command";
 import { GuideLink } from "./guide-link";
 import { Hero } from "./hero";
 import { InstallCommand } from "./install-command";
-import { DemoReadout } from "./demo-readout";
+import { Presets } from "./presets";
+import { UrlBar } from "./url-bar";
+import { BaseSwitch } from "@/components/demo/base-switch";
+import { DemoFrame } from "./demo-frame";
 import { LiveChecks } from "./live-checks";
 
 /** A stand-in for the hero demo: the markup the checks read. `sorted` puts aria-sort on the Title header; `titles` are its cells, top to bottom. */
@@ -154,25 +157,23 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(url.search),
 }));
-// The hero's demo is a heavy lazy table; the Hero tests only look at what surrounds it.
-vi.mock("@/components/demo/tasks-demo", () => ({ TasksDemo: () => null }));
+// The demo table is heavy and lazy; these tests only look at what surrounds it.
+vi.mock("@/components/demo/tasks-demo", () => ({ TasksPanel: () => null }));
 
-describe("DemoReadout", () => {
+describe("UrlBar", () => {
+  afterEach(() => {
+    url.search = "filter=R%26D";
+  });
+
   it("on a blocked copy shows the exact absolute URL, so a filter such as R&D keeps its encoding", async () => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText: () => Promise.reject(new Error("blocked")) },
     });
     window.history.replaceState(null, "", "/?filter=R%26D");
-    render(<DemoReadout />);
-    await act(async () =>
-      fireEvent.click(
-        screen.getByRole("button", { name: "Copy this view's URL" }),
-      ),
-    );
-    const field = screen.getByRole("textbox", {
-      name: "View URL",
-    }) as HTMLInputElement;
+    render(<UrlBar />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy this view's URL" })));
+    const field = screen.getByRole("textbox", { name: "View URL" }) as HTMLInputElement;
     expect(field).toHaveAttribute("readonly");
     expect(field.value).toBe(window.location.href);
     expect(field.value).toContain("filter=R%26D");
@@ -183,41 +184,97 @@ describe("DemoReadout", () => {
       configurable: true,
       value: { writeText: () => Promise.resolve() },
     });
-    render(<DemoReadout />);
-    await act(async () =>
-      fireEvent.click(
-        screen.getByRole("button", { name: "Copy this view's URL" }),
-      ),
-    );
-    expect(
-      screen.getByRole("button", { name: "Copy this view's URL" }),
-    ).toBeInTheDocument();
+    render(<UrlBar />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy this view's URL" })));
     expect(screen.getByRole("status")).toHaveTextContent("View URL copied");
-    // A brief visible confirmation, with the name unchanged.
     expect(screen.getByRole("button", { name: "Copy this view's URL" })).toHaveTextContent("Copied");
+  });
+
+  it("shows the query as tokens and marks the sort token the beam ends on", () => {
+    url.search = "sort=title.asc&filters=[1]";
+    const { container } = render(<UrlBar />);
+    expect(container.querySelector('[data-url-token="sort"]')).toHaveTextContent("sort=title.asc");
+    expect(container.querySelector('[data-url-token="filters"]')).toHaveTextContent("filters=[1]");
+  });
+
+  it("says there is no state yet on a bare URL", () => {
+    url.search = "";
+    render(<UrlBar />);
+    expect(screen.getByText(/no state yet/)).toBeInTheDocument();
+  });
+
+  it("runs the border beam once when the URL really changes, and not on the first render", () => {
+    url.search = "";
+    const { container, rerender } = render(<UrlBar />);
+    expect(container.querySelector(".tw-ring")).toBeNull();
+    url.search = "sort=title.asc";
+    rerender(<UrlBar />);
+    expect(container.querySelector(".tw-ring")).toHaveAttribute("aria-hidden", "true");
   });
 });
 
-describe("DemoReadout with a hidden sorted column", () => {
-  beforeEach(() => {
-    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
-    url.search = "sort=status.asc";
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    url.search = "filter=R%26D";
+describe("Presets", () => {
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  /** nuqs writes the URL a moment after the click. */
+  const lastUrl = async (spy: ReturnType<typeof vi.fn>) => {
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    return spy.mock.calls.at(-1)![0].searchParams as URLSearchParams;
+  };
+
+  it("sets the table's own URL key, shows it pressed, and announces it politely", async () => {
+    const onUrlUpdate = vi.fn();
+    render(
+      <NuqsTestingAdapter onUrlUpdate={onUrlUpdate}>
+        <Presets />
+      </NuqsTestingAdapter>,
+    );
+    await act(async () => press("Sort by title"));
+    expect((await lastUrl(onUrlUpdate)).get("sort")).toBe("title.asc");
+    expect(screen.getByRole("button", { name: "Sort by title" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Sorted by Title, ascending.");
   });
 
-  it("names the active sort and says it can't be verified, never 'none yet'", async () => {
+  it("pressing it again clears the key", async () => {
+    const onUrlUpdate = vi.fn();
     render(
-      <>
-        <Demo rows={3} />
-        <DemoReadout />
-      </>,
+      <NuqsTestingAdapter searchParams="?sort=title.asc" onUrlUpdate={onUrlUpdate}>
+        <Presets />
+      </NuqsTestingAdapter>,
     );
-    expect(await screen.findByText("1 status ascending (hidden column)")).toBeInTheDocument();
-    expect(screen.getByText(/the sorted column is hidden, so it can't be verified from visible cells/)).toBeInTheDocument();
-    expect(screen.queryByText("none yet")).not.toBeInTheDocument();
+    await act(async () => press("Sort by title"));
+    expect((await lastUrl(onUrlUpdate)).has("sort")).toBe(false);
+    expect(screen.getByRole("status")).toHaveTextContent("Sort cleared.");
+  });
+
+  it("filters to the open statuses with the same JSON the table writes", async () => {
+    const onUrlUpdate = vi.fn();
+    render(
+      <NuqsTestingAdapter onUrlUpdate={onUrlUpdate}>
+        <Presets />
+      </NuqsTestingAdapter>,
+    );
+    await act(async () => press("Open tasks"));
+    const rules = JSON.parse((await lastUrl(onUrlUpdate)).get("filters")!);
+    expect(rules).toEqual([expect.objectContaining({ column: "status", operator: "in", value: ["backlog", "todo", "in-progress"] })]);
+  });
+
+  it("offers Clear only when there is state to clear", async () => {
+    const onUrlUpdate = vi.fn();
+    const { unmount } = render(
+      <NuqsTestingAdapter onUrlUpdate={onUrlUpdate}>
+        <Presets />
+      </NuqsTestingAdapter>,
+    );
+    expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
+    unmount();
+    render(
+      <NuqsTestingAdapter searchParams="?sort=title.asc&page=3" onUrlUpdate={onUrlUpdate}>
+        <Presets />
+      </NuqsTestingAdapter>,
+    );
+    await act(async () => press("Clear"));
+    const params = await lastUrl(onUrlUpdate);
+    expect(params.has("sort") || params.has("page")).toBe(false);
   });
 });
 
@@ -268,16 +325,19 @@ describe("InstallCommand", () => {
     expect(screen.getByText(/^npx shadcn@latest add /)).toHaveTextContent("/r/react/radix/data-table.json");
   });
 
-  it("shows the choice of the three bases beside the command, with the current one checked", () => {
+  it("says which base it shows and leaves the choice to the demo's switch", () => {
     show(<InstallCommand />, "?base=aria");
-    const group = screen.getByRole("radiogroup", { name: "Match your project's shadcn base" });
-    expect(group).toBeVisible();
-    expect(screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual(["base", "radix", "aria"]);
-    expect(screen.getByRole("radio", { name: "React Aria" })).toBeChecked();
+    expect(screen.getByText("React Aria", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 
-  it("swaps the command when another base is picked", () => {
-    show(<InstallCommand />);
+  it("swaps the command when the switch picks another base", () => {
+    show(
+      <>
+        <BaseSwitch label="Base" />
+        <InstallCommand />
+      </>,
+    );
     fireEvent.click(screen.getByRole("radio", { name: "React Aria" }));
     expect(screen.getByText(/^npx shadcn@latest add /)).toHaveTextContent("/r/react/aria/data-table.json");
   });
@@ -295,7 +355,7 @@ describe("GuideLink", () => {
   it("follows the switch", () => {
     show(
       <>
-        <InstallCommand />
+        <BaseSwitch label="Base" />
         <GuideLink>Installation guide</GuideLink>
       </>,
     );
@@ -308,19 +368,39 @@ describe("GuideLink", () => {
 });
 
 describe("Hero", () => {
-  it("puts the aliases.lib note and its link beside the first command", () => {
+  it("puts the aliases.lib note and its links beside the first command", () => {
     show(<Hero />, "?base=radix");
-    expect(screen.getByRole("link", { name: "Check your alias" })).toHaveAttribute(
-      "href",
-      "/docs/installation#check-aliaseslib",
-    );
+    expect(screen.getByRole("link", { name: "Check your alias" })).toHaveAttribute("href", "/docs/installation#check-aliaseslib");
+    expect(screen.getByRole("link", { name: "Find your base" })).toHaveAttribute("href", "/docs/installation#check-your-base");
     expect(screen.getByText("components.json", { selector: "code" })).toBeInTheDocument();
-    expect(screen.getByRole("radiogroup", { name: "Match your project's shadcn base" })).toBeVisible();
-    // Its guide link follows the base, and the demo carries no second switch.
-    expect(screen.getByRole("link", { name: "Installation guide" })).toHaveAttribute(
-      "href",
-      "/docs/installation?base=radix",
-    );
-    expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
+    // Its guide link follows the base.
+    expect(screen.getByRole("link", { name: "Installation guide" })).toHaveAttribute("href", "/docs/installation?base=radix");
+  });
+
+  it("has one base control, on the demo, and the one copy-and-own sentence at every width", () => {
+    show(<Hero />);
+    expect(screen.getAllByRole("radiogroup", { name: "Base" })).toHaveLength(1);
+    expect(screen.getByRole("radiogroup", { name: "Show the table or its source" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Own every line");
+    // Not behind a breakpoint class: the sentence is never hidden on a phone.
+    expect(screen.getByText(/One shadcn command copies the source into your project/).className).not.toMatch(/hidden/);
+  });
+
+  it("has one filled install action and no GitHub button above the demo", () => {
+    show(<Hero />);
+    expect(screen.getAllByRole("button", { name: "Copy command" })).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: /GitHub/ })).not.toBeInTheDocument();
+  });
+
+  it("switches the demo between its table and its source, keeping the table mounted, and fetches the code only when Source opens", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve('<pre class="shiki"><code>const a = 1;</code></pre>') });
+    vi.stubGlobal("fetch", fetchSpy);
+    show(<DemoFrame />);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "Source" }));
+    expect(await screen.findByText("const a = 1;")).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith("/landing-source");
+    expect(screen.getByRole("region", { name: "Source of the minimal table" })).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });

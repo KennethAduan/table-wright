@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00Z",
+  "title": "Design System: Tablewright landing",
+  "extensions": {
+    "colorMeta": {
+      "field-orange": { "role": "primary", "displayName": "Signal Orange", "canonical": "oklch(0.72 0.18 52)", "tonalRamp": ["oklch(0.25 0.06 45)", "oklch(0.35 0.1 45)", "oklch(0.46 0.14 46)", "oklch(0.56 0.17 48)", "oklch(0.64 0.18 50)", "oklch(0.72 0.18 52)", "oklch(0.82 0.13 60)", "oklch(0.93 0.05 70)"] },
+      "brand-orange": { "role": "primary", "displayName": "Brand Orange", "canonical": "oklch(0.646 0.194 41)", "tonalRamp": ["oklch(0.25 0.07 38)", "oklch(0.35 0.11 38)", "oklch(0.45 0.15 39)", "oklch(0.55 0.18 40)", "oklch(0.646 0.194 41)", "oklch(0.74 0.16 48)", "oklch(0.84 0.1 58)", "oklch(0.94 0.04 70)"] },
+      "field-ink": { "role": "neutral", "displayName": "Plate Ink", "canonical": "oklch(0.17 0.04 45)", "tonalRamp": ["oklch(0.15 0.03 45)", "oklch(0.2 0.04 45)", "oklch(0.3 0.04 45)", "oklch(0.42 0.04 45)", "oklch(0.55 0.03 45)", "oklch(0.7 0.03 45)", "oklch(0.85 0.02 45)", "oklch(0.95 0.01 45)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The h1 on the plate and the closing slab." },
+      "data": { "displayName": "Data", "purpose": "Address bar, URL tokens, commands, file names, code." }
+    },
+    "shadows": [
+      { "name": "window", "value": "0 28px 60px -24px oklch(0.2 0.08 40 / 0.55)", "purpose": "The one lifted object: the window on the plate." }
+    ],
+    "motion": [
+      { "name": "draw", "value": "cubic-bezier(0.3, 0.6, 0.2, 1)", "purpose": "Beam segments and the border beam; transform and opacity only." },
+      { "name": "enter", "value": "cubic-bezier(0.2, 0.7, 0.2, 1) 500ms", "purpose": "One-shot hero entrance." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Plate",
+      "kind": "custom",
+      "refersTo": "plate",
+      "description": "The orange field that carries the hero and the closing slab.",
+      "html": "<div class=\"ds-plate\"><h2>Copy a data table in. Own every line.</h2></div>",
+      "css": ".ds-plate { background: oklch(0.72 0.18 52); color: oklch(0.17 0.04 45); border-radius: 24px; padding: 32px; } .ds-plate h2 { margin: 0; font: 700 40px/1.02 'Fira Sans', system-ui, sans-serif; letter-spacing: -0.03em; }"
+    },
+    {
+      "name": "Preset button",
+      "kind": "button",
+      "refersTo": "window",
+      "description": "Drives the real table and URL; filled when pressed.",
+      "html": "<button class=\"ds-preset\">Sort by title</button>",
+      "css": ".ds-preset { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #111; font: 500 14px 'Fira Sans', system-ui, sans-serif; transition: transform 120ms cubic-bezier(.2,.7,.2,1); } .ds-preset:active { transform: scale(.97); } .ds-preset:focus-visible { outline: 2px solid oklch(0.646 0.194 41); outline-offset: 2px; }"
+    },
+    {
+      "name": "Address bar",
+      "kind": "input",
+      "refersTo": "window",
+      "description": "The live URL; the sort token is tinted and is the end of the beam.",
+      "html": "<div class=\"ds-url\">/?<span class=\"ds-tok\">sort=title.asc</span></div>",
+      "css": ".ds-url { font: 400 14px 'Fira Code Variable', ui-monospace, monospace; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; background: #fff; } .ds-tok { background: oklch(0.646 0.194 41 / .2); border-radius: 2px; padding: 0 4px; font-weight: 500; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Marking Plate",
+    "overview": "One signal-orange plate with the real Data Table in a window on top; neutral shadcn tiles below, each holding one real artifact.",
+    "keyCharacteristics": ["Committed orange field", "Product as hero at every width", "Motion explains state and is off under reduced motion"],
+    "rules": [
+      { "name": "The One Field Rule", "body": "Orange is a surface that owns a region, or a small mark for a live state. Never sprinkled.", "section": "colors" },
+      { "name": "The 14 Rule", "body": "No text under 14px, badges and inline code included.", "section": "typography" }
+    ],
+    "dos": ["Do keep the live table first on every width.", "Do tie every claim to something the visitor can open."],
+    "donts": ["Don't add kickers or section numbers.", "Don't invent numbers, logos or testimonials."]
+  }
+}

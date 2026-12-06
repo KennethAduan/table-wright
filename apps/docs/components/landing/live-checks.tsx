@@ -42,7 +42,7 @@ function Readings() {
   if (!reading) return <Waiting />;
   const hiddenFirst = reading.order[0]?.hidden ? reading.order[0] : null;
   return (
-    <ul className="flex flex-col gap-2.5 text-sm" aria-live="polite">
+    <ul className="grid gap-x-6 gap-y-2.5 text-sm md:grid-cols-2" aria-live="polite">
       <Row ok={reading.tag === "table" && !reading.grid}>
         Markup is a native <code className="font-mono">&lt;{reading.tag}&gt;</code>, not{" "}
         <code className="font-mono">role=&quot;grid&quot;</code>
@@ -84,13 +84,13 @@ function Readings() {
   );
 }
 
+/** The demo's footer: what the table above says about itself, read from its own DOM right now. */
 export function LiveChecks() {
   return (
-    // The target of "All live checks" under the demo. scroll-mt clears the sticky header.
-    <div id="live-checks" className="scroll-mt-20 rounded-xl border bg-card p-5">
-      <h3 className="font-semibold">Check it yourself</h3>
-      <p className="mt-1 mb-4 text-sm text-muted-foreground">
-        This reads the live table at the top of the page. Sort a column there and watch it change.
+    <div id="live-checks" className="scroll-mt-20 border-t bg-muted/40 p-3 sm:p-4">
+      <h2 className="font-semibold">Check it yourself</h2>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground">
+        These read the table above, live. Sort, filter or switch base and watch them change.
       </p>
       <Suspense fallback={<Waiting />}>
         <Readings />

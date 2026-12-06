@@ -26,6 +26,14 @@ describe("base detection", () => {
   });
 });
 
+describe("base command tabs", () => {
+  it("maps config.base values to the tab names in one line above the tabs", async () => {
+    const docs = await read("index.mdx");
+    const above = docs.slice(docs.indexOf("### Run the command for your base"), docs.indexOf("<Tabs groupId"));
+    expect(above).toContain("`base` is **Base UI**, `radix` is **Radix**, `aria` is **React Aria**");
+  });
+});
+
 describe("updating", () => {
   it("opens with which install methods the CLI can update, and a path for registry users", async () => {
     const docs = await read("updating.mdx");

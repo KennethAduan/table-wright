@@ -51,4 +51,30 @@ With no columns the grid renders a `role="group"` named by `label` that says "No
 - Columns are flat. No column groups, sorting, filtering or paging.
 - The date editor is the browser's native date input.
 - The grid does not follow a record by id when rows move: the active cell is a position, clamped when the data shrinks.
-- An end-to-end keyboard suite and an axe run for the Data Grid are planned. Today the behavior is covered by unit tests in each of the three bases; there is no published accessibility report for it yet.
+
+## Tested in CI
+
+Playwright runs a keyboard-only suite against the playground's 100,000 × 50 grid in every base (Chromium only for now). It covers Tab landing on one cell and leaving the grid, the arrows, Home, End, Ctrl+Home, Ctrl+End, PageDown, Shift+arrows, editing with typing, F2 and Enter (commit with Enter or Tab, cancel with Escape), an edit surviving a scroll away and back, copy and paste of a range, and the context menu from Shift+F10 with Escape returning focus to the cell.
+
+axe-core reports zero violations on the initial grid, with a cell editor open, with the select editor's list open and with the context menu open, in every base, and on this whole page for each base (the demo must render the base asked for before axe runs). Three known exceptions are filtered by node, not switched off, so any other node of the same rule still fails:
+
+- Base UI and Radix portal their menu and list outside `<main>`, so axe's `region` rule flags the popup. Only nodes that are, or sit inside, an open popup outside `<main>` are accepted.
+- Radix's modal menu and select set `aria-hidden` on `<main>` while open. Axe then flags that `<main>` for `aria-hidden-focus` (its active cell keeps `tabindex="0"`) and the page for `landmark-one-main` and `page-has-heading-one`. Only the `<main>` node and the `<html>` node are accepted. The suite also checks the focus trap that makes this safe: focus enters the popup, a menu keeps it through Tab and Shift+Tab, and Escape returns it to the active cell.
+- On this page, Fumadocs' own table of contents trips the `region` rule. Only nodes inside it are accepted.
+
+## Performance
+
+`bun run bench` measures the Data Grid scenarios of spec §14 on a production build of the playground's 100,000 × 50 grid in headless Chromium. The results below are **local measurements, not a claim that the grid meets §14**: §14 asks for CI hardware, and the benchmark is not run in CI. It also judges with its own criteria, listed here, which are not all the §14 wording. `BENCH_STRICT=1 bun run bench` makes a missed criterion fail the run.
+
+One run on an Apple M3 Pro (12 cores, 36 GB, macOS), Chromium 159:
+
+| Scenario | Criterion used | Measured |
+| --- | --- | --- |
+| Scroll for 5 s after a 1 s warm-up (wheel, 54,360 px down and 3,600 px sideways) | 58 fps or more (§14 says 60) | 60.0 fps, frame p95 16.7 ms, max 16.8 ms |
+| Long tasks while scrolling | none over 50 ms | 0 |
+| Edit a cell, Enter keydown to the new text in the DOM, 30 edits | p95 under 16 ms (§14: under 16 ms) | median 12.6 ms, p95 13.5 ms, max 13.5 ms |
+| The same edit, to the next-frame estimate | not judged | median 28.4 ms, p95 29.5 ms, max 29.7 ms |
+| Paste 1,000 × 10 TSV (all 10,000 cells written), dispatch to the next-frame estimate, 10 pastes | max under 200 ms | median 19.9 ms, p95 21.3 ms, max 21.3 ms |
+| The same paste, to the new text in the DOM | not judged | median 14.0 ms, p95 15.1 ms, max 15.1 ms |
+
+The first edit and the first paste are warm-ups and are left out of the statistics: they took 55.0 ms (edit, DOM), 37.7 ms (paste, DOM) and 60.4 ms (paste, next frame). The edit time starts at the key event, so it includes input delivery. The "next-frame estimate" is a message task queued from a `requestAnimationFrame` callback, not a measured paint, and the edit's estimate is above 16 ms. After each timed paste the benchmark scrolls to the last row and column of the block and checks they were written. Your numbers will differ.

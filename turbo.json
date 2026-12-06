@@ -24,6 +24,11 @@
       "passThroughEnv": ["PLAYWRIGHT_*", "CI"],
       "outputs": ["playwright-report/**", "test-results/**"]
     },
+    "bench": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": ["BENCH_STRICT"]
+    },
     "registry:build": {
       "inputs": ["$TURBO_DEFAULT$", "../core/src/**", "../react/src/**"],
       "outputs": ["../../apps/docs/public/r/**"]

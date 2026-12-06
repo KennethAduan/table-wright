@@ -11,6 +11,11 @@ interface Row {
   status: string;
   due: string;
   done: boolean;
+  c7: number | null;
+  c8: number | null;
+  c9: number | null;
+  c10: number | null;
+  c11: number | null;
 }
 
 const NAMES = ["Ada", "Grace", "Linus", "Margaret", "Alan", "Edsger"];
@@ -20,6 +25,9 @@ const STATUSES = [
   { label: "Done", value: "done" },
 ];
 
+// Column n (7-50) of row `id` shows (id * (n + 7)) % 10007.
+const num = (id: number, n: number) => (id * (n + 7)) % 10007;
+
 // Module scope: TanStack needs stable `data` and `columns`.
 const initial: Row[] = Array.from({ length: 100_000 }, (_, id) => ({
   id,
@@ -28,10 +36,15 @@ const initial: Row[] = Array.from({ length: 100_000 }, (_, id) => ({
   status: STATUSES[id % STATUSES.length]!.value,
   due: `2026-${String((id % 12) + 1).padStart(2, "0")}-${String((id % 28) + 1).padStart(2, "0")}`,
   done: id % 3 === 0,
+  c7: num(id, 7),
+  c8: num(id, 8),
+  c9: num(id, 9),
+  c10: num(id, 10),
+  c11: num(id, 11),
 }));
 
-// Columns 1-6 are editable, one per editor type. Columns 7-50 are read-only numbers:
-// cell (row, col) shows (id * (col + 7)) % 10007.
+// Columns 2-11 are editable (one per editor type, then five number columns), so a pasted block of ten columns is written in full.
+// Columns 12-50 are read-only numbers.
 const columns: DataGridColumnDef<Row>[] = [
   { accessorKey: "id", header: "ID", size: 80 },
   { accessorKey: "name", header: "Name (text)", size: 160, meta: { editor: "text", label: "Name" } },
@@ -50,11 +63,17 @@ const columns: DataGridColumnDef<Row>[] = [
     size: 130,
     meta: { editor: "checkbox", label: "Done" },
   },
-  ...Array.from({ length: 44 }, (_, i) => ({
-    id: `c${i + 7}`,
-    header: `Col ${i + 7}`,
+  ...(["c7", "c8", "c9", "c10", "c11"] as const).map((key) => ({
+    accessorKey: key,
+    header: `Col ${key.slice(1)} (number)`,
     size: 120,
-    accessorFn: (row: Row) => (row.id * (i + 14)) % 10007,
+    meta: { editor: "number" as const, label: `Col ${key.slice(1)}` },
+  })),
+  ...Array.from({ length: 39 }, (_, i) => ({
+    id: `c${i + 12}`,
+    header: `Col ${i + 12}`,
+    size: 120,
+    accessorFn: (row: Row) => num(row.id, i + 12),
   })),
 ];
 
@@ -62,7 +81,7 @@ const columns: DataGridColumnDef<Row>[] = [
 const getRowId = (row: Row) => String(row.id);
 
 // New rows get an id no record has: the ids of `initial` are 0..99,999.
-const blank = (id: number): Row => ({ id, name: "", qty: null, status: "open", due: "", done: false });
+const blank = (id: number): Row => ({ id, name: "", qty: null, status: "open", due: "", done: false, c7: null, c8: null, c9: null, c10: null, c11: null });
 
 export function GridDemo({ DataGrid }: { DataGrid: typeof DataGridComponent }) {
   // Local demo state: edits show, a reload resets them.

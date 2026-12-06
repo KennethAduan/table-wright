@@ -1,16 +1,16 @@
 import { Badge } from "@repo/ui-base/components/badge";
 
-/** Who checks a rule today. CI fails the pull request; Review is a person reading it; Planned does not exist yet. */
-export type Gate = "CI" | "CI, partly" | "Review" | "Planned";
+/** Who checks a rule today. CI fails the pull request; Local is a script you run yourself; Review is a person reading it; Planned does not exist yet. */
+export type Gate = "CI" | "CI, partly" | "Local" | "Review" | "Planned";
 
 // Spec section 2. The gate is what exists in the repo today, not what the spec intends.
 const RULES: { rule: string; check: string; gate: Gate }[] = [
   { rule: "Semantic markup: a real <table>, never div soup", check: "Vitest and Playwright assert a native table with aria-sort; axe-core in Playwright finds zero violations on every playground route and base", gate: "CI" },
-  { rule: "Keyboard first: every mouse action has a key", check: "Native buttons and menus, tested with user-event; keyboard-only Playwright tests cover sort, the faceted filter and row selection, the rest is planned", gate: "CI, partly" },
+  { rule: "Keyboard first: every mouse action has a key", check: "Native buttons and menus, tested with user-event; keyboard-only Playwright tests cover sort, the faceted filter and row selection in the Data Table, and the key map, editing, copy and paste and the context menu in the Data Grid; the rest is planned", gate: "CI, partly" },
   { rule: "No framework code in core", check: "ESLint fails CI on framework imports or DOM globals in core; a build-time check is planned", gate: "CI" },
   { rule: "Derived state is derived: no effect to sync computed state", check: "Review checklist", gate: "Review" },
   { rule: "Typed end to end: strict, no any", check: "Strict mode, tsc --noEmit and a no-explicit-any lint rule run in CI", gate: "CI" },
-  { rule: "Performance has numbers", check: "A benchmark job with budgets", gate: "Planned" },
+  { rule: "Performance has numbers", check: "`bun run bench` measures Data Grid scroll, edit and paste on a production build with its own stated criteria, on your machine; the CI-hardware budgets, the Data Table budgets and a CI job are planned", gate: "Local" },
   { rule: "Ships with demo, docs, tests and an llms.txt entry", check: "Registry build fails if one is missing", gate: "Planned" },
   { rule: "Readable source a human would be proud of", check: "Review", gate: "Review" },
   { rule: "Parity: a feature is done when every framework passes", check: "Shared e2e suite in a CI matrix", gate: "Planned" },
@@ -20,6 +20,7 @@ const RULES: { rule: string; check: string; gate: Gate }[] = [
 export const BADGE: Record<Gate, "default" | "secondary" | "outline"> = {
   CI: "default",
   "CI, partly": "secondary",
+  Local: "secondary",
   Review: "secondary",
   Planned: "outline",
 };
@@ -33,6 +34,7 @@ export function Rules() {
       </summary>
       <p className="mt-2 max-w-prose text-base text-muted-foreground">
         <strong className="font-medium text-foreground">CI</strong> has a check that fails the pull request.{" "}
+        <strong className="font-medium text-foreground">Local</strong> is a script you run yourself; CI does not run it.{" "}
         <strong className="font-medium text-foreground">Review</strong> means a person reads the change.{" "}
         <strong className="font-medium text-foreground">Planned</strong> means no check exists yet.
       </p>

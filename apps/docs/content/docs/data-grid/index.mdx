@@ -9,7 +9,7 @@ The Data Grid is for spreadsheet-style work: moving between cells with the keybo
 
 ## Data Grid or Data Table?
 
-| | Data Table | Data Grid |
+| Aspect | Data Table | Data Grid |
 | --- | --- | --- |
 | Markup | A native `<table>` | `role="grid"` with `gridcell`s |
 | Best for | Lists, admin pages, dashboards: read, sort, filter, page | Editing many values in place |
@@ -154,7 +154,7 @@ The columns and the seeded rows:
 - Right-to-left layouts: the grid is `dir="ltr"` only in v0.1.
 - Resizing columns, reordering and frozen columns.
 - A built-in data store. The grid keeps no copy of your data.
-- Published benchmarks and an end-to-end keyboard suite with axe: these are planned, so the numbers on this site are not claims.
+- A benchmark job in CI and a published results page. The benchmarks exist (`bun run bench`) and the [measured numbers](/docs/data-grid/accessibility#performance) are local measurements from one machine with stated criteria, so they are not a claim that the spec's budgets are met and not a promise for yours.
 
 <Cards>
   <Card title="useDataGrid" href="/docs/data-grid/use-data-grid">

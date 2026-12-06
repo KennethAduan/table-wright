@@ -546,8 +546,8 @@ Order only; no dates yet.
 - [x] Cell editors: text, number, select, date, checkbox
 - [x] Context menu: copy, paste, clear, insert/delete row
 - [x] Registry items `use-data-grid` and `data-grid`, `tablewright add data-grid`, docs pages and live demo (`apps/docs/content/docs/data-grid`)
-- [ ] Perf benchmarks hit §14 budgets
-- [ ] e2e keyboard suite + axe
+- [ ] Perf benchmarks hit §14 budgets. `bun run bench` exists and runs locally, not on CI hardware. Local results (Apple M3 Pro, Chromium 159, details in the Data Grid accessibility docs): scroll 60.0 fps (criterion ≥ 58, §14 says 60), no long task over 50 ms; edit → commit median 12.6 ms, p95 13.5 ms (criterion: p95 < 16 ms); paste 1,000 × 10 max 21.3 ms to a next-frame estimate (criterion: max < 200 ms). Tick this once CI-hardware runs use the §14 numbers exactly and the Data Table budgets exist.
+- [x] e2e keyboard suite + axe (`tests/e2e/data-grid.spec.ts`, `axe.spec.ts`)
 
 ### Phase 1c: Distribution
 - [x] `packages/registry`: build shadcn-compatible JSON with version stamps (`bun run registry:build`; not deployed yet)

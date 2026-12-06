@@ -21,7 +21,7 @@ export async function GET() {
 
 > Data tables you own for React: a framework-agnostic TypeScript core and hand-written, native-<table> UI that you copy into your project. Page, page size, sort and filters live in the URL.
 
-Status: pre-release. The shadcn registry is live. The \`tablewright\` CLI is not on npm yet (run it from a clone). Only React is supported; other frameworks are not built. Benchmarks and an end-to-end suite for the Data Grid are not done yet.
+Status: pre-release. The shadcn registry is live. The \`tablewright\` CLI is not on npm yet (run it from a clone). Only React is supported; other frameworks are not built. The Data Grid has a keyboard-only end-to-end suite and axe checks in CI; a local script (\`bun run bench\`, not run in CI) measures scroll, edit and paste with its own stated criteria. Its numbers are local measurements, not a claim that the spec's performance budgets are met.
 
 ## Supported shadcn bases
 

@@ -235,7 +235,7 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
                     key={vc.key}
                     role="columnheader"
                     aria-colindex={vc.index + 1}
-                    className="absolute top-0 flex items-center truncate border-r border-b border-border px-2 font-medium text-muted-foreground"
+                    className="absolute top-0 flex items-center truncate border-r border-b border-border px-2 font-medium text-foreground"
                     style={{ left: vc.start, width: vc.size, height: rowHeight }}
                   >
                     {header && !header.isPlaceholder && <table.FlexRender header={header} />}

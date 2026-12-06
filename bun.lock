@@ -80,6 +80,21 @@
         "vitest": "5.1.2",
       },
     },
+    "benchmarks": {
+      "name": "@repo/benchmarks",
+      "version": "0.0.0",
+      "dependencies": {
+        "playground": "*",
+      },
+      "devDependencies": {
+        "@playwright/test": "1.65.2",
+        "@repo/eslint-config": "*",
+        "@repo/typescript-config": "*",
+        "@types/node": "26.4.1",
+        "eslint": "10.9.1",
+        "typescript": "7.0.2",
+      },
+    },
     "packages/cli": {
       "name": "tablewright",
       "version": "0.1.0",
@@ -265,6 +280,7 @@
       "name": "@repo/e2e",
       "version": "0.0.0",
       "dependencies": {
+        "docs": "*",
         "playground": "*",
       },
       "devDependencies": {
@@ -688,6 +704,8 @@
     "@ramka/react": ["@ramka/react@0.1.0", "", { "peerDependencies": { "react": ">=18", "react-dom": ">=18" } }, "sha512-m/zSsCGk6LLbZJ0ePi+1LvLEyQVDj7FhPmMdzSD34QfYVNPZ/LqnrUYzoWBZc2OHtbQGEJuYdg8RXjRibqYz9g=="],
 
     "@react-types/shared": ["@react-types/shared@3.37.1", "", { "peerDependencies": { "@types/react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0", "react": "^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1" }, "optionalPeers": ["@types/react"] }, "sha512-DLNmpRSXx9+D9c76yvwSiGKvQhFSpC+jKpDW1Eb6MSB9iyNKYVYMFPhjV4vRV6s84hHxjx/CMhSVeg0Z8ql7NA=="],
+
+    "@repo/benchmarks": ["@repo/benchmarks@workspace:benchmarks"],
 
     "@repo/e2e": ["@repo/e2e@workspace:tests/e2e"],
 

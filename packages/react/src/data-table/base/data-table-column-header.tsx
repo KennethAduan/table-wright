@@ -20,6 +20,8 @@ import type { DataTableFeatures } from "../use-data-table";
 interface DataTableColumnHeaderProps<TData extends RowData> {
   column: Column<DataTableFeatures, TData, unknown>;
   title: string;
+  /** `"end"` right-aligns the header (and puts the "+" button on its left): use it on numeric columns, whose cells are right-aligned. */
+  align?: "start" | "end";
   className?: string;
 }
 
@@ -30,9 +32,12 @@ interface DataTableColumnHeaderProps<TData extends RowData> {
 export function DataTableColumnHeader<TData extends RowData>({
   column,
   title,
+  align = "start",
   className,
 }: DataTableColumnHeaderProps<TData>) {
-  if (!column.getCanSort()) return <span className={className}>{title}</span>;
+  const end = align === "end";
+  if (!column.getCanSort())
+    return <span className={cn(end && "block text-end", className)}>{title}</span>;
 
   const label = sortLabel(column, title);
   const shown = shownDirection(column);
@@ -41,12 +46,12 @@ export function DataTableColumnHeader<TData extends RowData>({
     shown === "asc" ? ArrowUp : shown === "desc" ? ArrowDown : ChevronsUpDown;
 
   return (
-    <div className="flex items-center gap-0.5">
+    <div className={cn("flex items-center gap-0.5", end && "flex-row-reverse")}>
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        className={cn("-ml-2 max-sm:min-h-11", className)}
+        className={cn(end ? "-mr-2" : "-ml-2", "max-sm:min-h-11", className)}
         aria-label={label}
         onClick={(event) =>
           column.table.setSorting((sort) =>

@@ -9,12 +9,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@repo/ui-aria/components/drawer";
-import { Input } from "@repo/ui-aria/components/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui-aria/components/input-group";
 import { cn } from "@repo/ui-aria/lib/utils";
-import { ListFilter, X } from "lucide-react";
+import { ListFilter, Search, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
-import { resultText } from "../filter-model";
+import { resultText, type OptionIcons } from "../filter-model";
 import { useIsMobile } from "../use-is-mobile";
 import { useSearchFilter } from "../use-search-filter";
 import type { DataTableFilters, DataTableInstance } from "../use-data-table";
@@ -27,6 +27,8 @@ interface DataTableToolbarProps<TData extends RowData> {
   filters: DataTableFilters;
   /** Column id of the search box (a `contains` rule). No search box without it. */
   searchColumn?: string;
+  /** Icons for the faceted filters' options: `meta.options[].icon` is the key, for example `{ circle: Circle }` from lucide. */
+  optionIcons?: OptionIcons;
   className?: string;
   /** Rendered at the end, for example `DataTableViewOptions`. */
   children?: ReactNode;
@@ -40,6 +42,7 @@ export function DataTableToolbar<TData extends RowData>({
   table,
   filters,
   searchColumn,
+  optionIcons,
   className,
   children,
 }: DataTableToolbarProps<TData>) {
@@ -72,15 +75,19 @@ export function DataTableToolbar<TData extends RowData>({
         className,
       )}>
       {searchColumn && (
-        <Input
-          ref={searchRef}
-          type="search"
-          aria-label={`Search ${searchLabel ?? searchColumn}`}
-          placeholder={`Search ${searchLabel?.toLowerCase() ?? searchColumn}...`}
-          value={search.value}
-          onChange={(event) => search.change(event.target.value)}
-          className="h-8 w-40 lg:w-64"
-        />
+        <InputGroup className="h-8 w-40 max-sm:h-11 lg:w-64">
+          <InputGroupAddon>
+            <Search aria-hidden />
+          </InputGroupAddon>
+          <InputGroupInput
+            ref={searchRef}
+            type="search"
+            aria-label={`Search ${searchLabel ?? searchColumn}`}
+            placeholder={`Search ${searchLabel?.toLowerCase() ?? searchColumn}...`}
+            value={search.value}
+            onChange={(event) => search.change(event.target.value)}
+          />
+        </InputGroup>
       )}
       {isMobile ? (
         <>
@@ -106,7 +113,7 @@ export function DataTableToolbar<TData extends RowData>({
                 {facets.map((facet) => (
                   <section key={facet.id} className="flex flex-col gap-1">
                     <h3 className="text-sm font-medium">{facet.title}</h3>
-                    <DataTableFacetedList filters={filters} column={facet.id} {...facet} />
+                    <DataTableFacetedList filters={filters} column={facet.id} icons={optionIcons} {...facet} />
                   </section>
                 ))}
                 {dates.map((date) => (
@@ -127,7 +134,7 @@ export function DataTableToolbar<TData extends RowData>({
       ) : (
         <>
           {facets.map((facet) => (
-            <DataTableFacetedFilter key={facet.id} filters={filters} column={facet.id} {...facet} />
+            <DataTableFacetedFilter key={facet.id} filters={filters} column={facet.id} icons={optionIcons} {...facet} />
           ))}
           {dates.map((date) => (
             <DataTableDateFilter key={date.id} filters={filters} column={date.id} {...date} />

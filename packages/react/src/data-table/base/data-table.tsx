@@ -9,7 +9,7 @@ import {
 } from "@repo/ui-base/components/table";
 import { Button } from "@repo/ui-base/components/button";
 import { cn } from "@repo/ui-base/lib/utils";
-import { ChevronRight, MoveHorizontal } from "lucide-react";
+import { ChevronRight, Inbox, MoveHorizontal, SearchX } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { ariaSort, effectiveSortIds, sortPriority } from "../sort-state";
 import { selectedPageRows, selectionText } from "../selection";
@@ -85,7 +85,7 @@ export function DataTable<TData extends RowData>({
                     <TableHead
                       key={header.id}
                       scope="col"
-                      className="max-sm:h-11"
+                      className="h-9 max-sm:h-11 text-muted-foreground aria-[sort=ascending]:text-foreground aria-[sort=descending]:text-foreground"
                       colSpan={header.colSpan}
                       aria-sort={
                         header.isPlaceholder
@@ -114,10 +114,11 @@ export function DataTable<TData extends RowData>({
                 rows.map((row) => (
                   <TableRow
                     key={row.id}
+                    className="data-[state=selected]:bg-primary/5"
                     data-state={row.getIsSelected() ? "selected" : undefined}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="max-sm:py-3">
+                      <TableCell key={cell.id} className="py-1.5 max-sm:py-3">
                         <table.FlexRender cell={cell} />
                       </TableCell>
                     ))}
@@ -127,23 +128,27 @@ export function DataTable<TData extends RowData>({
                 <TableRow>
                   <TableCell
                     colSpan={table.getVisibleLeafColumns().length}
-                    className="h-24 text-center"
+                    className="h-32 text-center"
                   >
-                    {filtered ? (
-                      <div className="flex flex-col items-center gap-2">
-                        <p>No rows match these filters</p>
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                      {filtered ? (
+                        <SearchX aria-hidden className="size-6" />
+                      ) : (
+                        <Inbox aria-hidden className="size-6" />
+                      )}
+                      <p>{filtered ? "No rows match these filters" : "No results."}</p>
+                      {filtered && (
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
+                          className="text-foreground"
                           onClick={clearFilters}
                         >
                           Clear filters
                         </Button>
-                      </div>
-                    ) : (
-                      "No results."
-                    )}
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               )}

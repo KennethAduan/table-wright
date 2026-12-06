@@ -35,7 +35,7 @@ export function DataTableSkeleton({
           <TableHeader>
             <TableRow>
               {columns.map((i) => (
-                <TableHead key={i} scope="col" className="max-sm:h-11">
+                <TableHead key={i} scope="col" className="h-9 max-sm:h-11">
                   <Skeleton className="h-4 w-16" />
                 </TableHead>
               ))}
@@ -45,7 +45,7 @@ export function DataTableSkeleton({
             {Array.from({ length: rowCount }, (_, row) => (
               <TableRow key={row}>
                 {columns.map((i) => (
-                  <TableCell key={i} className="max-sm:py-3">
+                  <TableCell key={i} className="py-1.5 max-sm:py-3">
                     <Skeleton className="h-5 w-full min-w-16" />
                   </TableCell>
                 ))}

@@ -3,10 +3,10 @@ import { cn } from "@repo/ui-aria/lib/utils";
 
 // Same classes as `aria/data-table.tsx`: native table elements, not `@repo/ui-aria`'s `role="grid"` table.
 const ROW =
-  "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted";
+  "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-primary/5";
 const HEAD =
-  "h-10 max-sm:h-11 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground";
-const CELL = "p-2 max-sm:py-3 align-middle whitespace-nowrap";
+  "h-9 max-sm:h-11 px-2 text-left align-middle font-medium whitespace-nowrap text-muted-foreground aria-[sort=ascending]:text-foreground aria-[sort=descending]:text-foreground";
+const CELL = "px-2 py-1.5 max-sm:py-3 align-middle whitespace-nowrap";
 
 interface DataTableSkeletonProps {
   /** Number of columns, for example `columns.length`. */

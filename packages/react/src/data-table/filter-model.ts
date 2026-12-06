@@ -1,6 +1,15 @@
-import type { FilterModel, FilterOperator, FilterRule } from "@tablewright/core";
+import type { ColumnOption, FilterModel, FilterOperator, FilterRule } from "@tablewright/core";
+import type { ComponentType } from "react";
+
+/** Icons for `meta.options[].icon`: the key is the option's `icon` string, the value a component such as a lucide icon. Meta stays plain data. */
+export type OptionIcons = Record<string, ComponentType<{ className?: string; "aria-hidden"?: boolean }>>;
 
 export const NO_FILTERS: FilterModel = { join: "and", rules: [] };
+
+/** The icon component for an option, if its `icon` has an entry in `icons`. */
+export const optionIcon = (icons: OptionIcons | undefined, option: ColumnOption) =>
+  // Own keys only: an icon name such as "constructor" must not resolve to an inherited Object member.
+  option.icon && icons && Object.hasOwn(icons, option.icon) ? icons[option.icon] : undefined;
 
 /** A fresh rule id for the rule builder. Random, so it cannot collide with an id that is already in the URL. */
 export const newId = () => Math.random().toString(36).slice(2, 8).padEnd(6, "0");

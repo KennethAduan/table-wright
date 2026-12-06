@@ -13,7 +13,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui-radix/components/popover";
 import { cn } from "@repo/ui-radix/lib/utils";
 import { Check, PlusCircle } from "lucide-react";
-import { selectedValues } from "../filter-model";
+import { optionIcon, selectedValues, type OptionIcons } from "../filter-model";
 import type { DataTableFilters } from "../use-data-table";
 
 interface DataTableFacetedFilterProps {
@@ -22,6 +22,8 @@ interface DataTableFacetedFilterProps {
   column: string;
   title: string;
   options: ColumnOption[];
+  /** Icons for `options[].icon`. An option whose `icon` has no entry here shows no icon. */
+  icons?: OptionIcons;
   className?: string;
 }
 
@@ -31,6 +33,7 @@ export function DataTableFacetedList({
   column,
   title,
   options,
+  icons,
 }: Omit<DataTableFacetedFilterProps, "className">) {
   const selected = selectedValues(filters.model, column);
   const counts = filters.facetCounts(column);
@@ -44,6 +47,7 @@ export function DataTableFacetedList({
         <CommandGroup>
           {options.map((option) => {
             const isSelected = selected.includes(option.value);
+            const Icon = optionIcon(icons, option);
             return (
               <CommandItem
                 key={option.value}
@@ -66,6 +70,7 @@ export function DataTableFacetedList({
                 >
                   <Check />
                 </span>
+                {Icon && <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
                 <span className="flex flex-1 items-center justify-between gap-2">
                   {option.label}
                   {counts && (
@@ -95,7 +100,7 @@ export function DataTableFacetedList({
 
 /** Enum column filter: a button with the selected values as badges, opening `DataTableFacetedList` in a popover. */
 export function DataTableFacetedFilter({ className, ...props }: DataTableFacetedFilterProps) {
-  const { filters, column, title, options } = props;
+  const { filters, column, title, options, icons } = props;
   const selected = selectedValues(filters.model, column);
   const names = options.filter((o) => selected.includes(o.value)).map((o) => o.label);
   return (
@@ -117,11 +122,15 @@ export function DataTableFacetedFilter({ className, ...props }: DataTableFaceted
               ) : (
                 options
                   .filter((option) => selected.includes(option.value))
-                  .map((option) => (
-                    <Badge key={option.value} variant="secondary">
-                      {option.label}
-                    </Badge>
-                  ))
+                  .map((option) => {
+                    const Icon = optionIcon(icons, option);
+                    return (
+                      <Badge key={option.value} variant="secondary">
+                        {Icon && <Icon aria-hidden />}
+                        {option.label}
+                      </Badge>
+                    );
+                  })
               )}
             </span>
           )}

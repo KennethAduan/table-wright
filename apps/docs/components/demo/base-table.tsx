@@ -14,13 +14,13 @@ import { selectedPageRows } from "@/components/tablewright/data-table/selection"
 import { useDataTable, type DataTableInstance } from "@/components/tablewright/data-table/use-data-table";
 import type { Task } from "./tasks";
 import { CopyIdsStatus, useCopyIds } from "./copy-ids";
-import { makeColumns, tasks } from "./tasks-columns";
+import { OPTION_ICONS, makeColumns, tasks } from "./tasks-columns";
 
 // Module scope: TanStack needs stable `data` and `columns`.
 const columns = makeColumns(
   selectColumn,
-  (title) =>
-    ({ column }) => <DataTableColumnHeader column={column} title={title} />,
+  (title, align) =>
+    ({ column }) => <DataTableColumnHeader column={column} title={title} align={align} />,
 );
 
 /** A bulk action: copies the IDs of the selected rows on this page, and says if it worked. */
@@ -56,7 +56,7 @@ export default function TasksTable() {
           </DataTableActionBar>
         }
       >
-        <DataTableToolbar table={table} filters={filters} searchColumn="title">
+        <DataTableToolbar table={table} filters={filters} searchColumn="title" optionIcons={OPTION_ICONS}>
           <DataTableAdvancedFilter table={table} filters={filters} />
           <DataTableViewOptions table={table} />
         </DataTableToolbar>

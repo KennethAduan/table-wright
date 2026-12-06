@@ -31,6 +31,15 @@ describe.each(Object.entries(variants))("%s demo bulk actions", (name, TasksTabl
   const openDelete = (user: ReturnType<typeof userEvent.setup>) =>
     user.click(within(bar()).getByRole("button", { name: "Delete" }));
 
+  it("shows status and priority as badges", () => {
+    setup();
+    // Header row first; then row 1 holds one Status and one Priority badge, each with a text label.
+    const badges = within(screen.getAllByRole("row")[1]!).getAllByText(/\S/, { selector: "[data-slot=badge]" });
+    expect(badges).toHaveLength(2);
+    expect(badges[0]).toHaveTextContent(/^(Backlog|Todo|In progress|Done|Canceled)$/);
+    expect(badges[1]).toHaveTextContent(/^(Low|Medium|High)$/);
+  });
+
   it("does not delete other rows when the page changes while the confirm dialog is open", async () => {
     const { user, goToUrl } = setup();
     await user.click(row(1));

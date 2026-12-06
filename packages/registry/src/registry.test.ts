@@ -48,7 +48,7 @@ describe.each(BASES)("registry build: %s", (base) => {
     expect(byName["data-table"]?.items).toEqual(["core", "use-data-table"]);
     expect(byName["data-table-advanced-filter"]?.items).toEqual(["core", "data-table", "use-data-table"]);
     expect(byName["data-table"]?.shadcn).toEqual(
-      expect.arrayContaining(["badge", "button", "checkbox", "command", "drawer", "dropdown-menu", "input", "select", "skeleton"]),
+      expect.arrayContaining(["badge", "button", "checkbox", "command", "drawer", "dropdown-menu", "input-group", "select", "skeleton"]),
     );
     expect(byName["data-table-advanced-filter"]?.shadcn).toEqual(["badge", "button", "drawer", "input", "popover", "select"]);
   });

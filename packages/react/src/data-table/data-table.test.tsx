@@ -355,6 +355,30 @@ describe("pagination", () => {
       within(screen.getAllByRole("row")[1]!).getByText("No results."),
     ).toBeInTheDocument();
   });
+
+  it("puts a decorative icon above the empty-state text", () => {
+    setup("", <Harness rows={[]} />);
+    const cell = screen.getByText("No results.").closest("td")!;
+    // The text is the message; the icon adds nothing for a screen reader.
+    expect(cell.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(cell).toHaveTextContent(/^No results\.$/);
+  });
+
+  it("right-aligns a header with align=\"end\" and keeps the sort button's name", () => {
+    function End() {
+      const result = useDataTable({
+        data,
+        columns: [{ accessorKey: "id", header: ({ column }) => <DataTableColumnHeader column={column} title="Hours" align="end" /> }],
+        mode: "client",
+      });
+      return <DataTable table={result.table} />;
+    }
+    setup("", <End />);
+    const button = screen.getByRole("button", { name: "Sort by Hours, ascending" });
+    // Tab order stays sort button, then "+"; "+" is drawn on the left so the label sits over the numbers.
+    expect(button.parentElement).toHaveClass("flex-row-reverse");
+    expect(screen.getByRole("button", { name: "Add Hours to sort" })).toBeInTheDocument();
+  });
 });
 
 describe("view options and page size", () => {

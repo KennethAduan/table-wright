@@ -11,6 +11,7 @@ import * as radixPagination from "./radix/data-table-pagination";
 import * as radixTable from "./radix/data-table";
 import * as radixToolbar from "./radix/data-table-toolbar";
 import { dayRange } from "./date-range";
+import type { OptionIcons } from "./filter-model";
 import { useDataTable, type DataTableColumnDef, type DataTableFilters } from "./use-data-table";
 
 // Every base must pass the same suite: same names, same props, same behavior.
@@ -73,7 +74,7 @@ let harnessFilters: DataTableFilters;
 describe.each(Object.entries(variants))("%s", (name, ui) => {
   const { DataTable, DataTablePagination, DataTableToolbar } = ui;
 
-  function Harness({ cols = columns }: { cols?: DataTableColumnDef<Task>[] }) {
+  function Harness({ cols = columns, icons }: { cols?: DataTableColumnDef<Task>[]; icons?: OptionIcons }) {
     const { table, filters } = useDataTable({
       data,
       columns: cols,
@@ -84,18 +85,18 @@ describe.each(Object.entries(variants))("%s", (name, ui) => {
     return (
       <>
         <DataTable table={table} filters={filters}>
-          <DataTableToolbar table={table} filters={filters} searchColumn="title" />
+          <DataTableToolbar table={table} filters={filters} searchColumn="title" optionIcons={icons} />
         </DataTable>
         <DataTablePagination table={table} />
       </>
     );
   }
 
-  function setup(searchParams = "", cols?: DataTableColumnDef<Task>[]) {
+  function setup(searchParams = "", cols?: DataTableColumnDef<Task>[], icons?: OptionIcons) {
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>();
     const wrap = (params: string) => (
       <NuqsTestingAdapter searchParams={params} onUrlUpdate={onUrlUpdate} hasMemory>
-        <Harness cols={cols} />
+        <Harness cols={cols} icons={icons} />
       </NuqsTestingAdapter>
     );
     const view = render(wrap(searchParams));
@@ -189,6 +190,39 @@ describe.each(Object.entries(variants))("%s", (name, ui) => {
     reload(`?${(await written(onUrlUpdate)).toString()}`);
     expect(screen.getByRole("button", { name: /Status: Todo, Done/ })).toBeInTheDocument();
     expect(status()).toHaveTextContent("17 results");
+  });
+
+  it("shows an option's icon in the list and on the trigger, only when `optionIcons` has its name", async () => {
+    // Decorative: the label carries the meaning, so the icon is aria-hidden and the option keeps its name.
+    const Mark = ({ id }: { id: string }) => <svg data-testid={`icon-${id}`} aria-hidden />;
+    const icons: OptionIcons = { todo: (props) => <Mark id="todo" {...props} />, done: (props) => <Mark id="done" {...props} /> };
+    const [id, title, status, created] = columns;
+    const withIcons: DataTableColumnDef<Task>[] = [
+      id!,
+      title!,
+      {
+        ...status!,
+        meta: {
+          kind: "enum",
+          label: "Status",
+          options: [
+            { value: "backlog", label: "Backlog", icon: "unknown" },
+            { value: "todo", label: "Todo", icon: "todo" },
+            { value: "done", label: "Done", icon: "done" },
+          ],
+        },
+      },
+      created!,
+    ];
+    const { user } = setup("", withIcons, icons);
+    await user.click(screen.getByRole("button", { name: "Status" }));
+    expect(within(option("Todo")).getByTestId("icon-todo")).toHaveAttribute("aria-hidden", "true");
+    expect(within(option("Done")).getByTestId("icon-done")).toBeInTheDocument();
+    // `unknown` has no entry in the map: no icon, no error.
+    expect(within(option("Backlog")).queryByTestId(/^icon-/)).not.toBeInTheDocument();
+    await user.click(option("Todo"));
+    const trigger = screen.getByRole("button", { name: "Status: Todo", hidden: true });
+    expect(within(trigger).getByTestId("icon-todo")).toBeInTheDocument();
   });
 
   it("clears a faceted filter with Clear filters", async () => {

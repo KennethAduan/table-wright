@@ -41,16 +41,34 @@ With a multi-sort, `aria-sort` is only set on the primary sort column. Other sor
 | `table` | `DataTableInstance<TData>` | From `useDataTable`. |
 | `filters` | `DataTableFilters` | From `useDataTable`. |
 | `searchColumn` | `string` | Column id of the search box, a `contains` rule written 300 ms after the last key. No search box without it. |
+| `optionIcons` | `Record<string, ComponentType>` | Icons for the faceted filters' options. The key is `meta.options[].icon`, the value a component such as a lucide icon. An option without a matching entry shows no icon. See [Option icons](#option-icons). |
 | `className` | `string` | Merged with `cn()`. |
 | `children` | `ReactNode` | Rendered at the end, for example the view options. |
 
 Builds the controls from column `meta`: one `DataTableFacetedFilter` per `enum` column with `meta.options`, one `DataTableDateFilter` per `date` column. A "Reset" button appears while the model has any rule (including a builder rule on the search column) or search text is pending; it clears every rule, keeps the sort and moves focus to the search box. A visible result count next to the filters ("24 results") is also the `role="status"` region, so screen readers hear it when it changes. Below 640px (`matchMedia`) the faceted and date filters move into one "Filters" drawer. Put [`DataTableAdvancedFilter`](#datatableadvancedfilter) in `children` for a rule builder.
 
+### Option icons
+
+`meta.options[].icon` is a plain string, so column meta stays data and core stays free of React. The toolbar maps that string to a component through `optionIcons`:
+
+```tsx
+import { Circle, Timer } from "lucide-react";
+
+const ICONS = { circle: Circle, timer: Timer }; // module scope
+
+// columns: meta: { kind: "enum", label: "Status", options: [{ value: "todo", label: "Todo", icon: "circle" }, …] }
+<DataTableToolbar table={table} filters={filters} optionIcons={ICONS} />
+```
+
+The icon shows beside the label in the filter list and inside the selected-value badges on the trigger. It is decorative (`aria-hidden`): the label is the name, so an option keeps its accessible name. Use the same map in your cells to show the same icon in the table. The rule builder's toggle buttons do not show option icons.
+
 ## DataTableFacetedFilter
 
 ```tsx
-<DataTableFacetedFilter filters={filters} column="status" title="Status" options={options} />
+<DataTableFacetedFilter filters={filters} column="status" title="Status" options={options} icons={ICONS} />
 ```
+
+`icons` is optional and works like the toolbar's `optionIcons`.
 
 An enum filter: a popover with a searchable, multi-select list and a count per option (client mode), the selected values as badges on the trigger, and "Clear filters". It writes an `in` rule. `DataTableFacetedList` is the list alone, which the drawer reuses.
 
@@ -106,7 +124,7 @@ Keyboard: "Add filter" moves focus to the new row's column select. Removing a ro
 header: ({ column }) => <DataTableColumnHeader column={column} title="Title" />
 ```
 
-A sort button. A click cycles none, ascending, descending. Its accessible name is "Sort by Title, ascending". Next to it, a **+** button adds the column to a multi-sort without a modifier key, so it works on touch: "Add Title to sort", then "Change Title to descending, keep other sorts", then "Remove Title from sort". Shift-click on the sort button still does the same. On hover and focus the **+** shows a tooltip: "Add to sort", "Reverse, keep other sorts", "Remove from sort".
+A sort button. Pass `align="end"` on numeric columns: the header is right-aligned over right-aligned numbers and the **+** button moves to its left (the tab order does not change). A click cycles none, ascending, descending. Its accessible name is "Sort by Title, ascending". Next to it, a **+** button adds the column to a multi-sort without a modifier key, so it works on touch: "Add Title to sort", then "Change Title to descending, keep other sorts", then "Remove Title from sort". Shift-click on the sort button still does the same. On hover and focus the **+** shows a tooltip: "Add to sort", "Reverse, keep other sorts", "Remove from sort".
 
 ## DataTablePagination
 

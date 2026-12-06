@@ -1,7 +1,7 @@
 import type { RowData } from "@tanstack/react-table";
 import { Button } from "@repo/ui-aria/components/button";
 import { cn } from "@repo/ui-aria/lib/utils";
-import { ChevronRight, MoveHorizontal } from "lucide-react";
+import { ChevronRight, Inbox, MoveHorizontal, SearchX } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { ariaSort, effectiveSortIds, sortPriority } from "../sort-state";
 import { selectedPageRows, selectionText } from "../selection";
@@ -9,12 +9,12 @@ import { useScrollEdges } from "../use-scroll-edges";
 import type { DataTableFilters, DataTableInstance } from "../use-data-table";
 
 const ROW =
-  "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted";
+  "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-primary/5";
 // React Aria's checkbox is a native input, so `[role=checkbox]` from shadcn's classes is `[data-slot=checkbox]` here.
 const HEAD =
-  "h-10 max-sm:h-11 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([data-slot=checkbox])]:pr-0";
+  "h-9 max-sm:h-11 px-2 text-left align-middle font-medium whitespace-nowrap text-muted-foreground aria-[sort=ascending]:text-foreground aria-[sort=descending]:text-foreground [&:has([data-slot=checkbox])]:pr-0";
 const CELL =
-  "p-2 max-sm:py-3 align-middle whitespace-nowrap [&:has([data-slot=checkbox])]:pr-0";
+  "px-2 py-1.5 max-sm:py-3 align-middle whitespace-nowrap [&:has([data-slot=checkbox])]:pr-0";
 
 interface DataTableProps<TData extends RowData> {
   table: DataTableInstance<TData>;
@@ -146,23 +146,27 @@ export function DataTable<TData extends RowData>({
                     <td
                       data-slot="table-cell"
                       colSpan={table.getVisibleLeafColumns().length}
-                      className={cn(CELL, "h-24 text-center")}
+                      className={cn(CELL, "h-32 text-center")}
                     >
-                      {filtered ? (
-                        <div className="flex flex-col items-center gap-2">
-                          <p>No rows match these filters</p>
+                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        {filtered ? (
+                          <SearchX aria-hidden className="size-6" />
+                        ) : (
+                          <Inbox aria-hidden className="size-6" />
+                        )}
+                        <p>{filtered ? "No rows match these filters" : "No results."}</p>
+                        {filtered && (
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
+                            className="text-foreground"
                             onPress={clearFilters}
                           >
                             Clear filters
                           </Button>
-                        </div>
-                      ) : (
-                        "No results."
-                      )}
+                        )}
+                      </div>
                     </td>
                   </tr>
                 )}

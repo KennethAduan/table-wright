@@ -8,15 +8,15 @@ import { selectColumn } from "@tablewright/react/data-table/base/data-table-sele
 import { DataTableToolbar } from "@tablewright/react/data-table/base/data-table-toolbar";
 import { DataTableViewOptions } from "@tablewright/react/data-table/base/data-table-view-options";
 import { useDataTable } from "@tablewright/react/data-table/use-data-table";
-import { makeColumns, tasks } from "../tasks-columns";
+import { OPTION_ICONS, makeColumns, tasks } from "../tasks-columns";
 import { TaskActions } from "./task-actions";
 import { useState } from "react";
 
 // Module scope: TanStack needs stable `data` and `columns`.
 const columns = makeColumns(
   selectColumn,
-  (title) =>
-    ({ column }) => <DataTableColumnHeader column={column} title={title} />,
+  (title, align) =>
+    ({ column }) => <DataTableColumnHeader column={column} title={title} align={align} />,
 );
 
 export function TasksTable() {
@@ -53,7 +53,7 @@ export function TasksTable() {
           />
         }
       >
-        <DataTableToolbar table={table} filters={filters} searchColumn="title">
+        <DataTableToolbar table={table} filters={filters} searchColumn="title" optionIcons={OPTION_ICONS}>
           <DataTableAdvancedFilter table={table} filters={filters} />
           <DataTableViewOptions table={table} />
         </DataTableToolbar>

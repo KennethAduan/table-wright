@@ -168,7 +168,7 @@ describe("add", () => {
     expect(npm).toEqual(["bun", "add", "--", "@tanstack/react-table@9.3.1", "lucide-react@1.87.0"]);
     // button exists in the project, so shadcn is not asked for it.
     expect(shadcn?.slice(shadcn.indexOf("add"))).toEqual([
-      "add", "--yes", "--", "badge", "calendar", "checkbox", "command", "drawer", "dropdown-menu", "input", "popover", "select", "skeleton", "table", "tooltip",
+      "add", "--yes", "--", "badge", "calendar", "checkbox", "command", "drawer", "dropdown-menu", "input-group", "popover", "select", "skeleton", "table", "tooltip",
     ]);
     expect(commands).toHaveLength(2);
   });

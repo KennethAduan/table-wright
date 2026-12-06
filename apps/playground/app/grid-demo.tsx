@@ -2,7 +2,7 @@
 
 import type { DataGrid as DataGridComponent } from "@tablewright/react/data-grid/base/data-grid";
 import { useDataGrid, type DataGridColumnDef } from "@tablewright/react/data-grid/use-data-grid";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 interface Row {
   id: number;
@@ -61,16 +61,35 @@ const columns: DataGridColumnDef<Row>[] = [
 // Module scope: a new `getRowId` rebuilds every row.
 const getRowId = (row: Row) => String(row.id);
 
+// New rows get an id no record has: the ids of `initial` are 0..99,999.
+const blank = (id: number): Row => ({ id, name: "", qty: null, status: "open", due: "", done: false });
+
 export function GridDemo({ DataGrid }: { DataGrid: typeof DataGridComponent }) {
   // Local demo state: edits show, a reload resets them.
   const [data, setData] = useState(initial);
+  const nextId = useRef(initial.length);
   const grid = useDataGrid({
     data,
     columns,
     getRowId,
-    // By record id, not row index: the rows can move before the edit lands.
-    onCellEdit: ({ row, columnId, value }) =>
-      setData((rows) => rows.map((r) => (r.id === row.id ? { ...r, [columnId]: value } : r))),
+    // One call per edit, paste or clear. By record id, not row index: the rows can move before the edit lands.
+    onCellsEdit: (edits) =>
+      setData((rows) => {
+        const changes = new Map<string, Record<string, unknown>>();
+        for (const { rowId, columnId, value } of edits) changes.set(rowId, { ...changes.get(rowId), [columnId]: value });
+        return rows.map((r) => {
+          const change = changes.get(String(r.id));
+          return change ? { ...r, ...change } : r;
+        });
+      }),
+    onRowInsert: (index) => {
+      const row = blank(nextId.current++); // outside the updater: React can run it twice
+      setData((rows) => [...rows.slice(0, index), row, ...rows.slice(index)]);
+    },
+    onRowsDelete: (deleted) => {
+      const ids = new Set(deleted.map((d) => d.rowId));
+      setData((rows) => rows.filter((r) => !ids.has(String(r.id))));
+    },
   });
   return <DataGrid grid={grid} label="100,000 rows by 50 columns" className="h-[70vh]" />;
 }

@@ -1,4 +1,4 @@
-import { memo, useMemo, type ComponentType, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useMemo, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { constructCell, FlexRender, type Column, type Row, type RowData } from "@tanstack/react-table";
 import { commitMove, isCellInRange, normalizeRange, type GridKeyAction } from "@tablewright/core";
 import { cn } from "@repo/ui-base/lib/utils";
@@ -32,8 +32,15 @@ export interface CellEditorProps {
   onCancel: () => void;
 }
 
+/** The context menu of one base, from its `data-grid-context-menu.tsx`. It wraps the grid and opens on a `contextmenu` event from a cell. */
+export interface DataGridContextMenuProps {
+  menu: DataGridInstance<RowData>["menu"];
+  children: ReactNode;
+}
+
 interface DataGridViewProps<TData extends RowData> extends DataGridProps<TData> {
   Editor: ComponentType<CellEditorProps>;
+  Menu: ComponentType<DataGridContextMenuProps>;
 }
 
 interface GridCellProps<TData extends RowData> {
@@ -173,9 +180,9 @@ const GridCell = memo(function GridCell<TData extends RowData>({
  * The Data Grid (WAI-ARIA grid pattern) with the cell editor injected: each base's `DataGrid` wraps it.
  * Rows and columns are virtualized; it does not fetch data. Left-to-right only (v0.1).
  */
-export function DataGridView<TData extends RowData>({ grid, label = "Data grid", className, Editor }: DataGridViewProps<TData>) {
+export function DataGridView<TData extends RowData>({ grid, label = "Data grid", className, Editor, Menu }: DataGridViewProps<TData>) {
   const { table, rows, headers, nav, rowHeight, scrollRef, rowVirtualizer, colVirtualizer, edit } = grid;
-  const { onKeyDown, onFocus, onBlur, select, onDoubleClick, setDraft, commit, cancel } = grid;
+  const { onKeyDown, onCopy, onPaste, onContextMenu, onFocus, onBlur, select, onDoubleClick, setDraft, commit, cancel } = grid;
   const range = normalizeRange(nav.range);
   const multi = range.top !== range.bottom || range.left !== range.right;
   const vRows = rowVirtualizer.getVirtualItems();
@@ -201,100 +208,105 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
 
   return (
     <div className="relative">
-      <div
-        ref={scrollRef}
-        role="grid"
-        dir="ltr"
-        aria-label={label}
-        aria-rowcount={rows.length + 1}
-        aria-colcount={headers.length}
-        aria-multiselectable="true"
-        data-slot="data-grid"
-        onKeyDown={onKeyDown}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        className={cn("relative h-[32rem] overflow-auto rounded-md border bg-background text-sm select-none", className)}
-      >
-        <div role="rowgroup" className="sticky top-0 z-10 bg-muted" style={{ width, height: rowHeight }}>
-          <div role="row" aria-rowindex={1} className="relative" style={{ width, height: rowHeight }}>
-            {vCols.map((vc) => {
-              const header = headers[vc.index];
-              return (
-                <div
-                  key={vc.key}
-                  role="columnheader"
-                  aria-colindex={vc.index + 1}
-                  className="absolute top-0 flex items-center truncate border-r border-b border-border px-2 font-medium text-muted-foreground"
-                  style={{ left: vc.start, width: vc.size, height: rowHeight }}
-                >
-                  {header && !header.isPlaceholder && <table.FlexRender header={header} />}
-                </div>
-              );
-            })}
+      <Menu menu={grid.menu}>
+        <div
+          ref={scrollRef}
+          role="grid"
+          dir="ltr"
+          aria-label={label}
+          aria-rowcount={rows.length + 1}
+          aria-colcount={headers.length}
+          aria-multiselectable="true"
+          data-slot="data-grid"
+          onKeyDown={onKeyDown}
+          onCopy={onCopy}
+          onPaste={onPaste}
+          onContextMenu={onContextMenu}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          className={cn("relative h-[32rem] overflow-auto rounded-md border bg-background text-sm select-none", className)}
+        >
+          <div role="rowgroup" className="sticky top-0 z-10 bg-muted" style={{ width, height: rowHeight }}>
+            <div role="row" aria-rowindex={1} className="relative" style={{ width, height: rowHeight }}>
+              {vCols.map((vc) => {
+                const header = headers[vc.index];
+                return (
+                  <div
+                    key={vc.key}
+                    role="columnheader"
+                    aria-colindex={vc.index + 1}
+                    className="absolute top-0 flex items-center truncate border-r border-b border-border px-2 font-medium text-muted-foreground"
+                    style={{ left: vc.start, width: vc.size, height: rowHeight }}
+                  >
+                    {header && !header.isPlaceholder && <table.FlexRender header={header} />}
+                  </div>
+                );
+              })}
+            </div>
           </div>
+          {rows.length > 0 && (
+            <div role="rowgroup" className="relative" style={{ width, height: rowVirtualizer.getTotalSize() }}>
+              {vRows.map((vr) => {
+                const row = rows[vr.index];
+                if (!row) return null;
+                return (
+                  <div
+                    key={row.id}
+                    role="row"
+                    aria-rowindex={vr.index + 2}
+                    className="absolute top-0 left-0"
+                    style={{ width, height: rowHeight, transform: `translateY(${vr.start - rowHeight}px)` }}
+                  >
+                    {vCols.map((vc) => {
+                      const column = columns[vc.index];
+                      if (!column) return null;
+                      const at = { row: vr.index, col: vc.index };
+                      const selected = isCellInRange(nav.range, at);
+                      const edges =
+                        selected && multi
+                          ? [
+                              at.row === range.top && "top",
+                              at.row === range.bottom && "bottom",
+                              at.col === range.left && "left",
+                              at.col === range.right && "right",
+                            ]
+                              .filter(Boolean)
+                              .join(" ")
+                          : "";
+                      return (
+                        <GridCell
+                          key={vc.key}
+                          row={row}
+                          column={column}
+                          rowIndex={at.row}
+                          colIndex={at.col}
+                          left={vc.start}
+                          width={vc.size}
+                          height={rowHeight}
+                          active={nav.active.row === at.row && nav.active.col === at.col}
+                          selected={selected}
+                          edges={edges}
+                          draft={
+                            edit.status === "editing" && edit.cell.row === at.row && edit.cell.col === at.col
+                              ? (edit.draft as string)
+                              : undefined
+                          }
+                          Editor={Editor}
+                          select={select}
+                          onDoubleClick={onDoubleClick}
+                          setDraft={setDraft}
+                          commit={commit}
+                          cancel={cancel}
+                        />
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-        {rows.length > 0 && (
-          <div role="rowgroup" className="relative" style={{ width, height: rowVirtualizer.getTotalSize() }}>
-            {vRows.map((vr) => {
-              const row = rows[vr.index];
-              if (!row) return null;
-              return (
-                <div
-                  key={row.id}
-                  role="row"
-                  aria-rowindex={vr.index + 2}
-                  className="absolute top-0 left-0"
-                  style={{ width, height: rowHeight, transform: `translateY(${vr.start - rowHeight}px)` }}
-                >
-                  {vCols.map((vc) => {
-                    const column = columns[vc.index];
-                    if (!column) return null;
-                    const at = { row: vr.index, col: vc.index };
-                    const selected = isCellInRange(nav.range, at);
-                    const edges =
-                      selected && multi
-                        ? [
-                            at.row === range.top && "top",
-                            at.row === range.bottom && "bottom",
-                            at.col === range.left && "left",
-                            at.col === range.right && "right",
-                          ]
-                            .filter(Boolean)
-                            .join(" ")
-                        : "";
-                    return (
-                      <GridCell
-                        key={vc.key}
-                        row={row}
-                        column={column}
-                        rowIndex={at.row}
-                        colIndex={at.col}
-                        left={vc.start}
-                        width={vc.size}
-                        height={rowHeight}
-                        active={nav.active.row === at.row && nav.active.col === at.col}
-                        selected={selected}
-                        edges={edges}
-                        draft={
-                          edit.status === "editing" && edit.cell.row === at.row && edit.cell.col === at.col
-                            ? (edit.draft as string)
-                            : undefined
-                        }
-                        Editor={Editor}
-                        select={select}
-                        onDoubleClick={onDoubleClick}
-                        setDraft={setDraft}
-                        commit={commit}
-                        cancel={cancel}
-                      />
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      </Menu>
       {rows.length === 0 && (
         <p
           className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center text-muted-foreground"

@@ -543,7 +543,7 @@ Order only; no dates yet.
 - [x] `core/clipboard`: TSV copy/paste
 - [x] `use-data-grid` hook + virtualization (rows + columns)
 - [x] Cell editors: text, number, select, date, checkbox
-- [ ] Context menu: copy, paste, clear, insert/delete row
+- [x] Context menu: copy, paste, clear, insert/delete row
 - [ ] Perf benchmarks hit §14 budgets
 - [ ] e2e keyboard suite + axe
 

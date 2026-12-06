@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -6,8 +6,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as ariaGrid from "./aria/data-grid";
 import * as baseGrid from "./base/data-grid";
 import * as radixGrid from "./radix/data-grid";
-import { parseDraft } from "./edit-value";
-import { useDataGrid, type DataGridColumnDef } from "./use-data-grid";
+import { parseDraft, parseText, toText } from "./edit-value";
+import { useDataGrid, type CellEdit, type DataGridColumnDef, type RowRef } from "./use-data-grid";
 
 // jsdom has no `inert`. Chrome ignores `focus()` on an inert element, and React Aria's popover makes the rest of the
 // page inert until a passive effect lifts it. Hoisted: React Aria reads `'inert' in HTMLElement.prototype` on import.
@@ -583,7 +583,8 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
         data,
         columns: personColumns,
         getRowId: idOf,
-        onCellEdit: (e) => {
+        onCellsEdit: ([e]) => {
+          if (!e) return;
           onEdit(e);
           setData((rows) => rows.map((r) => (r.id === (e.row as Person).id ? { ...r, [e.columnId]: e.value } : r)));
         },
@@ -839,7 +840,8 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
           data,
           columns,
           getRowId: idOf,
-          onCellEdit: (e) => {
+          onCellsEdit: ([e]) => {
+            if (!e) return;
             onEdit(e);
             if (api.focusOutside) outside.current?.focus();
             setData((rows) => rows.map((r) => (r.id === (e.row as Person).id ? { ...r, [e.columnId]: e.value } : r)));
@@ -908,7 +910,7 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
         expect(onEdit).not.toHaveBeenCalled();
       });
 
-      it("writes once when onCellEdit moves focus outside, and does not pull focus back", async () => {
+      it("writes once when onCellsEdit moves focus outside, and does not pull focus back", async () => {
         const { user, onEdit } = live();
         api.focusOutside = true;
         await edit(user);
@@ -1069,9 +1071,9 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
         });
 
         // A select writes at once, while its popup is still mounted (a deferred write could be lost if the
-        // grid unmounts). Radix and React Aria trap focus in the popup, so a focus move in `onCellEdit` may be
+        // grid unmounts). Radix and React Aria trap focus in the popup, so a focus move in `onCellsEdit` may be
         // undone by the popup: that is documented, not asserted. The write happens exactly once.
-        it("writes a select commit once when onCellEdit moves focus", async () => {
+        it("writes a select commit once when onCellsEdit moves focus", async () => {
           const { user, onEdit } = live();
           api.focusOutside = true;
           await openSelect(user);
@@ -1240,8 +1242,10 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
               data,
               columns: cols,
               getRowId: bigRowId,
-              onCellEdit: ({ row, value }) =>
-                setData((rows) => rows.map((r) => (r.id === (row as Big).id ? { ...r, name: value as string } : r))),
+              onCellsEdit: ([edit]) => {
+                const { row, value } = edit!;
+                setData((rows) => rows.map((r) => (r.id === (row as Big).id ? { ...r, name: value as string } : r)));
+              },
             });
             return <DataGrid grid={grid} />;
           }
@@ -1257,6 +1261,666 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
       });
     });
 
+  });
+
+  describe("clipboard and context menu", () => {
+    interface P { id: number; ro: string; name: string; qty: number | null; status: string; due: string; done: boolean }
+    const rows5 = (): P[] =>
+      Array.from({ length: 5 }, (_, id) => ({ id, ro: `r${id}`, name: `n${id}`, qty: id, status: "open", due: "2026-01-02", done: false }));
+    const cols: DataGridColumnDef<P>[] = [
+      { accessorKey: "ro", header: "RO", size: 100 },
+      { accessorKey: "name", header: "Name", size: 100, meta: { editor: "text" } },
+      { accessorKey: "qty", header: "Qty", size: 100, meta: { editor: "number" } },
+      {
+        accessorKey: "status",
+        header: "Status",
+        size: 100,
+        meta: { editor: "select", options: [{ label: "Open", value: "open" }, { label: "Done", value: "done" }] },
+      },
+      { accessorKey: "due", header: "Due", size: 100, meta: { editor: "date" } },
+      { accessorKey: "done", header: "Done", size: 100, meta: { editor: "checkbox" } },
+    ];
+    // Grid columns (1-based, like `cell`): 1 RO, 2 text, 3 number, 4 select, 5 date, 6 checkbox. Data row 0 is row 2.
+    const [RO, TEXT, NUM, , , CHECK] = [1, 2, 3, 4, 5, 6];
+
+    interface Spies { onEdits: (e: CellEdit<P>[]) => void; onInsert?: (i: number) => void; onDelete?: (r: RowRef<P>[]) => void; columns?: DataGridColumnDef<P>[] }
+    function Host({ onEdits, onInsert, onDelete, columns = cols }: Spies) {
+      const [data, setData] = useState(rows5);
+      const [cols, setCols] = useState(columns);
+      const grid = useDataGrid({
+        data,
+        columns: cols,
+        getRowId: idOf,
+        onCellsEdit: (edits) => {
+          onEdits(edits);
+          setData((prev) => prev.map((r) => {
+            const mine = edits.filter((e) => e.rowId === String(r.id));
+            return mine.length ? { ...r, ...Object.fromEntries(mine.map((e) => [e.columnId, e.value])) } : r;
+          }));
+        },
+        onRowInsert: onInsert,
+        onRowsDelete: onDelete,
+      });
+      return (
+        <>
+          <button onClick={() => setData((prev) => [...prev].reverse())}>Reverse</button>
+          <button onClick={() => setData((prev) => [prev[0]!, prev[2]!, prev[1]!, ...prev.slice(3)])}>Swap rows</button>
+          <button onClick={() => setCols((prev) => [prev[0]!, prev[1]!, prev[3]!, prev[2]!, ...prev.slice(4)])}>Swap columns</button>
+          <button onClick={() => setData((prev) => prev.map((r) => (r.id === 4 ? { ...r, ro: "other" } : r)))}>Touch last row</button>
+          <button onClick={() => setData((prev) => prev.slice(0, -1))}>Drop last row</button>
+          <DataGrid grid={grid} label="People" />
+        </>
+      );
+    }
+    const setup = (menu: { insert?: boolean; del?: boolean; columns?: DataGridColumnDef<P>[] } = { insert: true, del: true }) => {
+      const onEdits = vi.fn();
+      const onInsert = vi.fn();
+      const onDelete = vi.fn();
+      const view = render(<Host onEdits={onEdits} onInsert={menu.insert ? onInsert : undefined} onDelete={menu.del ? onDelete : undefined} columns={menu.columns} />);
+      return { onEdits, onInsert, onDelete, user: userEvent.setup(), ...view };
+    };
+    const copied = (el: Element) => {
+      const setData = vi.fn();
+      fireEvent.copy(el, { clipboardData: { setData } });
+      return setData;
+    };
+    const editing = () => document.querySelectorAll("[data-editing]");
+    const input = () => screen.getByRole("textbox") as HTMLInputElement;
+    const paste = (el: Element, text: string) => fireEvent.paste(el, { clipboardData: { getData: () => text } });
+    const edits = (spy: ReturnType<typeof vi.fn>, call = 0) =>
+      (spy.mock.calls[call]![0] as CellEdit<P>[]).map((e) => [e.rowIndex, e.columnId, e.value]);
+
+    describe("copy", () => {
+      it("copies the range as tab-separated text of what each cell shows", async () => {
+        const { user } = setup();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Shift>}{ArrowDown}{ArrowRight}{/Shift}");
+        const set = copied(cell(2, TEXT));
+        expect(set).toHaveBeenCalledWith("text/plain", "n0\t0\nn1\t1\n");
+      });
+
+      it("writes the select label, the date and a TRUE / FALSE checkbox; a read-only cell its value", async () => {
+        const { user } = setup();
+        await user.click(cell(2, RO));
+        await user.keyboard("{Shift>}{ArrowRight>5/}{/Shift}");
+        expect(copied(cell(2, RO))).toHaveBeenCalledWith("text/plain", "r0\tn0\t0\tOpen\t2026-01-02\tFALSE\n");
+      });
+
+      it("prevents the default copy, and does nothing while editing", async () => {
+        const { user } = setup();
+        await user.click(cell(2, TEXT));
+        const event = createEvent.copy(cell(2, TEXT), { clipboardData: { setData: vi.fn() } });
+        fireEvent(cell(2, TEXT), event);
+        expect(event.defaultPrevented).toBe(true);
+        await user.keyboard("{Enter}");
+        expect(copied(input())).not.toHaveBeenCalled();
+      });
+
+      it("copies a select's value as is when no option has it, and uses a column's toText", async () => {
+        const columns: DataGridColumnDef<P>[] = [
+          { accessorKey: "qty", header: "Qty", size: 100, meta: { editor: "number", toText: (v, row) => `${(row as P).name}:$${v}` } },
+          { accessorKey: "status", header: "Status", size: 100, meta: { editor: "select", options: [{ label: "Done", value: "done" }] } },
+        ];
+        const { user } = setup({ columns });
+        await user.click(cell(2, 1));
+        await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+        expect(copied(cell(2, 1))).toHaveBeenCalledWith("text/plain", "n0:$0\topen\n");
+      });
+
+      it("leaves copy and paste in an input of a custom header to the browser", async () => {
+        const columns: DataGridColumnDef<P>[] = [
+          { accessorKey: "name", header: () => <input aria-label="Filter" />, size: 100, meta: { editor: "text" } },
+        ];
+        const { user, onEdits } = setup({ columns });
+        await user.click(cell(2, 1));
+        const filter = screen.getByLabelText("Filter");
+        const setData = vi.fn();
+        const copy = createEvent.copy(filter, { clipboardData: { setData } });
+        fireEvent(filter, copy);
+        expect(copy.defaultPrevented).toBe(false);
+        expect(setData).not.toHaveBeenCalled();
+        const pasted = createEvent.paste(filter, { clipboardData: { getData: () => "x" } });
+        fireEvent(filter, pasted);
+        expect(pasted.defaultPrevented).toBe(false);
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("paste", () => {
+      it("pastes a block at the top-left of the range and selects what it covered", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(3, TEXT));
+        paste(cell(3, TEXT), "a\t10\nb\t20\n");
+        expect(onEdits).toHaveBeenCalledTimes(1);
+        expect(edits(onEdits)).toEqual([[1, "name", "a"], [1, "qty", 10], [2, "name", "b"], [2, "qty", 20]]);
+        expect(selected().sort()).toEqual(["3,2", "3,3", "4,2", "4,3"]);
+        expect(cell(3, TEXT)).toHaveAttribute("data-active");
+      });
+
+      it("cuts off what does not fit", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(6, CHECK)); // data row 4: the last row, the last column
+        paste(cell(6, CHECK), "yes\tx\nno\ty\n");
+        expect(edits(onEdits)).toEqual([[4, "done", true]]);
+        expect(selected()).toEqual(["6,6"]);
+      });
+
+      it("skips read-only columns and invalid values, and writes the rest in one call", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(2, RO));
+        paste(cell(2, RO), "x\ty\tabc\tbogus\t2026-02-30\tmaybe\nx\tz\t7\tDone\t2026-03-04\t1\n");
+        expect(onEdits).toHaveBeenCalledTimes(1);
+        expect(edits(onEdits)).toEqual([[0, "name", "y"], [1, "name", "z"], [1, "qty", 7], [1, "status", "done"], [1, "due", "2026-03-04"], [1, "done", true]]);
+      });
+
+      it("skips a date that is no day at all (month 13) and still writes the rest", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(2, TEXT));
+        expect(() => paste(cell(2, TEXT), "x\t5\tdone\t2026-13-01\ttrue\n")).not.toThrow();
+        expect(onEdits).toHaveBeenCalledTimes(1);
+        expect(edits(onEdits)).toEqual([[0, "name", "x"], [0, "qty", 5], [0, "status", "done"], [0, "done", true]]);
+      });
+
+      it("skips values that did not change", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(2, TEXT));
+        paste(cell(2, TEXT), "n0\t0.0\n");
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+
+      it("fills the whole range with a single value", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Shift>}{ArrowDown}{ArrowDown}{ArrowRight}{/Shift}");
+        paste(cell(2, TEXT), "z\n");
+        expect(edits(onEdits)).toEqual([[0, "name", "z"], [1, "name", "z"], [2, "name", "z"]]); // "z" is no number
+        expect(selected()).toHaveLength(6); // the selection stays
+      });
+
+      it("ignores a paste while editing, and empty text", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Enter}");
+        const event = createEvent.paste(input(), { clipboardData: { getData: () => "q" } });
+        fireEvent(input(), event);
+        expect(event.defaultPrevented).toBe(false); // the input pastes it
+        await user.keyboard("{Escape}");
+        paste(cell(2, TEXT), "");
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("clear", () => {
+      it("clears every editable cell of a range in one call", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(2, RO));
+        await user.keyboard("{Shift>}{ArrowDown}{ArrowRight>6/}{/Shift}{Delete}");
+        expect(onEdits).toHaveBeenCalledTimes(1);
+        // qty 0 and name -> empty; status -> none; due -> none; the checkbox is already false (unchanged).
+        expect(edits(onEdits)).toEqual([
+          [0, "name", ""], [1, "name", ""], [0, "qty", null], [1, "qty", null],
+          [0, "status", null], [1, "status", null], [0, "due", null], [1, "due", null],
+        ]);
+        expect(cell(2, TEXT)).toHaveTextContent("");
+        expect(editing()).toHaveLength(0);
+        await user.keyboard("{Backspace}");
+        expect(onEdits).toHaveBeenCalledTimes(1); // nothing left to clear
+      });
+
+      it("clears with Backspace too", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Shift>}{ArrowDown}{/Shift}{Backspace}");
+        expect(edits(onEdits)).toEqual([[0, "name", ""], [1, "name", ""]]);
+      });
+
+      it("keeps a single cell's Delete: it opens the editor, emptied", async () => {
+        const { user, onEdits } = setup();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Delete}");
+        expect(cell(2, TEXT)).toHaveAttribute("data-editing", "true");
+        expect(input()).toHaveValue("");
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("context menu", () => {
+      let writeText: ReturnType<typeof vi.fn>;
+      let readText: ReturnType<typeof vi.fn>;
+      // After `userEvent.setup()`, which installs a clipboard stub of its own.
+      const setupMenu = (menu?: { insert?: boolean; del?: boolean; columns?: DataGridColumnDef<P>[] }) => {
+        const result = setup(menu);
+        writeText = vi.fn().mockResolvedValue(undefined);
+        readText = vi.fn().mockResolvedValue("p\t5\n");
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText, readText } });
+        return result;
+      };
+      // The open menu hides the grid from the accessibility tree: read the DOM.
+      const domCell = (row: number, col: number) =>
+        document.querySelector(`[role=row][aria-rowindex="${row}"] > [role=gridcell][aria-colindex="${col}"]`) as HTMLElement;
+      const domSelected = () => [...document.querySelectorAll("[role=gridcell][aria-selected=true]")].map(at);
+
+      const item = (name: RegExp) => screen.findByRole("menuitem", { name });
+      const disabled = (el: HTMLElement) => el.hasAttribute("data-disabled") || el.getAttribute("aria-disabled") === "true";
+      const open = async (el: Element) => {
+        fireEvent.contextMenu(el, { clientX: 20, clientY: 20 });
+        return screen.findByRole("menu");
+      };
+
+      it("opens on a right click, with the actions and shortcut hints", async () => {
+        setupMenu();
+        await open(cell(2, TEXT));
+        for (const name of [/^Copy/, /^Paste/, /^Clear/, /^Insert row above/, /^Insert row below/, /^Delete row$/]) {
+          expect(await item(name)).toBeInTheDocument();
+        }
+        expect(await item(/^Copy/)).toHaveTextContent(/(Ctrl\+|⌘)C/);
+      });
+
+      it("selects the clicked cell when it is outside the range, and keeps a range it is inside", async () => {
+        const { user } = setupMenu();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+        await open(cell(3, TEXT)); // inside
+        expect(domSelected().sort()).toEqual(["2,2", "3,2"]);
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await open(cell(5, NUM)); // outside
+        expect(domSelected()).toEqual(["5,3"]);
+        expect(domCell(5, 3)).toHaveAttribute("data-active");
+      });
+
+      it("leaves the browser's menu to the header", async () => {
+        setupMenu();
+        const header = screen.getAllByRole("columnheader")[0]!;
+        const event = createEvent.contextMenu(header);
+        fireEvent(header, event);
+        expect(event.defaultPrevented).toBe(false);
+        expect(screen.queryByRole("menu")).toBeNull();
+      });
+
+      it("opens from the keyboard: Shift+F10 and the menu key", async () => {
+        const { user } = setupMenu();
+        await user.click(cell(3, NUM));
+        await user.keyboard("{Shift>}{F10}{/Shift}");
+        expect(await screen.findByRole("menu")).toBeInTheDocument();
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(cell(3, NUM)).toHaveFocus());
+        await user.keyboard("{ContextMenu}");
+        expect(await screen.findByRole("menu")).toBeInTheDocument();
+      });
+
+      it("gives focus back to the active cell when it closes", async () => {
+        const { user } = setupMenu();
+        await user.click(cell(3, NUM));
+        await user.keyboard("{Shift>}{F10}{/Shift}");
+        await screen.findByRole("menu");
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(cell(3, NUM)).toHaveFocus());
+      });
+
+      it("gives focus back after an action", async () => {
+        const { user } = setupMenu();
+        await user.click(cell(3, NUM));
+        await open(cell(3, NUM));
+        await user.click(await item(/^Copy/));
+        await waitFor(() => expect(cell(3, NUM)).toHaveFocus());
+      });
+
+      it("Copy writes the range to the clipboard", async () => {
+        const { user } = setupMenu();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Copy/));
+        expect(writeText).toHaveBeenCalledWith("n0\nn1\n");
+      });
+
+      // A delayed read: the user keeps working while the browser asks for permission.
+      const pending = () => {
+        let resolve!: (text: string) => void;
+        readText.mockReturnValue(new Promise<string>((r) => (resolve = r)));
+        return (text: string) => act(async () => resolve(text));
+      };
+
+      it("pastes where Paste was chosen, not where the selection moved meanwhile", async () => {
+        const { user, onEdits } = setupMenu();
+        const resolve = pending();
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await user.click(cell(4, TEXT)); // the user moves on to row C while the read is pending
+        await resolve("late\n");
+        expect(edits(onEdits)).toEqual([[0, "name", "late"]]); // it lands on row A, not on C
+        expect(domSelected()).toEqual(["4,2"]); // and does not drag the selection back
+      });
+
+      it("pastes into the same record when the selection did not move", async () => {
+        const { user, onEdits } = setupMenu();
+        const resolve = pending();
+        await open(cell(3, TEXT));
+        await user.click(await item(/^Paste/));
+        await resolve("late\n");
+        expect(edits(onEdits)).toEqual([[1, "name", "late"]]);
+      });
+
+      it("drops a delayed paste when the rows moved under its cell, or the grid is gone", async () => {
+        const { user, onEdits, unmount } = setupMenu();
+        let resolve = pending();
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await user.click(screen.getByRole("button", { name: "Reverse" })); // row 0 is now another record
+        await resolve("late\n");
+        expect(onEdits).not.toHaveBeenCalled();
+
+        resolve = pending();
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        unmount();
+        await resolve("later\n");
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+
+      it("drops a delayed paste when a row under any destination moved, not only the first", async () => {
+        const { user, onEdits } = setupMenu();
+        const resolve = pending();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Shift>}{ArrowDown}{/Shift}"); // rows A, B
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await user.click(screen.getByRole("button", { name: "Swap rows" })); // [A, B, C] -> [A, C, B]
+        await resolve("a\nb\n");
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+
+      it("drops a delayed paste when a destination row was deleted, not a partial write", async () => {
+        const { user, onEdits } = setupMenu();
+        const resolve = pending();
+        await open(cell(5, TEXT)); // row index 3; the block also covers index 4, the last row
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await user.click(screen.getByRole("button", { name: "Drop last row" }));
+        await resolve("a\nb\n");
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+
+      it("drops a delayed paste when a column right of the anchor moved", async () => {
+        const { user, onEdits } = setupMenu();
+        const resolve = pending();
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await user.click(screen.getByRole("button", { name: "Swap columns" })); // qty and status trade places
+        await resolve("a\tdone\n");
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+
+      it("still pastes a delayed block when an unrelated update leaves its destinations in place", async () => {
+        const { user, onEdits } = setupMenu();
+        const resolve = pending();
+        await user.click(cell(2, TEXT));
+        await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await user.click(screen.getByRole("button", { name: "Touch last row" }));
+        await resolve("a\nb\n");
+        expect(edits(onEdits)).toEqual([[0, "name", "a"], [1, "name", "b"]]);
+      });
+
+      it("leaves a nested grid's copy, paste and menu to that grid", async () => {
+        const inner = () => (
+          <div role="grid" aria-label="Inner">
+            <div role="row" aria-rowindex={2}>
+              <div role="gridcell" aria-colindex={1} data-testid="inner">x</div>
+            </div>
+          </div>
+        );
+        const nested: DataGridColumnDef<P>[] = [{ accessorKey: "ro", header: "RO", size: 100, cell: inner }, cols[1]!];
+        const { user, onEdits } = setupMenu({ columns: nested });
+        await user.click(cell(2, 2));
+        const target = screen.getAllByTestId("inner")[0]!;
+        const setData = vi.fn();
+        const copy = createEvent.copy(target, { clipboardData: { setData } });
+        fireEvent(target, copy);
+        expect(copy.defaultPrevented).toBe(false);
+        expect(setData).not.toHaveBeenCalled();
+        const pasted = createEvent.paste(target, { clipboardData: { getData: () => "q" } });
+        fireEvent(target, pasted);
+        expect(pasted.defaultPrevented).toBe(false);
+        expect(onEdits).not.toHaveBeenCalled();
+        fireEvent.contextMenu(target, { clientX: 20, clientY: 20 });
+        expect(screen.queryByRole("menu")).toBeNull();
+      });
+
+      it("leaves a right click on a nested grid's header to that grid", async () => {
+        const inner = () => (
+          <div role="grid" aria-label="Inner">
+            <div role="row">
+              <div role="columnheader" data-testid="inner-header">H</div>
+            </div>
+          </div>
+        );
+        const nested: DataGridColumnDef<P>[] = [{ accessorKey: "ro", header: "RO", size: 100, cell: inner }, cols[1]!];
+        setupMenu({ columns: nested });
+        fireEvent.contextMenu(screen.getAllByTestId("inner-header")[0]!, { clientX: 20, clientY: 20 });
+        await act(() => new Promise<void>((done) => setTimeout(done, 50)));
+        expect(screen.queryByRole("menu")).toBeNull();
+      });
+
+      // A pending touch on the header must not veto a later keyboard menu (Radix keeps the pressed target).
+      it.skipIf(base !== "radix")("opens from the keyboard after a touch that landed outside a cell", async () => {
+        const { user } = setupMenu();
+        await user.click(cell(3, NUM));
+        fireEvent.pointerDown(screen.getAllByRole("columnheader")[0]!, { pointerType: "touch" });
+        await user.keyboard("{Shift>}{F10}{/Shift}");
+        expect(await screen.findByRole("menu")).toBeInTheDocument();
+      });
+
+      // jsdom has no layout, so a transformed ancestor cannot be simulated. The mechanism: React Aria gets the pointer
+      // rectangle itself (`getTargetRect`), so the position never depends on where the anchor element sits.
+      it.skipIf(base !== "aria")("positions the menu at the pointer, whatever the anchor's own box", async () => {
+        setupMenu();
+        const menu = await open(cell(2, TEXT));
+        const popover = menu.closest("[data-slot=context-menu-content]") as HTMLElement;
+        expect(popover.style.left).toBe("20px");
+      });
+
+      it("gives focus back to the active cell, not to an outside button, when Escape closes the menu", async () => {
+        const { user } = setupMenu();
+        await user.click(cell(3, NUM));
+        screen.getByRole("button", { name: "Reverse" }).focus();
+        await open(cell(3, NUM));
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(cell(3, NUM)).toHaveFocus());
+      });
+
+      it("focuses an item by typing its first letter", async () => {
+        const { user } = setupMenu();
+        const menu = await open(cell(2, TEXT));
+        await waitFor(() => expect(menu).toContainElement(document.activeElement as HTMLElement)); // focus moves in a frame later
+        await user.keyboard("p");
+        await waitFor(() => expect(screen.getByRole("menuitem", { name: /^Paste/ })).toHaveFocus());
+      });
+
+      it("has no stray button in the accessibility tree", async () => {
+        setupMenu();
+        await open(cell(2, TEXT));
+        expect(screen.queryAllByRole("button", { name: "" })).toHaveLength(0);
+      });
+
+      // jsdom has no layout: check the class. React Aria's popover is as wide as its (zero-size) anchor by default,
+      // so "Insert row above" wrapped; the other bases size to their content.
+      it.skipIf(base !== "aria")("sizes to its content", async () => {
+        setupMenu();
+        const menu = await open(cell(2, TEXT));
+        expect(menu.closest("[data-slot=context-menu-content]")?.className).toMatch(/\bw-auto\b/);
+      });
+
+      // Base UI and Radix open on a long press through their own touch handlers. React Aria has none: its menu opens
+      // from the `contextmenu` event only (Android sends one on a long press).
+      it.skipIf(base === "aria")("a long press acts on the pressed cell, not on the previous selection", async () => {
+        const { user, onDelete } = setupMenu();
+        await user.click(cell(2, TEXT));
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        try {
+          const target = cell(4, TEXT);
+          const point = { clientX: 20, clientY: 20 };
+          if (base === "base") fireEvent.touchStart(target, { touches: [point] });
+          else fireEvent.pointerDown(target, { pointerType: "touch", ...point });
+          await act(async () => void vi.advanceTimersByTime(800));
+        } finally {
+          vi.useRealTimers();
+        }
+        await user.click(await screen.findByRole("menuitem", { name: /^Delete row$/ }));
+        expect(onDelete).toHaveBeenCalledWith([expect.objectContaining({ rowIndex: 2, rowId: "2" })]);
+      });
+
+      it("Paste reads the clipboard and writes in one call", async () => {
+        const { user, onEdits } = setupMenu();
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(onEdits).toHaveBeenCalledTimes(1));
+        expect(edits(onEdits)).toEqual([[0, "name", "p"], [0, "qty", 5]]);
+      });
+
+      it("disables Paste when the clipboard read is refused (the API stays there), and survives it", async () => {
+        const { user, onEdits } = setupMenu();
+        let refuse!: () => void;
+        readText.mockReturnValue(new Promise((_, reject) => (refuse = () => reject(new DOMException("denied", "NotAllowedError")))));
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Paste/));
+        await waitFor(() => expect(readText).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await open(cell(2, TEXT)); // opening resets the flag; the refusal arrives while the menu is open
+        expect(disabled(await item(/^Paste/))).toBe(false);
+        await act(async () => refuse());
+        expect(disabled(await item(/^Paste/))).toBe(true);
+        expect(onEdits).not.toHaveBeenCalled();
+      });
+
+      it("Clear writes the empty values; it is disabled when nothing in the range is editable", async () => {
+        const { user, onEdits } = setupMenu();
+        await open(cell(2, TEXT));
+        await user.click(await item(/^Clear/));
+        expect(edits(onEdits)).toEqual([[0, "name", ""]]); // a single cell is cleared directly, no editor
+        expect(editing()).toHaveLength(0);
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await open(cell(2, RO));
+        expect(disabled(await item(/^Clear/))).toBe(true);
+      });
+
+      it("inserts above and below the active row", async () => {
+        const { user, onInsert } = setupMenu();
+        await user.click(cell(3, TEXT)); // data row 1
+        await open(cell(3, TEXT));
+        await user.click(await item(/^Insert row above/));
+        expect(onInsert).toHaveBeenLastCalledWith(1);
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        await open(cell(3, TEXT));
+        await user.click(await item(/^Insert row below/));
+        expect(onInsert).toHaveBeenLastCalledWith(2);
+      });
+
+      it("deletes the rows of the selection by id", async () => {
+        const { user, onDelete } = setupMenu();
+        await user.click(cell(3, TEXT));
+        await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+        await open(cell(3, TEXT));
+        await user.click(await item(/^Delete 2 rows$/));
+        expect(onDelete).toHaveBeenCalledWith([
+          expect.objectContaining({ rowIndex: 1, rowId: "1", row: expect.objectContaining({ name: "n1" }) }),
+          expect.objectContaining({ rowIndex: 2, rowId: "2" }),
+        ]);
+      });
+
+      it("hides insert and delete without their callbacks", async () => {
+        setupMenu({});
+        await open(cell(2, TEXT));
+        await item(/^Copy/);
+        expect(screen.queryByRole("menuitem", { name: /Insert row/ })).toBeNull();
+        expect(screen.queryByRole("menuitem", { name: /Delete/ })).toBeNull();
+      });
+    });
+
+    describe("100k rows", () => {
+      interface Big { id: number; [k: string]: string | number }
+      let built = 0;
+      const bigId = (row: Big) => {
+        built += 1;
+        return String(row.id);
+      };
+      const bigCols: DataGridColumnDef<Big>[] = Array.from({ length: 10 }, (_, c) => ({
+        accessorKey: `c${c}`,
+        header: `C${c}`,
+        size: 100,
+        meta: { editor: "text" as const },
+      }));
+      const big: Big[] = Array.from({ length: ROWS }, (_, id) => ({ id, ...Object.fromEntries(Array.from({ length: 10 }, (_, c) => [`c${c}`, "-"])) }));
+
+      // The count of calls, not the time: the 200 ms budget is measured by the benchmark suite (slice 5).
+      it("pastes 1,000 x 10 in one onCellsEdit call and builds only the 1,000 changed rows", () => {
+        const onEdits = vi.fn();
+        function BigHost() {
+          const [data, setData] = useState(big);
+          const grid = useDataGrid({
+            data,
+            columns: bigCols,
+            getRowId: bigId,
+            onCellsEdit: (batch) => {
+              onEdits(batch);
+              setData((prev) => {
+                const next = prev.slice();
+                for (const e of batch) next[e.rowIndex] = { ...next[e.rowIndex]!, [e.columnId]: e.value as string };
+                return next;
+              });
+            },
+          });
+          return <DataGrid grid={grid} />;
+        }
+        render(<BigHost />);
+        fireEvent.click(cell(2, 1));
+        const text = Array.from({ length: 1000 }, (_, r) => Array.from({ length: 10 }, (_, c) => `v${r}-${c}`).join("\t")).join("\n");
+        built = 0;
+        paste(cell(2, 1), text);
+        expect(onEdits).toHaveBeenCalledTimes(1);
+        expect(onEdits.mock.calls[0]![0]).toHaveLength(10_000);
+        expect(built).toBe(1000);
+        expect(cell(2, 1)).toHaveTextContent("v0-0");
+        expect(cell(11, 5)).toHaveTextContent("v9-4");
+      });
+    });
+  });
+});
+
+describe("clipboard text of values", () => {
+  const select = (options: { value: string; label: string }[]) => ({ editor: "select" as const, options });
+
+  it("copies a select label only when pasting that label gives the same option back", () => {
+    const options = [{ value: "a", label: "b" }, { value: "b", label: "c" }, { value: "x", label: "Same" }, { value: "y", label: "Same" }];
+    const meta = select(options);
+    expect(toText(meta, "a", {})).toBe("a"); // "b" would paste as the option whose value is "b"
+    expect(toText(meta, "b", {})).toBe("c");
+    expect(toText(meta, "y", {})).toBe("y"); // "Same" would paste as x
+    expect(toText(meta, "x", {})).toBe("Same"); // the first of two equal labels does round-trip
+    expect(toText(select([{ value: "o", label: "Open" }]), "o", {})).toBe("Open");
+  });
+
+  it("parses a select by value first, then by label", () => {
+    const options = [{ value: "a", label: "b" }, { value: "b", label: "c" }];
+    expect(parseText("select", "b", options)).toEqual({ ok: true, value: "b" });
+    expect(parseText("select", "c", options)).toEqual({ ok: true, value: "b" });
+    expect(parseText("select", "a", options)).toEqual({ ok: true, value: "a" });
+  });
+
+  it("pads the year of a copied date to four digits, and rejects year 0 when pasting", () => {
+    const early = new Date(2000, 0, 1);
+    early.setFullYear(9);
+    expect(toText({ editor: "date" }, early, {})).toBe("0009-01-01");
+    expect(parseText("date", "0000-02-29")).toEqual({ ok: false });
+    expect(parseText("date", "0001-01-01")).toEqual({ ok: true, value: "0001-01-01" });
   });
 });
 

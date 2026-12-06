@@ -1,23 +1,38 @@
 import {
   columnSizingFeature,
+  constructRow,
+  makeObjectMap,
   tableFeatures,
   useTable,
   type ColumnDef,
   type ReactTable,
+  type Row,
   type RowData,
+  type RowModel,
+  type Table,
+  type TableFeatures,
 } from "@tanstack/react-table";
 import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import {
+  IDLE,
   clampAddress,
+  commitMove,
   navStateAt,
+  reduceEdit,
   reduceNavigation,
   resolveKey,
   type CellAddress,
+  type ColumnMeta,
+  type EditAction,
+  type EditState,
   type GridBounds,
+  type GridKeyAction,
   type NavState,
 } from "@tablewright/core";
+import { isImeKey, parseDraft, startKey, toDraft } from "./edit-value";
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -27,8 +42,57 @@ import {
   type MouseEvent,
 } from "react";
 
+/** How a column edits its cells. A `checkbox` cell toggles in place; the others open an editor in the cell. */
+export type CellEditor = "text" | "number" | "select" | "date" | "checkbox";
+
+/**
+ * Column `meta`. A column is editable when it has an `editor`; `select` reads `options`. The other
+ * `ColumnMeta` fields are the Data Table's: the same `meta` object can serve both.
+ */
+export type DataGridColumnMeta = Partial<ColumnMeta> & { editor?: CellEditor };
+
+/**
+ * The core row model, rebuilt per row instead of per table. TanStack's own one makes every Row again whenever
+ * `data` changes: one edit in 100k rows is 100k `constructRow` calls. This keeps the Row of every record that
+ * is the same object at the same index, so an immutable update of one record builds one Row. New `columns`
+ * (a new accessor) or a new `getRowId` drop every Row, because a Row caches its cell values and its id.
+ */
+function reuseRows(table: Table<TableFeatures, RowData>) {
+  let source: readonly RowData[] | undefined;
+  let columns: unknown;
+  let rowId: unknown;
+  let model: RowModel<TableFeatures, RowData> | undefined;
+  return () => {
+    const { data, columns: nextColumns, getRowId } = table.options;
+    const same = nextColumns === columns && getRowId === rowId;
+    if (model && data === source && same) return model;
+    const kept = same ? model?.rows : undefined;
+    const rows = data.map((original, i): Row<TableFeatures, RowData> => {
+      const row = kept?.[i];
+      return row && row.original === original ? row : constructRow(table, table.getRowId(original, i), original, i, 0);
+    });
+    let byId: RowModel<TableFeatures, RowData>["rowsById"] | undefined;
+    source = data;
+    columns = nextColumns;
+    rowId = getRowId;
+    model = {
+      rows,
+      flatRows: rows,
+      // Nothing in the grid reads it: built on first use.
+      get rowsById() {
+        if (!byId) {
+          byId = makeObjectMap();
+          for (const row of rows) byId![row.id] = row;
+        }
+        return byId!;
+      },
+    };
+    return model;
+  };
+}
+
 // Core row model plus column sizing: the grid has no sorting, filtering or paging of its own.
-const features = tableFeatures({ columnSizingFeature });
+const features = tableFeatures({ columnMeta: {} as DataGridColumnMeta, columnSizingFeature, coreRowModel: reuseRows });
 
 export type DataGridFeatures = typeof features;
 export type DataGridColumnDef<TData extends RowData, TValue = unknown> = ColumnDef<
@@ -41,9 +105,20 @@ export interface UseDataGridOptions<TData extends RowData> {
   data: TData[];
   /** Flat columns (no column groups). A column's `size` is its width in px (default 150). */
   columns: DataGridColumnDef<TData>[];
+  /**
+   * A row's id. Without it the id is the index. It must return unique, stable ids when records can move, and the
+   * function itself must be stable (module scope or `useCallback`): a new one rebuilds every row.
+   */
   getRowId?: (row: TData, index: number) => string;
   /** Row height in px, fixed. Default 36. */
   rowHeight?: number;
+  /**
+   * A cell edit was committed. You own the data: write `value` into your rows (the grid keeps no copy).
+   * Find the record by its id (`getRowId(row)`), not by `rowIndex`: the index is only the position at that moment.
+   * `value`: text -> string, number -> number or `null` (empty), date -> `"yyyy-mm-dd"` or `null`,
+   * select -> the option `value` or `null`, checkbox -> boolean. Not called when the value did not change.
+   */
+  onCellEdit?: (edit: { rowIndex: number; columnId: string; row: TData; value: unknown }) => void;
 }
 
 /** `nav` with every address moved inside `bounds`: the data can shrink under the active cell. */
@@ -81,12 +156,9 @@ export function useDataGrid<TData extends RowData>({
   columns,
   getRowId,
   rowHeight = 36,
+  onCellEdit,
 }: UseDataGridOptions<TData>) {
-  // The core row model is keyed by `data` and caches cell values per row: a new copy per `columns`
-  // makes it rebuild its rows, so a changed accessor shows new values.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `columns` only invalidates the copy
-  const rowData = useMemo(() => data.slice(), [data, columns]);
-  const table: ReactTable<DataGridFeatures, TData> = useTable({ features, columns, data: rowData, getRowId });
+  const table: ReactTable<DataGridFeatures, TData> = useTable({ features, columns, data, getRowId });
   const rows = table.getRowModel().rows;
   const leafColumns = table.getAllLeafColumns();
   const headers = table.getHeaderGroups()[0]?.headers ?? [];
@@ -105,6 +177,105 @@ export function useDataGrid<TData extends RowData>({
   // A focus loss with no new target: the user blurred to the page, or React removed the focused node.
   // Settled after the next commit (or a microtask): a node that is still in the page was blurred.
   const blurred = useRef<EventTarget | null>(null);
+
+  // The edit state lives in the hook and in a ref: handlers read the latest state without a stale closure,
+  // and the callbacks below stay stable, so memoized cells do not re-render for them.
+  const [edit, setEditState] = useState<EditState>(IDLE);
+  const editRef = useRef<EditState>(IDLE);
+  // Where the edit started: the ids of its row and column (the edit belongs to them, not to the position),
+  // the editor and the value it replaced, and whether a typed character replaced it.
+  const editFrom = useRef<{ row: string; col: string; editor: CellEditor; value: unknown; seeded: boolean } | null>(null);
+  const live = useRef({ rows, leafColumns, bounds, onCellEdit });
+  // The commit could not focus the active cell (React Aria's popup keeps the page `inert` a little longer).
+  const retryFocus = useRef(false);
+  // A stale select was cancelled while its popup held focus: put focus back once, after the popup is gone,
+  // unless focus went somewhere else meanwhile. "armed" in the commit that cancels (the popup can still be
+  // mounted, holding focus), "on" from the next commit, cleared after that commit's passive effect.
+  const restoreOnce = useRef<"off" | "armed" | "on">("off");
+  const dispatch = useCallback((action: EditAction) => {
+    editRef.current = reduceEdit(editRef.current, action);
+    setEditState(editRef.current);
+  }, []);
+  const editorOf = (col: number) => live.current.leafColumns[col]?.columnDef.meta?.editor;
+
+  const write = useCallback((cell: CellAddress, value: unknown) => {
+    const { rows, leafColumns, onCellEdit } = live.current;
+    const row = rows[cell.row];
+    const column = leafColumns[cell.col];
+    if (!row || !column) return;
+    onCellEdit?.({ rowIndex: cell.row, columnId: column.id, row: row.original, value });
+  }, []);
+
+  /** Opens the editor on `cell`. `seed` replaces the value (a typed character, or "" to clear). */
+  const startEdit = useCallback(
+    (cell: CellAddress, seed?: string) => {
+      const row = live.current.rows[cell.row];
+      const column = live.current.leafColumns[cell.col];
+      const editor = column?.columnDef.meta?.editor;
+      if (!row || !column || !editor || editRef.current.status === "editing") return;
+      const value = row.getValue(column.id);
+      if (editor === "checkbox") {
+        const next = seed === "" ? false : !value;
+        if (next !== Boolean(value)) write(cell, next);
+      } else {
+        editFrom.current = { row: row.id, col: column.id, editor, value, seeded: seed !== undefined };
+        dispatch({ type: "start", cell, value: toDraft(editor, value), seed });
+      }
+    },
+    [dispatch, write],
+  );
+
+  /** The record or column under the editing cell is not the one the edit started on (data or columns moved). */
+  const isStale = useCallback((cell: CellAddress) => {
+    const { rows, leafColumns } = live.current;
+    return rows[cell.row]?.id !== editFrom.current?.row || leafColumns[cell.col]?.id !== editFrom.current?.col;
+  }, []);
+
+  /**
+   * Ends the edit; `save` writes the draft first, `refocus` puts DOM focus back on the cell afterwards.
+   * Returns false when `strict` keeps an invalid draft open. A stale edit is dropped without a write.
+   * The edit is closed before `onCellEdit` runs: a focus move in that callback blurs the editor, and
+   * the blur must not end the edit again (a second write) or have `refocus` pull focus back.
+   * The write is never deferred, so it cannot be lost when the grid unmounts in the same update. A select's
+   * popup is still mounted while `onCellEdit` runs, and Radix and React Aria trap focus in it: a focus move
+   * in `onCellEdit` after a select commit can be undone by the popup (see the README).
+   */
+  const endEdit = useCallback(
+    (save: boolean, strict = false, refocus = false) => {
+      const cur = editRef.current;
+      if (cur.status !== "editing") return false;
+      const editor = live.current.leafColumns[cur.cell.col]?.columnDef.meta?.editor;
+      const from = editFrom.current;
+      let out: { value: unknown } | undefined;
+      if (save && editor && editor !== "checkbox" && !isStale(cur.cell)) {
+        const parsed = parseDraft(editor, cur.draft as string);
+        if (!parsed.ok && strict) return false;
+        // Compare values, not text: "1.0" is the number 1 already there, and 0 is not -0. A draft the user
+        // did not touch (no typed character, same text) never writes.
+        const initial = parseDraft(editor, cur.initial as string);
+        const before = typeof from?.value === "number" ? { ok: true, value: from.value } : initial;
+        const touched = from?.seeded || cur.draft !== cur.initial;
+        if (parsed.ok && touched && !(before.ok && Object.is(before.value, parsed.value))) out = { value: parsed.value };
+      }
+      dispatch({ type: save ? "commit" : "cancel" });
+      if (refocus) reveal.current = true; // an outside focus move in `onCellEdit` clears it again
+      if (out) write(cur.cell, out.value);
+      return true;
+    },
+    [dispatch, write, isStale],
+  );
+
+  /** Commit the draft, then `move` (Enter, Tab). An invalid draft stays in the editor. */
+  const commit = useCallback(
+    (move?: GridKeyAction) => {
+      if (!endEdit(true, true, true)) return; // the layout effect puts DOM focus back on the cell
+      const { bounds } = live.current;
+      if (move) setNav((prev) => reduceNavigation(fit(prev, bounds), move, bounds));
+    },
+    [endEdit],
+  );
+  const cancel = useCallback(() => void endEdit(false, false, true), [endEdit]);
+  const setDraft = useCallback((draft: string) => dispatch({ type: "change", draft }), [dispatch]);
 
   // The active cell is always rendered, even scrolled far out of the window: it keeps the roving
   // tab stop and a node to focus, and Tab can always enter the grid.
@@ -141,28 +312,65 @@ export function useDataGrid<TData extends RowData>({
   const widths = leafColumns.map((c) => c.getSize()).join();
   useLayoutEffect(() => colVirtualizer.measure(), [widths, colVirtualizer]);
 
+  const sync = () => {
+    live.current = { rows, leafColumns, bounds, onCellEdit };
+  };
+  useLayoutEffect(() => {
+    sync();
+    // Data or columns moved under the editor: close it before it can write to another record.
+    const cur = editRef.current;
+    if (cur.status === "editing" && isStale(cur.cell)) {
+      // A select's popup holds focus and goes with the editor: the grid takes focus back once it is gone.
+      if (editFrom.current?.editor === "select") restoreOnce.current = "armed";
+      dispatch({ type: "cancel" });
+    }
+  });
+
+  const activeCell = () =>
+    scrollRef.current?.querySelector<HTMLElement>(
+      `[role=row][aria-rowindex="${nav.active.row + 2}"] > [role=gridcell][aria-colindex="${nav.active.col + 1}"]`,
+    );
+
+  // A widget inside a cell keeps its focus: only the body, a gone node or another cell is stray.
+  // Only this grid's cells count: a cell of another grid on the page has focus on purpose.
+  const isStray = (active: Element | null, target: Element | null | undefined) =>
+    !active?.isConnected ||
+    active === document.body ||
+    (active !== target && active.getAttribute("role") === "gridcell" && !!scrollRef.current?.contains(active));
+
   // After every commit: reveal the moved end of the range, and keep DOM focus on the active cell while
   // the grid owns focus (it can be on the body after a removal, or on another cell after rows moved).
   // Both cells are already rendered, see `keepActive`, so this does not wait for the scroll.
   useLayoutEffect(() => {
     settleBlur();
-    if (!reveal.current && !owned.current) return;
+    retryFocus.current = false;
+    const restore = restoreOnce.current === "on";
+    if (!reveal.current && !owned.current && !restore) return;
     if (reveal.current) {
       rowVirtualizer.scrollToIndex(nav.range.focus.row);
       colVirtualizer.scrollToIndex(nav.range.focus.col);
     }
-    const target = scrollRef.current?.querySelector<HTMLElement>(
-      `[role=row][aria-rowindex="${nav.active.row + 2}"] > [role=gridcell][aria-colindex="${nav.active.col + 1}"]`,
-    );
-    const active = document.activeElement;
-    // A widget inside a cell keeps its focus: only the body, a gone node or another cell is stray.
-    const stray =
-      !active?.isConnected || active === document.body || (active !== target && active.getAttribute("role") === "gridcell");
-    if (reveal.current || (owned.current && stray)) {
+    const target = activeCell();
+    if (reveal.current || ((owned.current || restore) && isStray(document.activeElement, target))) {
       target?.focus({ preventScroll: true });
+      retryFocus.current = !!target && document.activeElement !== target;
       if (!target) owned.current = false;
     }
     reveal.current = false;
+  });
+
+  // After the popups' own effects have cleaned up (they run before this one), so the page is focusable again.
+  useEffect(() => {
+    if (restoreOnce.current === "armed") restoreOnce.current = "on"; // the cancel has not committed yet
+    else if (restoreOnce.current === "on") {
+      restoreOnce.current = "off";
+      retryFocus.current ||= isStray(document.activeElement, activeCell());
+    }
+    if (!retryFocus.current) return;
+    retryFocus.current = false;
+    // Still stray (the body, or the cell a popup restored focus to): no one moved focus outside meanwhile.
+    const target = activeCell();
+    if (isStray(document.activeElement, target)) target?.focus({ preventScroll: true });
   });
 
   function settleBlur() {
@@ -176,7 +384,22 @@ export function useDataGrid<TData extends RowData>({
     blurred.current = null;
   };
   const onBlur = (e: FocusEvent<HTMLElement>) => {
-    if (!e.currentTarget.contains(e.target) || e.currentTarget.contains(e.relatedTarget)) return;
+    if (!e.currentTarget.contains(e.target)) return;
+    // A blur can fire inside the commit that moved the rows (an `autoFocus` mounts), before the layout effect
+    // above has run. This handler is from that commit's render, so it knows the rows the editor now sits on.
+    sync();
+    const cur = editRef.current;
+    const editor = cur.status === "editing" ? editorOf(cur.cell.col) : undefined;
+    if (e.currentTarget.contains(e.relatedTarget)) {
+      // Focus moved to another cell or widget in the grid: that finishes the edit.
+      if (editor && editor !== "select" && !e.target.closest("[role=gridcell]")?.contains(e.relatedTarget as Node)) {
+        endEdit(true);
+      }
+      return;
+    }
+    // Focus left the grid for the page (not only the window: switching windows keeps the edit): commit
+    // the edit, or drop an invalid draft. A select commits or cancels itself, its popup is a portal.
+    if (editor && editor !== "select" && (e.relatedTarget || document.hasFocus())) endEdit(true);
     // Focus went to another element outside the grid: drop a pending reveal too, so it is not pulled back.
     if (e.relatedTarget) {
       owned.current = false;
@@ -190,10 +413,35 @@ export function useDataGrid<TData extends RowData>({
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (isImeKey(e)) return;
+    if (editRef.current.status === "editing") {
+      // The editor owns every key except these three: arrows move its caret, typing is its own.
+      // A portal (the select's popup) handles its own keys, and so does a widget in another cell.
+      const target = e.target as Element;
+      if (e.altKey || e.defaultPrevented || !e.currentTarget.contains(target) || !target.closest("[data-editing]")) return;
+      const action = resolveKey(e.nativeEvent, "edit"); // null while an IME composes
+      if (!action) return;
+      e.preventDefault();
+      if (action === "cancelEdit") cancel();
+      else commit(commitMove(e.nativeEvent));
+      return;
+    }
     if (isForeignEvent(e)) return;
+    if (bounds.rows < 1 || bounds.cols < 1) return;
     const action = resolveKey(e.nativeEvent, "navigate");
-    // Editing is not wired yet: leave Enter and F2 alone.
-    if (!action || action === "startEdit" || bounds.rows < 1 || bounds.cols < 1) return;
+    if (action === "startEdit") {
+      e.preventDefault();
+      startEdit(nav.active);
+      return;
+    }
+    if (!action) {
+      const editor = leafColumns[nav.active.col]?.columnDef.meta?.editor;
+      const seed = editor ? startKey(e.nativeEvent, editor) : false;
+      if (seed === false) return;
+      e.preventDefault();
+      startEdit(nav.active, seed);
+      return;
+    }
     e.preventDefault();
     if (action !== "selectAll") reveal.current = true;
     // A page is the rows the viewport shows below the header.
@@ -210,13 +458,25 @@ export function useDataGrid<TData extends RowData>({
   const select = useCallback(
     (cell: CellAddress, e: MouseEvent) => {
       if (isForeignEvent(e)) return;
+      const cur = editRef.current;
+      if (cur.status === "editing") {
+        if (cur.cell.row === cell.row && cur.cell.col === cell.col) return; // a click on the editing cell's padding
+        endEdit(true); // clicking another cell commits, or drops an invalid draft
+      }
       reveal.current = true;
       setNav((prev) => {
         const { active } = fit(prev, bounds);
         return e.shiftKey ? { active: prev.active, range: { anchor: active, focus: cell } } : navStateAt(cell);
       });
     },
-    [bounds],
+    [bounds, endEdit],
+  );
+
+  const onDoubleClick = useCallback(
+    (cell: CellAddress, e: MouseEvent) => {
+      if (!isForeignEvent(e)) startEdit(cell);
+    },
+    [startEdit],
   );
 
   return {
@@ -232,6 +492,11 @@ export function useDataGrid<TData extends RowData>({
     onFocus,
     onBlur,
     select,
+    edit,
+    setDraft,
+    commit,
+    cancel,
+    onDoubleClick,
   };
 }
 

@@ -1,16 +1,39 @@
-import { memo, useMemo, type MouseEvent } from "react";
+import { memo, useMemo, type ComponentType, type KeyboardEvent, type MouseEvent } from "react";
 import { constructCell, FlexRender, type Column, type Row, type RowData } from "@tanstack/react-table";
-import { isCellInRange, normalizeRange } from "@tablewright/core";
+import { commitMove, isCellInRange, normalizeRange, type GridKeyAction } from "@tablewright/core";
 import { cn } from "@repo/ui-base/lib/utils";
-import type { DataGridFeatures, DataGridInstance } from "./use-data-grid";
+import { Square, SquareCheck } from "lucide-react";
+import { isImeKey, parseDraft } from "./edit-value";
+import type { CellEditor, DataGridFeatures, DataGridInstance } from "./use-data-grid";
 
-interface DataGridProps<TData extends RowData> {
+export interface DataGridProps<TData extends RowData> {
   /** From `useDataGrid`. */
   grid: DataGridInstance<TData>;
   /** Accessible name of the grid. Default "Data grid". */
   label?: string;
   /** The grid scrolls inside its own box: give it a height here (default `h-[32rem]`). */
   className?: string;
+}
+
+/** The editor of one cell, from the base's `data-grid-cell-editors.tsx`. It renders inside the editing cell. */
+export interface CellEditorProps {
+  editor: Exclude<CellEditor, "checkbox">;
+  /** What the editor shows: always a string, empty for no value. */
+  draft: string;
+  /** Choices of a `select` editor. */
+  options: { label: string; value: string }[];
+  /** Accessible name. */
+  label: string;
+  /** The draft is not a valid value (a number editor with text in it). */
+  invalid: boolean;
+  onChange: (draft: string) => void;
+  /** Commit the draft now, without moving. A select calls it after `onChange`. */
+  onCommit: () => void;
+  onCancel: () => void;
+}
+
+interface DataGridViewProps<TData extends RowData> extends DataGridProps<TData> {
+  Editor: ComponentType<CellEditorProps>;
 }
 
 interface GridCellProps<TData extends RowData> {
@@ -25,7 +48,50 @@ interface GridCellProps<TData extends RowData> {
   selected: boolean;
   /** Space-separated sides of the range border this cell is on ("top left"), or "". */
   edges: string;
+  /** The draft while this cell is being edited, else `undefined`. */
+  draft: string | undefined;
+  Editor: ComponentType<CellEditorProps>;
   select: DataGridInstance<TData>["select"];
+  onDoubleClick: DataGridInstance<TData>["onDoubleClick"];
+  setDraft: DataGridInstance<TData>["setDraft"];
+  commit: DataGridInstance<TData>["commit"];
+  cancel: DataGridInstance<TData>["cancel"];
+}
+
+/**
+ * Tab (Shift+Tab) in a select's open list commits and moves, like every other editor: the option it is on,
+ * or the current draft when no (enabled) option has focus. The list is a portal, so the grid's own key handler
+ * never sees the key: this one runs in the capture phase of the React tree (which crosses portals), before the
+ * list's own Tab handling closes it or keeps it open. Same in all bases: every list is `role=listbox` of
+ * `role=option`s in the order of `options`, with DOM focus on the highlighted one. An IME, Alt, Ctrl and Meta
+ * keep their own meaning, as in the grid's key handler.
+ */
+function commitSelectOnTab(
+  e: KeyboardEvent,
+  options: CellEditorProps["options"],
+  setDraft: (draft: string) => void,
+  commit: (move?: GridKeyAction) => void,
+) {
+  if (e.key !== "Tab" || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || isImeKey(e)) return;
+  const option = e.target instanceof Element ? e.target.closest("[role=option]") : null;
+  const disabled = option?.getAttribute("aria-disabled") === "true" || option?.hasAttribute("data-disabled");
+  const index = Array.from(option?.closest("[role=listbox]")?.querySelectorAll("[role=option]") ?? []).indexOf(option as Element);
+  const picked = disabled ? undefined : options[index];
+  e.preventDefault();
+  e.stopPropagation();
+  if (picked) setDraft(picked.value);
+  commit(commitMove(e.nativeEvent));
+}
+
+/** A checkbox cell: an icon for the sighted, text for assistive tech (a gridcell has no checked state of its own). */
+function CheckState({ checked }: { checked: boolean }) {
+  const Icon = checked ? SquareCheck : Square;
+  return (
+    <>
+      <Icon aria-hidden className={cn("size-4", !checked && "text-muted-foreground")} />
+      <span className="sr-only">{checked ? "Checked" : "Not checked"}</span>
+    </>
+  );
 }
 
 /** Memoized on primitives: a selection change re-renders only the cells whose state changed. */
@@ -40,24 +106,35 @@ const GridCell = memo(function GridCell<TData extends RowData>({
   active,
   selected,
   edges,
+  draft,
+  Editor,
   select,
+  onDoubleClick,
+  setDraft,
+  commit,
+  cancel,
 }: GridCellProps<TData>) {
   // Only the rendered cells are built, not `row.getAllCells()` for every column of every rendered row.
   const cell = useMemo(() => constructCell(column, row, row.table), [column, row]);
+  const meta = column.columnDef.meta;
+  const editor = meta?.editor;
+  const editing = draft !== undefined && editor !== undefined && editor !== "checkbox";
   return (
     <div
       role="gridcell"
       aria-colindex={colIndex + 1}
       aria-selected={selected}
-      aria-readonly="true"
+      aria-readonly={editor ? undefined : true}
       tabIndex={active ? 0 : -1}
       data-active={active || undefined}
       data-selected={selected || undefined}
+      data-editing={editing ? "true" : undefined}
       data-range-edge={edges || undefined}
       onClick={(e: MouseEvent) => select({ row: rowIndex, col: colIndex }, e)}
+      onDoubleClick={(e: MouseEvent) => onDoubleClick({ row: rowIndex, col: colIndex }, e)}
       className={cn(
         "absolute top-0 flex items-center truncate border-r border-b border-border px-2 outline-none",
-        "data-[selected]:bg-muted",
+        "data-[selected]:bg-muted data-[editing=true]:p-0",
         "data-[range-edge~=top]:border-t-2 data-[range-edge~=top]:border-t-ring",
         "data-[range-edge~=bottom]:border-b-2 data-[range-edge~=bottom]:border-b-ring",
         "data-[range-edge~=left]:border-l-2 data-[range-edge~=left]:border-l-ring",
@@ -66,17 +143,39 @@ const GridCell = memo(function GridCell<TData extends RowData>({
       )}
       style={{ left, width, height }}
     >
-      <FlexRender cell={cell} />
+      {editing ? (
+        // `contents`: no box of its own. It only catches the keys of a select's portaled list.
+        <div
+          className="contents"
+          onKeyDownCapture={editor === "select" ? (e) => commitSelectOnTab(e, meta?.options ?? [], setDraft, commit) : undefined}
+        >
+          <Editor
+            editor={editor}
+            draft={draft}
+            options={meta?.options ?? []}
+            label={meta?.label ?? column.id}
+            invalid={!parseDraft(editor, draft).ok}
+            onChange={setDraft}
+            onCommit={commit}
+            onCancel={cancel}
+          />
+        </div>
+      ) : editor === "checkbox" ? (
+        <CheckState checked={Boolean(row.getValue(column.id))} />
+      ) : (
+        <FlexRender cell={cell} />
+      )}
     </div>
   );
 }) as <TData extends RowData>(props: GridCellProps<TData>) => React.JSX.Element;
 
 /**
- * Read-only Data Grid (WAI-ARIA grid pattern). Rows and columns are virtualized; it does not fetch data.
- * Left-to-right only (v0.1).
+ * The Data Grid (WAI-ARIA grid pattern) with the cell editor injected: each base's `DataGrid` wraps it.
+ * Rows and columns are virtualized; it does not fetch data. Left-to-right only (v0.1).
  */
-export function DataGrid<TData extends RowData>({ grid, label = "Data grid", className }: DataGridProps<TData>) {
-  const { table, rows, headers, nav, rowHeight, scrollRef, rowVirtualizer, colVirtualizer, onKeyDown, onFocus, onBlur, select } = grid;
+export function DataGridView<TData extends RowData>({ grid, label = "Data grid", className, Editor }: DataGridViewProps<TData>) {
+  const { table, rows, headers, nav, rowHeight, scrollRef, rowVirtualizer, colVirtualizer, edit } = grid;
+  const { onKeyDown, onFocus, onBlur, select, onDoubleClick, setDraft, commit, cancel } = grid;
   const range = normalizeRange(nav.range);
   const multi = range.top !== range.bottom || range.left !== range.right;
   const vRows = rowVirtualizer.getVirtualItems();
@@ -176,7 +275,17 @@ export function DataGrid<TData extends RowData>({ grid, label = "Data grid", cla
                         active={nav.active.row === at.row && nav.active.col === at.col}
                         selected={selected}
                         edges={edges}
+                        draft={
+                          edit.status === "editing" && edit.cell.row === at.row && edit.cell.col === at.col
+                            ? (edit.draft as string)
+                            : undefined
+                        }
+                        Editor={Editor}
                         select={select}
+                        onDoubleClick={onDoubleClick}
+                        setDraft={setDraft}
+                        commit={commit}
+                        cancel={cancel}
                       />
                     );
                   })}

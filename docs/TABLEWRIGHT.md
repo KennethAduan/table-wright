@@ -247,6 +247,7 @@ export type GridKeyAction =
   | "moveUp" | "moveDown" | "moveLeft" | "moveRight"
   | "pageUp" | "pageDown" | "home" | "end" | "ctrlHome" | "ctrlEnd"
   | "extendUp" | "extendDown" | "extendLeft" | "extendRight"
+  | "nextCell" | "prevCell"
   | "startEdit" | "commitEdit" | "cancelEdit" | "selectAll";
 export function resolveKey(e: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }, mode: "navigate" | "edit"): GridKeyAction | null;
 export function reduceNavigation(state: NavState, action: GridKeyAction, bounds: { rows: number; cols: number }): NavState;
@@ -536,10 +537,10 @@ Order only; no dates yet.
 - [ ] Docs pages + recipes (Drizzle, server actions)
 
 ### Phase 1b: Data Grid (React)
-- [ ] `core/keyboard`: key resolution + navigation reducer
-- [ ] `core/selection`: cell ranges
-- [ ] `core/editing`: edit state machine
-- [ ] `core/clipboard`: TSV copy/paste
+- [x] `core/keyboard`: key resolution + navigation reducer
+- [x] `core/selection`: cell ranges
+- [x] `core/editing`: edit state machine
+- [x] `core/clipboard`: TSV copy/paste
 - [ ] `use-data-grid` hook + virtualization (rows + columns)
 - [ ] Cell editors: text, number, select, date, checkbox
 - [ ] Context menu: copy, paste, clear, insert/delete row

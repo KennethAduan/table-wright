@@ -1,0 +1,54 @@
+---
+title: Keyboard and accessibility
+description: The key map, the ARIA markup, and the limits of the Data Grid in v0.1.
+---
+
+The Data Grid follows the [WAI-ARIA grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/). The Data Table never uses `role="grid"`: it stays a native table.
+
+## Keys
+
+Ctrl and Cmd are the same modifier.
+
+| Key | Action |
+| --- | --- |
+| Arrows | Move the active cell |
+| Shift+Arrows | Extend the range from the active cell. The active cell, and focus, stay on the anchor |
+| Home / End | First / last cell of the row |
+| Ctrl+Home / Ctrl+End | First / last cell of the grid |
+| PageUp / PageDown | Move by a page: the body rows the viewport shows |
+| Ctrl+A | Select all cells. The range changes; focus and scroll do not |
+| Enter, F2 | Start editing |
+| Ctrl+C / Ctrl+V | [Copy and paste](/docs/data-grid/clipboard) the range |
+| Delete, Backspace | Clear a range, or open the editor on one cell, emptied |
+| Shift+F10, Menu key | Open the [context menu](/docs/data-grid/clipboard#context-menu) |
+
+A printable character starts editing a `text` or `number` cell. While editing, the keys are the [editor's](/docs/data-grid/editing#ending-an-edit): Enter commits and moves down, Tab commits and moves right, Escape cancels. Click makes a cell active; Shift+click extends the range.
+
+The grid ignores Alt chords, events a child already handled with `preventDefault`, and keys or clicks from a widget inside a cell (a native control, an element with a `tabindex`, or an ARIA widget role).
+
+## One tab stop
+
+The active cell is the grid's only tab stop (`tabIndex=0`; every other cell is `-1`), so Tab enters the grid once and leaves it from the same place. Tab does nothing in navigate mode other than leave the grid. The active row and column are always kept in the DOM, so the tab stop exists even when it is scrolled out of view. Focus moves only after the user acted inside the grid, never on mount.
+
+A cell renderer that puts a focusable control in a cell must give it `tabIndex={-1}`, or Tab walks through every control in every rendered cell. The grid does not enforce this.
+
+## Markup
+
+| Element | Attributes |
+| --- | --- |
+| Grid | `role="grid"`, `aria-rowcount` (counts the header row), `aria-colcount`, `aria-multiselectable`, `dir="ltr"`, named by `label` |
+| Header row | `role="row"` of `role="columnheader"`, sticky |
+| Body row | `role="row"` with `aria-rowindex` (the header is 1) |
+| Cell | `role="gridcell"` with `aria-colindex`. `aria-readonly="true"` without an `editor`. `aria-selected` in the range |
+
+State is also in data attributes, styled with Tailwind on your shadcn variables (`bg-muted`, `ring-ring`, `border-border`): `data-active`, `data-selected`, `data-editing="true"` and `data-range-edge` (`top`, `bottom`, `left`, `right`) on the border of a range of more than one cell.
+
+With no columns the grid renders a `role="group"` named by `label` that says "No columns". With columns but no rows it renders the header and a "No rows" message beside the grid.
+
+## Limits in v0.1
+
+- Left-to-right only. The root has `dir="ltr"`; right-to-left is not supported.
+- Columns are flat. No column groups, sorting, filtering or paging.
+- The date editor is the browser's native date input.
+- The grid does not follow a record by id when rows move: the active cell is a position, clamped when the data shrinks.
+- An end-to-end keyboard suite and an axe run for the Data Grid are planned. Today the behavior is covered by unit tests in each of the three bases; there is no published accessibility report for it yet.

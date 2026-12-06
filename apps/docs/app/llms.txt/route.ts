@@ -21,7 +21,7 @@ export async function GET() {
 
 > Data tables you own for React: a framework-agnostic TypeScript core and hand-written, native-<table> UI that you copy into your project. Page, page size, sort and filters live in the URL.
 
-Status: pre-release. The shadcn registry is live. The \`tablewright\` CLI is not on npm yet (run it from a clone). Only React is supported; the Data Grid and other frameworks are not built.
+Status: pre-release. The shadcn registry is live. The \`tablewright\` CLI is not on npm yet (run it from a clone). Only React is supported; other frameworks are not built. Benchmarks and an end-to-end suite for the Data Grid are not done yet.
 
 ## Supported shadcn bases
 
@@ -51,6 +51,16 @@ React Aria (\`config.base\` is \`aria\`; style \`aria-nova\`; this one also inst
 \`\`\`bash
 npx shadcn@latest add ${siteUrl}/r/react/aria/data-table.json
 \`\`\`
+
+## Data Grid
+
+For spreadsheet-style editing (keyboard navigation, range selection, inline editors, copy, paste, a context menu) use the Data Grid instead of the Data Table. It is a virtualized \`role="grid"\`, with no URL state and no \`NuqsAdapter\`. Install it with the command for the project's base, the same way as above, with \`data-grid.json\` in place of \`data-table.json\`:
+
+\`\`\`bash
+npx shadcn@latest add ${siteUrl}/r/react/<base>/data-grid.json
+\`\`\`
+
+\`<base>\` is \`base\`, \`radix\` or \`aria\`. Use \`useDataGrid({ data, columns, getRowId, onCellsEdit })\` with \`<DataGrid grid={grid} />\`. A column is editable when its \`meta.editor\` is \`text\`, \`number\`, \`select\`, \`date\` or \`checkbox\`. The grid owns no data: write each edit from \`onCellsEdit\` into your rows, matching by \`rowId\`. Sorting, filtering, paging and right-to-left are not supported. Guide: ${siteUrl}/docs/data-grid
 
 ## First example
 

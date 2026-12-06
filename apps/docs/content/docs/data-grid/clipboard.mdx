@@ -1,0 +1,74 @@
+---
+title: Clipboard and context menu
+description: Copy, paste and clear a range, and the context menu with insert and delete row.
+---
+
+Every write here goes through `onCellsEdit`: one call per action, never an empty array, nothing for values that did not change. Everything goes through the column's editor, so read-only columns are never written.
+
+## Copy
+
+Ctrl or Cmd+C copies the range as tab-separated text (TSV) on `text/plain`. It uses the native `copy` event, so there is no permission prompt.
+
+| Cell | Copied as |
+| --- | --- |
+| Text, number | What the editor shows |
+| Select | The option `label`, only when pasting that label gives the same option back; otherwise the `value` |
+| Date | `yyyy-mm-dd` with a four-digit year |
+| Checkbox | `TRUE` or `FALSE` |
+| Read-only | Its value |
+
+A column whose cells show something else, such as a currency or a date format, sets `meta.toText: (value, row) => string`, and Copy uses it instead. The grid cannot read the rendered cell, because cells outside the viewport are not in the DOM.
+
+Copy and paste act only on events from a data cell of this grid. An input in a header, a widget in a cell, a grid nested in a cell and a portal keep the browser's own behavior. While a cell is being edited, its input owns copy and paste.
+
+## Paste
+
+Ctrl or Cmd+V pastes TSV at the top-left of the selected range and cuts it off at the grid's edge. One pasted value fills the whole range. Each value goes through the editor's parser:
+
+| Editor | Accepts |
+| --- | --- |
+| `text` | Anything |
+| `number` | A finite number, or empty (`null`) |
+| `date` | `yyyy-mm-dd`, a real day, or empty. `2026-02-30` and year `0000` are skipped |
+| `select` | An option `value` or `label`, or empty (`null`) |
+| `checkbox` | TRUE, FALSE, 1, 0, yes or no in any case, or empty (`false`) |
+
+Invalid text and read-only columns are skipped; the rest is written. Afterwards the pasted range is selected (with a single value the selection stays). An empty clipboard does nothing.
+
+## Clear
+
+Delete or Backspace on a range of more than one cell writes the empty value of every editable cell, in one call. On a single cell, Delete still opens its editor, emptied.
+
+## Context menu
+
+Right-click a cell, or press Shift+F10 or the Menu key on the active cell. The menu has:
+
+- **Copy**, **Paste** and **Clear**.
+- **Insert row above** and **Insert row below**, only when you pass `onRowInsert`. It receives the index: the active row, or the active row plus one.
+- **Delete row(s)**, only when you pass `onRowsDelete`. It receives the rows of the selection, by `rowId`.
+
+```tsx
+const grid = useDataGrid({
+  data: rows,
+  columns,
+  getRowId,
+  onCellsEdit,
+  onRowInsert: (index) => setRows((prev) => [...prev.slice(0, index), newRow(), ...prev.slice(index)]),
+  onRowsDelete: (gone) => {
+    const ids = new Set(gone.map((row) => row.rowId));
+    setRows((prev) => prev.filter((row) => !ids.has(row.id)));
+  },
+});
+```
+
+The grid owns no data, so you do the insert and the delete. With no rows there is no cell to open the menu on: add rows from outside the grid.
+
+A right click on a cell outside the range selects that cell first; one inside keeps the range. A right click on the header, in an editor or on a widget in a cell keeps the browser's own menu.
+
+### Paste from the menu
+
+Paste reads the clipboard with `navigator.clipboard.readText()`, which can ask for permission. It is disabled when that API is missing or `onCellsEdit` is not set, and when a read was refused it stays disabled until the menu opens again. The read can be slow, so the target is fixed when Paste is chosen. When the text arrives, every cell the paste would write must still hold the same record and column, and the grid must still be mounted. If any destination moved, the whole paste is dropped, never half a block on the wrong data.
+
+### Menu focus and the three bases
+
+The open menu is modal and takes focus. On close, by Escape or after an action, focus goes back to the active cell. Base UI and Radix use a trigger that wraps the grid. React Aria's trigger needs a pressable, so its menu is anchored to an invisible button placed at the pointer. A long press on a touch screen selects the pressed cell and opens the menu in Base UI and Radix; React Aria's menu opens from the `contextmenu` event only.

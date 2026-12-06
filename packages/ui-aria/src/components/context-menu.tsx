@@ -23,8 +23,6 @@ function ContextMenu({
   placement = "bottom start",
   offset = 4,
   crossOffset = 0,
-  restoreFocus,
-  getTargetRect,
   className,
   children,
   ...props
@@ -34,7 +32,7 @@ function ContextMenu({
 > &
   Pick<
     React.ComponentProps<typeof PopoverPrimitive>,
-    "placement" | "offset" | "crossOffset" | "restoreFocus" | "getTargetRect"
+    "placement" | "offset" | "crossOffset"
   > & {
     "data-slot"?: string
     className?: string
@@ -46,8 +44,6 @@ function ContextMenu({
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
-      restoreFocus={restoreFocus}
-      getTargetRect={getTargetRect}
       className={cn("z-50 w-(--trigger-width) min-w-36 origin-(--trigger-anchor-point) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 outline-none data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:overflow-hidden data-exiting:fade-out-0 data-exiting:zoom-out-95 data-[placement=bottom]:slide-in-from-top-2 data-[placement=left]:slide-in-from-right-2 data-[placement=right]:slide-in-from-left-2 data-[placement=top]:slide-in-from-bottom-2 **:data-[slot$=-item]:data-focused:bg-foreground/10", className )}
     >
       <MenuPrimitive

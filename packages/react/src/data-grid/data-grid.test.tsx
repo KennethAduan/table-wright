@@ -1721,6 +1721,12 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
 
       // jsdom has no layout, so a transformed ancestor cannot be simulated. The mechanism: React Aria gets the pointer
       // rectangle itself (`getTargetRect`), so the position never depends on where the anchor element sits.
+      it("names the menu Cell actions", async () => {
+        setupMenu();
+        await open(cell(2, TEXT));
+        expect(screen.getByRole("menu", { name: "Cell actions" })).toBeInTheDocument();
+      });
+
       it.skipIf(base !== "aria")("positions the menu at the pointer, whatever the anchor's own box", async () => {
         setupMenu();
         const menu = await open(cell(2, TEXT));
@@ -1756,7 +1762,7 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
       it.skipIf(base !== "aria")("sizes to its content", async () => {
         setupMenu();
         const menu = await open(cell(2, TEXT));
-        expect(menu.closest("[data-slot=context-menu-content]")?.className).toMatch(/\bw-auto\b/);
+        expect(menu.closest("[data-slot=context-menu-content]")?.className).not.toContain("--trigger-width");
       });
 
       // Base UI and Radix open on a long press through their own touch handlers. React Aria has none: its menu opens

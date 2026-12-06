@@ -3,7 +3,7 @@ title: Copy the files yourself
 description: Install the dependencies and shadcn components, then copy the core and the Data Table of your base from the repository.
 ---
 
-Prefer not to use the registry? Do the same by hand. This is also what the registry does for you. Then add the [nuqs adapter](/docs/installation#add-the-nuqs-adapter) and run the [check](/docs/installation#check-that-it-works).
+Prefer not to use the registry? Do the same by hand. This is also what the registry does for you. This page is for the Data Table; then add the [nuqs adapter](/docs/installation#add-the-nuqs-adapter) and run the [check](/docs/installation#check-that-it-works). For the Data Grid, follow [its own recipe](/docs/data-grid#install) instead: it needs no nuqs adapter.
 
 ## Four steps
 
@@ -43,7 +43,7 @@ npm install @tanstack/react-table@9.3.1 nuqs lucide-react @internationalized/dat
 
 ### Add the shadcn components your base needs
 
-The Data Table and the rule builder together use these components. React Aria has no `table` in the list: its Data Table renders a native `<table>` itself.
+The Data Table and the rule builder use these components. React Aria has no `table` in the list: its Data Table renders a native `<table>` itself.
 
 <Tabs groupId="base" persist items={["Base UI", "Radix", "React Aria"]}>
 <Tab value="Base UI">
@@ -101,7 +101,7 @@ The copied files use this repository's workspace names. Point them at your proje
 | In the copied files | Replace with |
 | --- | --- |
 | `@repo/ui-<base>/components/<name>` | your shadcn alias, for example `@/components/ui/<name>` |
-| `@repo/ui-<base>/lib/utils` | your `cn` helper, for example `@/lib/utils` |
+| `@repo/ui-<base>/lib/utils` (and `@repo/ui-base/lib/utils` in the Data Grid's shared file, for every base) | your `cn` helper, for example `@/lib/utils` |
 | `@tablewright/core` | `@/lib/tablewright` |
 | `../<file>` (in the files you moved up) | `./<file>` |
 

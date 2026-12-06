@@ -38,6 +38,8 @@ describe.each(BASES)("registry build: %s", (base) => {
       ["use-data-table", "registry:hook"],
       ["data-table", "registry:component"],
       ["data-table-advanced-filter", "registry:component"],
+      ["use-data-grid", "registry:hook"],
+      ["data-grid", "registry:component"],
     ]);
     const byName = Object.fromEntries(summary.map((item) => [item.name, item]));
     expect(byName["core"]).toMatchObject({ dependencies: undefined, shadcn: undefined, items: undefined });
@@ -51,6 +53,18 @@ describe.each(BASES)("registry build: %s", (base) => {
       expect.arrayContaining(["badge", "button", "checkbox", "command", "drawer", "dropdown-menu", "input-group", "select", "skeleton"]),
     );
     expect(byName["data-table-advanced-filter"]?.shadcn).toEqual(["badge", "button", "drawer", "input", "popover", "select"]);
+    expect(byName["use-data-grid"]).toMatchObject({
+      dependencies: ["@tanstack/react-table@9.3.1", "@tanstack/react-virtual@3.14.26"],
+      items: ["core"],
+    });
+    expect(byName["data-grid"]?.items).toEqual(["core", "use-data-grid"]);
+    expect(byName["data-grid"]?.dependencies).toEqual(
+      // React Aria's menu uses react-aria-components' Popover (shadcn's ContextMenu has no `getTargetRect`).
+      base === "aria"
+        ? ["@tanstack/react-table@9.3.1", "lucide-react@1.87.0", "react-aria-components@1.23.0"]
+        : ["@tanstack/react-table@9.3.1", "lucide-react@1.87.0"],
+    );
+    expect(byName["data-grid"]?.shadcn).toEqual(base === "aria" ? ["button", "context-menu", "input", "select"] : ["context-menu", "input", "select"]);
   });
 
   it("validates against shadcn's registry schemas", async () => {
@@ -84,6 +98,11 @@ describe.each(BASES)("registry build: %s", (base) => {
     expect(listSpecifiers(table.content).includes("@/components/ui/table")).toBe(base !== "aria");
     const hook = built[base].find((item) => item.name === "use-data-table")!.files.find((file) => file.path.endsWith("/use-data-table.ts"))!;
     expect(listSpecifiers(hook.content)).toContain("@/lib/tablewright");
+    // The grid view is shared and imports Base UI's `cn` in the source; every base gets the neutral name.
+    const view = built[base].find((item) => item.name === "data-grid")!.files.find((file) => file.path.endsWith("/data-grid-view.tsx"))!;
+    expect(listSpecifiers(view.content)).toEqual(expect.arrayContaining(["@/lib/utils", "@/lib/tablewright", "./use-data-grid", "./edit-value"]));
+    const grid = built[base].find((item) => item.name === "data-grid")!.files.find((file) => file.path.endsWith("/data-grid.tsx"))!;
+    expect(listSpecifiers(grid.content)).toEqual(expect.arrayContaining(["./data-grid-view", "./data-grid-cell-editors", "./data-grid-context-menu"]));
   });
 
   it("stamps every file with a correct version and hash", () => {
@@ -133,12 +152,12 @@ describe.each(BASES)("registry build: %s", (base) => {
     }
   });
 
-  it("includes every source file of the feature in some item", async () => {
-    const dir = join(root, "packages/react/src/data-table");
+  it.each(["data-table", "data-grid"])("includes every source file of %s in some item", async (feature) => {
+    const dir = join(root, "packages/react/src", feature);
     const isSource = (name: string) => /\.tsx?$/.test(name) && !name.includes(".test.");
     const shared = (await readdir(dir, { withFileTypes: true })).filter((e) => e.isFile() && isSource(e.name)).map((e) => e.name);
     const perBase = (await readdir(join(dir, base))).filter(isSource);
-    const shipped = allFiles(base).filter(({ file }) => file.path.startsWith("react/")).map(({ file }) => posix.basename(file.path));
+    const shipped = allFiles(base).filter(({ file }) => file.path.startsWith(`react/${feature}/`)).map(({ file }) => posix.basename(file.path));
     // Same names, none twice: a file is in exactly one item.
     expect([...shipped].sort()).toEqual([...shared, ...perBase].sort());
   });
@@ -161,7 +180,7 @@ describe("registry build: all bases", () => {
   });
 });
 
-/** Runs the real `shadcn add` for the core and the hook of the base build in a project with the given `components.json` aliases. */
+/** Runs the real `shadcn add` for the core, the Data Table hook and the Data Grid of the base build in a project with the given `components.json` aliases. */
 async function shadcnAdd(aliases: Record<string, string>) {
   const cwd = await mkdtemp(join(tmpdir(), "tablewright-shadcn-"));
   try {
@@ -183,15 +202,21 @@ async function shadcnAdd(aliases: Record<string, string>) {
       }),
     );
     // The item URLs in `registryDependencies` are the production ones; this test is offline, so it adds the items one by one.
-    const hook = built["base"].find((item) => item.name === "use-data-table")!;
-    await writeFile(join(cwd, "hook.json"), JSON.stringify({ ...hook, registryDependencies: undefined, dependencies: undefined }));
+    for (const name of ["use-data-table", "data-grid"]) {
+      const item = built["base"].find((candidate) => candidate.name === name)!;
+      await writeFile(join(cwd, `${name}.json`), JSON.stringify({ ...item, registryDependencies: undefined, dependencies: undefined }));
+    }
     const shadcn = createRequire(import.meta.url).resolve("shadcn");
-    for (const item of [join(outDir, "react/base/core.json"), join(cwd, "hook.json")]) {
+    for (const item of [join(outDir, "react/base/core.json"), join(cwd, "use-data-table.json"), join(cwd, "data-grid.json")]) {
       const result = spawnSync(process.execPath, [shadcn, "add", item, "--yes", "--overwrite", "--cwd", cwd], { encoding: "utf8" });
       expect(result.status, result.stdout + result.stderr).toBe(0);
     }
     const exists = (path: string) => readFile(join(cwd, path), "utf8").then(() => true, () => false);
-    return { coreFolder: (await exists("src/shared/tablewright/index.ts")) ? "src/shared" : "src/lib", hookImport: /from "([^"]*tablewright)";/.exec(await readFile(join(cwd, "src/components/tablewright/data-table/use-data-table.ts"), "utf8"))![1] };
+    const importOf = async (file: string) => /from "([^"]*tablewright)";/.exec(await readFile(join(cwd, file), "utf8"))![1];
+    const hookImport = await importOf("src/components/tablewright/data-table/use-data-table.ts");
+    // The Data Grid lands in its own folder and its imports follow the same alias.
+    expect(await importOf("src/components/tablewright/data-grid/data-grid-view.tsx")).toBe(hookImport);
+    return { coreFolder: (await exists("src/shared/tablewright/index.ts")) ? "src/shared" : "src/lib", hookImport };
   } finally {
     await rm(cwd, { recursive: true, force: true });
   }
@@ -211,12 +236,14 @@ describe("shadcn add <url>", { timeout: 60_000 }, () => {
 });
 
 describe("installation docs", () => {
-  it.each(BASES)("lists the shadcn components of the %s base, as the registry needs them", async (base) => {
+  // The manual page is the Data Table's recipe; the Data Grid has its own on its docs page.
+  it.each(BASES)("lists the shadcn components of the %s base, as the Data Table items need them", async (base) => {
     const docs = await readFile(join(root, "apps/docs/content/docs/installation/manual.mdx"), "utf8");
     // The manual-copy page has one base tab per component list; the `npm` fence is the npm form of the command.
     const tab = { base: "Base UI", radix: "Radix", aria: "React Aria" }[base];
     const listed = new RegExp(`<Tab value="${tab}">\\s*\`\`\`npm\\nnpx shadcn@latest add (?!https)(.+)\\n`).exec(docs)?.[1];
-    const needed = [...new Set(built[base].flatMap((item) => item.registryDependencies ?? []).filter((dep) => !dep.startsWith("http")))].sort();
+    const table = built[base].filter((item) => !item.name.includes("grid"));
+    const needed = [...new Set(table.flatMap((item) => item.registryDependencies ?? []).filter((dep) => !dep.startsWith("http")))].sort();
     expect(listed?.split(" ")).toEqual(needed);
   });
 });

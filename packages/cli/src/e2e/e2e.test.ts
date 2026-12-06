@@ -99,6 +99,27 @@ export function Tasks({ data }: { data: Task[] }) {
 }
 `;
 
+const GRID_USAGE = `"use client";
+
+import { DataGrid } from "@/components/tablewright/data-grid/data-grid";
+import { useDataGrid, type DataGridColumnDef } from "@/components/tablewright/data-grid/use-data-grid";
+
+interface Person {
+  id: string;
+  name: string;
+}
+
+const columns: DataGridColumnDef<Person>[] = [
+  { accessorKey: "name", header: "Name", meta: { editor: "text" } },
+];
+const getRowId = (person: Person) => person.id;
+
+export function People({ data }: { data: Person[] }) {
+  const grid = useDataGrid({ data, columns, getRowId, onCellsEdit: () => {} });
+  return <DataGrid grid={grid} label="People" />;
+}
+`;
+
 function cliRun(cwd: string, args: string[], env: Record<string, string>, from = registry) {
   return spawnSync(process.execPath, [cli, ...args, "--cwd", cwd, "--registry", from], {
     encoding: "utf8",
@@ -112,11 +133,12 @@ describe.each([
   ["aria", "aria-nova"],
   ["radix", "new-york"],
 ])("temp Next app, %s base (style %s)", (base, style) => {
-  it("runs init and add data-table, then type-checks", async () => {
+  it("runs init and add data-table and data-grid, then type-checks", async () => {
     const cwd = await makeProject({ style });
     const env = {
       TABLEWRIGHT_SHADCN: JSON.stringify([process.execPath, stub]),
       STUB_BASE: base,
+      STUB_STYLE: style,
       STUB_REPO: repoRoot,
       STUB_UI_DIR: join(cwd, "src/components/ui"),
       FAKE_PM_LOG: join(cwd, "pm.log"),
@@ -125,14 +147,16 @@ describe.each([
     expect(init.status, init.stderr + init.stdout).toBe(0);
     expect(JSON.parse(await readFile(join(cwd, "tablewright.json"), "utf8")).base).toBe(base);
 
-    const added = cliRun(cwd, ["add", "data-table", "data-table-advanced-filter"], env);
+    const added = cliRun(cwd, ["add", "data-table", "data-table-advanced-filter", "data-grid"], env);
     expect(added.status, added.stderr + added.stdout).toBe(0);
     // The package manager was asked for the packages, and shadcn for the components.
     expect(await readFile(join(cwd, "pm.log"), "utf8")).toMatch(/^bun add .*@tanstack\/react-table@9\.3\.1/m);
     expect(added.stdout).toContain("added shadcn components");
+    expect(await readFile(join(cwd, "pm.log"), "utf8")).toMatch(/^bun add .*@tanstack\/react-virtual@3\.14\.26/m);
 
     await linkPackages(cwd, base);
     await writeFile(join(cwd, "src/app/tasks.tsx"), USAGE);
+    await writeFile(join(cwd, "src/app/people.tsx"), GRID_USAGE);
     await writeFile(
       join(cwd, "tsconfig.json"),
       JSON.stringify({

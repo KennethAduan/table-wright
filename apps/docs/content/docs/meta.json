@@ -5,6 +5,7 @@
     "installation",
     "primitive-bases",
     "data-table",
+    "data-grid",
     "data-fetching",
     "core"
   ]

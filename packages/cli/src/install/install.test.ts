@@ -192,9 +192,11 @@ describe("assertCompatible", () => {
     await expect(assertCompatible(["nuqs@^1.2.3 || ^2.4.0"], await project("2.10.3"), "bun")).resolves.toBeUndefined();
   });
 
-  it("reads an exact version the registry pins as its major, and refuses another major", async () => {
+  it("reads an exact version the registry pins as that version or newer in its major", async () => {
     await expect(assertCompatible(["nuqs@2.10.3"], await project("2.11.0"), "bun")).resolves.toBeUndefined();
     await expect(assertCompatible(["nuqs@2.10.3"], await project("3.0.0"), "bun")).rejects.toThrow("nuqs 3.0.0 is installed");
+    // An older minor can lack an API the items use (React Aria's Popover `restoreFocus` arrived in 1.23).
+    await expect(assertCompatible(["nuqs@2.10.3"], await project("2.9.0"), "bun")).rejects.toThrow("nuqs 2.9.0 is installed");
   });
 
   it("quotes the version in the command it prints: single quotes on POSIX, double on Windows", async () => {

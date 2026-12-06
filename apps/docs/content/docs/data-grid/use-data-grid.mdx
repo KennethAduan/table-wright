@@ -1,0 +1,80 @@
+---
+title: useDataGrid
+description: Options, column meta and the grid instance you pass to DataGrid.
+---
+
+```ts
+const grid = useDataGrid({ data, columns, getRowId, rowHeight, onCellsEdit, onRowInsert, onRowsDelete });
+```
+
+`useDataGrid` builds a TanStack Table v9 table (core row model and column sizing only: no URL state, sorting, filtering or paging), a row and a column virtualizer (`@tanstack/react-virtual`), the navigation and selection state from the [core](/docs/core), and the key handler. Pass the result to `<DataGrid grid={grid} />`.
+
+## Options
+
+| Option | Type | Notes |
+| --- | --- | --- |
+| `data` | `TData[]` | Keep it stable (module scope or `useMemo`). Update records immutably: a record changed in place keeps its old cached values. |
+| `columns` | `DataGridColumnDef<TData>[]` | Keep it stable. Flat columns, no column groups. `size` is the width in px (default 150). |
+| `getRowId` | `(row, index) => string` | Optional, but pass it when rows can move or be removed. Without it a row's id is its index. It must return unique, stable ids, and be a stable function itself: a new one rebuilds every row. |
+| `rowHeight` | `number` | Row height in px, fixed. Default `36`. |
+| `onCellsEdit` | `(edits: CellEdit<TData>[]) => void` | Cells were written. Called once per edit, paste or clear, never with an empty array, never for unchanged values. See [Editing](/docs/data-grid/editing). |
+| `onRowInsert` | `(index: number) => void` | Adds "Insert row above" and "Insert row below" to the context menu. `index` is the active row, or the active row plus one. |
+| `onRowsDelete` | `(rows: RowRef<TData>[]) => void` | Adds "Delete row(s)" to the context menu: the rows of the selection, by `rowId`. |
+
+The grid owns no data. It calls these callbacks and you update your state.
+
+## Column meta
+
+A column is editable when its `meta` has an `editor`. `meta` is the Data Table's `ColumnMeta` from the [core](/docs/core/columns) plus two fields, so one `meta` object can serve both components.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `editor` | `"text" \| "number" \| "select" \| "date" \| "checkbox"` | Makes the column editable. Without it the cells are `aria-readonly="true"` and nothing writes to them. |
+| `options` | `{ label: string; value: string }[]` | The choices of a `select` editor. No option can have the value `""`: that means no selection. |
+| `label` | `string` | Names the editor for screen readers. Default: the column id. |
+| `toText` | `(value, row) => string` | What Copy puts on the clipboard, for a column whose cells show something else than the raw value (a currency, a date format). |
+
+```tsx
+const columns: DataGridColumnDef<Task>[] = [
+  { accessorKey: "id", header: "ID", size: 110 },
+  { accessorKey: "title", header: "Title", size: 240, meta: { editor: "text", label: "Title" } },
+  {
+    accessorKey: "status",
+    header: "Status",
+    size: 150,
+    meta: { editor: "select", label: "Status", options: [{ label: "Todo", value: "todo" }, { label: "Done", value: "done" }] },
+  },
+];
+```
+
+A column's `cell` renderer draws the cell, except for a `checkbox` column, which always draws its own icon. A control a renderer puts in a cell must have `tabIndex={-1}`: the cell is the grid's only tab stop, and the grid does not enforce this.
+
+## Return value
+
+The instance is opaque. Do not read it; pass it to `DataGrid`. Its shape can change between versions.
+
+```tsx
+<DataGrid grid={grid} label="Tasks" className="h-96" />
+```
+
+| Prop | Notes |
+| --- | --- |
+| `grid` | From `useDataGrid`. |
+| `label` | The accessible name of the grid. Default "Data grid". |
+| `className` | The grid scrolls inside its own box, so give it a height. Default `h-[32rem]`. |
+
+## Types
+
+- `DataGridColumnDef<TData>`: the column type.
+- `DataGridColumnMeta`: the type of `meta`.
+- `CellEditor`: `"text" | "number" | "select" | "date" | "checkbox"`.
+- `CellEdit<TData>`: `{ rowIndex, rowId, columnId, row, value }`.
+- `RowRef<TData>`: `{ rowIndex, rowId, row }`.
+
+## Rows and performance
+
+`useDataGrid` registers its own row model. TanStack's builds every row again whenever `data` changes; this one keeps the row of every record that is the same object at the same index, so an immutable update of one record builds one row. A new `columns` array or a new `getRowId` function drops every kept row, so keep both stable.
+
+Cells are memoized, so a selection change re-renders only the cells whose state changed. The active row and column are always kept in the rendered window, so the tab stop exists even when you scrolled far away.
+
+The active cell and the range are plain row and column indexes, like a spreadsheet's. When `data` or `columns` change they are only clamped to the new size: removing a row above the active cell keeps the position, which now shows the next record. The grid does not follow a record by id.

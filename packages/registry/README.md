@@ -1,6 +1,6 @@
 # @repo/registry
 
-Builds the shadcn-compatible registry from the source in `packages/core/src` and `packages/react/src/data-table` (spec §12). The output goes to `apps/docs/public/r/` and is served at `/r` of the deployed docs site. That URL is `CANONICAL_REGISTRY_URL` (`canonical.ts`): set `TABLEWRIGHT_REGISTRY_URL` (default `https://tablewright.dev/r`) when you run the build. It is generated and not committed.
+Builds the shadcn-compatible registry from the source in `packages/core/src` and `packages/react/src/data-table` and `packages/react/src/data-grid` (spec §12). The output goes to `apps/docs/public/r/` and is served at `/r` of the deployed docs site. That URL is `CANONICAL_REGISTRY_URL` (`canonical.ts`): set `TABLEWRIGHT_REGISTRY_URL` (default `https://table-wright.vercel.app/r`) when you run the build. It is generated and not committed.
 
 ```sh
 bun run registry:build        # from the repo root
@@ -19,15 +19,17 @@ r/react/<base>/            base | radix | aria
   use-data-table.json      registry:hook       the hook and its pure helpers
   data-table.json          registry:component  table, header, pagination, select, view options, toolbar, filters, action bar, skeleton
   data-table-advanced-filter.json  registry:component  the rule builder
+  use-data-grid.json       registry:hook       the grid hook and its edit helpers
+  data-grid.json           registry:component  the grid view, cell editors and context menu
 ```
 
-`shadcn add <registry-url>/react/base/data-table.json` installs the item and, through `registryDependencies`, the items it needs (`core`, `use-data-table`) and the shadcn components.
+`shadcn add <registry-url>/react/base/data-table.json` (or `data-grid.json`) installs the item and, through `registryDependencies`, the items it needs (`core`, plus `use-data-table` or `use-data-grid`) and the shadcn components.
 
 Every item has:
 
 - `dependencies`: npm packages as `name@version`, versions from `packages/react/package.json`. `react` and `react-dom` are left out.
 - `registryDependencies`: shadcn component names (found from `@repo/ui-<base>/components/<name>` imports) and the other Tablewright items as `<registry-url>/react/<base>/<item>.json`.
-- `files[]`: `path` (the logical path used in the stamp, such as `core/filters/operators.ts` or `react/data-table/data-table.tsx`), `type`, `target` and `content`.
+- `files[]`: `path` (the logical path used in the stamp, such as `core/filters/operators.ts` or `react/data-table/data-table.tsx` or `react/data-grid/use-data-grid.ts`), `type`, `target` and `content`.
 - `meta`: `{ version, base }`. The version is this package's `version`.
 
 Tests (`*.test.ts`) and READMEs are never copied.
@@ -39,12 +41,12 @@ Tests (`*.test.ts`) and READMEs are never copied.
 | `@repo/ui-<base>/components/<name>` | `@/components/ui/<name>` |
 | `@repo/ui-<base>/lib/utils` | `@/lib/utils` |
 | `@tablewright/core` | `@/lib/tablewright` |
-| `../<file>` inside `base/`, `radix/` or `aria/` | `./<file>`: the base folder is flattened into `data-table/` |
+| `../<file>` inside `base/`, `radix/` or `aria/` | `./<file>`: the base folder is flattened into its feature folder (`data-table/` or `data-grid/`) |
 | `./<file>` | unchanged |
 
 The build throws on any other `@repo/*` or `@tablewright/*` import, on a base importing another base's UI package, and on an npm package that `packages/react/package.json` does not list.
 
-`target` uses shadcn's placeholders: `@lib/tablewright/<path>` for core files and `@components/tablewright/data-table/<file>` for the rest. shadcn resolves `@lib/` and `@components/` to the user's own `aliases.lib` and `aliases.components` folders (so `src/shared/tablewright` when `aliases.lib` is `~/shared`), and it rewrites the `@/lib/...` imports to the same aliases, so a plain `shadcn add <url>` gets files and imports that agree. The Tablewright CLI resolves the same placeholders to the paths in `tablewright.json` and the aliases in `components.json`. The CLI refuses a `target` that does not start with one of them or that climbs out with `..`.
+`target` uses shadcn's placeholders: `@lib/tablewright/<path>` for core files and `@components/tablewright/<feature>/<file>` (`data-table` or `data-grid`) for the rest. shadcn resolves `@lib/` and `@components/` to the user's own `aliases.lib` and `aliases.components` folders (so `src/shared/tablewright` when `aliases.lib` is `~/shared`), and it rewrites the `@/lib/...` imports to the same aliases, so a plain `shadcn add <url>` gets files and imports that agree. The Tablewright CLI resolves the same placeholders to the paths in `tablewright.json` and the aliases in `components.json`. The CLI refuses a `target` that does not start with one of them or that climbs out with `..`.
 
 ## Version stamp
 
@@ -68,4 +70,4 @@ The stamp's `sha` is also how `tablewright diff` and `update` tell whether upstr
 
 ## Adding a file
 
-Put it in the `shared` or `perBase` list of one item in `src/items.ts`. The tests fail when a source file is in no item, when an import does not resolve inside the item or its dependencies, or when a base is missing a file.
+Put it in the `shared` or `perBase` list of one item in `src/items.ts` (each item names its `feature` folder). A shared file imports `@repo/ui-base/...`; the build rewrites that for every base. The tests fail when a source file is in no item, when an import does not resolve inside the item or its dependencies, or when a base is missing a file.

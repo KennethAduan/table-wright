@@ -68,23 +68,27 @@ async function sourceFiles(root: string, item: ItemDef | typeof coreItem, base: 
       })),
     );
   }
-  const { shared, perBase } = item as ItemDef;
-  const dir = join(root, "packages/react/src/data-table");
+  const { feature, shared, perBase } = item as ItemDef;
+  const dir = join(root, "packages/react/src", feature);
   const read = (from: string, name: string, inBaseDir: boolean) =>
     readFile(join(dir, from, name), "utf8").then((source) => ({
-      path: `react/data-table/${name}`,
-      target: `${TARGET_COMPONENTS}/data-table/${name}`,
+      path: `react/${feature}/${name}`,
+      target: `${TARGET_COMPONENTS}/${feature}/${name}`,
       source,
       inBaseDir,
     }));
   return Promise.all([...shared.map((name) => read("", name, false)), ...perBase.map((name) => read(base, name, true))]);
 }
 
+/** The UI package a file may import: its own base's, or Base UI's for a shared file (AGENTS.md, "Primitive bases"). */
+const uiPackage = (file: { inBaseDir: boolean }, base: Base) => (file.inBaseDir ? `@repo/ui-${base}` : "@repo/ui-base");
+
 /** Rewrites one file's imports to the registry's neutral names. Throws on an import it does not know. */
 export function rewriteImports(file: { path: string; source: string; inBaseDir: boolean }, base: Base) {
+  const ui = uiPackage(file, base);
   return mapSpecifiers(file.source, (specifier) => {
-    if (specifier.startsWith(`@repo/ui-${base}/components/`)) return specifier.replace(`@repo/ui-${base}/components`, UI_ALIAS);
-    if (specifier === `@repo/ui-${base}/lib/utils`) return UTILS_ALIAS;
+    if (specifier.startsWith(`${ui}/components/`)) return specifier.replace(`${ui}/components`, UI_ALIAS);
+    if (specifier === `${ui}/lib/utils`) return UTILS_ALIAS;
     if (specifier === "@tablewright/core") return CORE_ALIAS;
     if (specifier.startsWith("../")) {
       if (file.inBaseDir && !specifier.slice(3).includes("/")) return `./${specifier.slice(3)}`;
@@ -103,7 +107,7 @@ async function buildBase(root: string, base: Base, version: string): Promise<Reg
   const reactPkg = JSON.parse(await readFile(join(root, "packages/react/package.json"), "utf8")) as {
     dependencies: Record<string, string>;
   };
-  const items: ItemDef[] = [{ ...coreItem, shared: [], perBase: [] }, ...reactItems];
+  const items: ItemDef[] = [{ ...coreItem, feature: "data-table", shared: [], perBase: [] }, ...reactItems];
   const sources = new Map(await Promise.all(items.map(async (item) => [item.name, await sourceFiles(root, item, base)] as const)));
   /** The item that owns each file, by name without extension, to turn relative imports into item dependencies. */
   const owner = new Map<string, string>();
@@ -119,7 +123,7 @@ async function buildBase(root: string, base: Base, version: string): Promise<Reg
     const requires = new Set<string>();
     for (const file of files) {
       for (const specifier of listSpecifiers(file.source)) {
-        const ui = new RegExp(`^@repo/ui-${base}/components/([^/]+)$`).exec(specifier);
+        const ui = new RegExp(`^${uiPackage(file, base)}/components/([^/]+)$`).exec(specifier);
         if (ui) shadcn.add(ui[1]!);
         else if (specifier === "@tablewright/core") requires.add("core");
         else if (specifier.startsWith(".")) {

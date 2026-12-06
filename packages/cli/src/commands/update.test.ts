@@ -122,7 +122,7 @@ describe("diff", () => {
   it("limits itself to the items you name, and says when one is not installed", async () => {
     const cwd = await initialised();
     await expect(diff({ cwd, registry, items: ["data-table"], log: () => {} })).rejects.toThrow("data-table is not installed. Run `tablewright add data-table` first.");
-    await expect(diff({ cwd, registry, items: ["data-grid"], log: () => {} })).rejects.toThrow('Unknown item "data-grid"');
+    await expect(diff({ cwd, registry, items: ["data-chart"], log: () => {} })).rejects.toThrow('Unknown item "data-chart"');
     expect((await diff({ cwd, registry, items: ["core"], log: () => {} })).files).toEqual([]);
   });
 

@@ -70,7 +70,7 @@ export function Footer() {
       </div>
       <div className="border-t">
         <p className="mx-auto max-w-6xl px-4 py-5 text-sm text-muted-foreground sm:px-6">
-          Released under the MIT License. Data Grid and other frameworks are planned, not built.
+          Released under the MIT License. Other frameworks are planned, not built.
         </p>
       </div>
     </footer>

@@ -1,0 +1,172 @@
+---
+title: Data Grid
+description: A virtualized, keyboard-first grid with inline editing, copy, paste and a context menu, on the WAI-ARIA grid pattern.
+---
+
+import { DocsGridDemo } from "@/components/demo/docs-grid-demo";
+
+The Data Grid is for spreadsheet-style work: moving between cells with the keyboard, selecting a range, editing a cell in place, and copying and pasting blocks. It follows the WAI-ARIA grid pattern (`role="grid"`) and only a window of the rows and columns is in the DOM, so a large dataset stays cheap to render. The keyboard, selection, edit state and clipboard format live in the framework-free [core](/docs/core); the React files wire them up.
+
+## Data Grid or Data Table?
+
+| | Data Table | Data Grid |
+| --- | --- | --- |
+| Markup | A native `<table>` | `role="grid"` with `gridcell`s |
+| Best for | Lists, admin pages, dashboards: read, sort, filter, page | Editing many values in place |
+| State | Page, sort and filters in the URL | None in the URL. You own the data |
+| Rows | Paged | Virtualized, one scroll box |
+| Keyboard | Tab between controls | Arrow keys between cells, one tab stop |
+| Sorting, filtering, paging | Yes | Not built |
+
+Use the Data Table to browse and filter data. Use the Data Grid to change it. They do not share a component, but a column's `meta` follows the same type, so one column definition can serve both.
+
+## Install
+
+Run the command for your base. The command installs the grid, the core, the hook, the npm packages (`@tanstack/react-table`, `@tanstack/react-virtual`, `lucide-react`, plus `react-aria-components` for React Aria) and the shadcn components it needs (`context-menu`, `input` and `select`, plus `button` for React Aria). The [installation guide](/docs/installation) explains the requirements and `aliases.lib`. The Data Grid does not need `NuqsAdapter`.
+
+<Tabs groupId="base" persist items={["Base UI", "Radix", "React Aria"]}>
+<Tab value="Base UI">
+
+```npm
+npx shadcn@latest add https://table-wright.vercel.app/r/react/base/data-grid.json
+```
+
+</Tab>
+<Tab value="Radix">
+
+```npm
+npx shadcn@latest add https://table-wright.vercel.app/r/react/radix/data-grid.json
+```
+
+</Tab>
+<Tab value="React Aria">
+
+```npm
+npx shadcn@latest add https://table-wright.vercel.app/r/react/aria/data-grid.json
+```
+
+</Tab>
+</Tabs>
+
+With the [CLI](/docs/installation/cli), run `tablewright add data-grid`.
+
+<Accordions>
+<Accordion title="Copy the files yourself">
+
+1. Install the npm packages. React Aria needs `react-aria-components` too (it is already there if you added the shadcn components):
+
+   ```npm
+   npm install @tanstack/react-table@9.3.1 @tanstack/react-virtual@3.14.26 lucide-react@1.87.0
+   npm install react-aria-components@1.23.0   # React Aria only
+   ```
+
+2. Add the shadcn components: `npx shadcn@latest add context-menu input select` (Base UI and Radix) or `npx shadcn@latest add button context-menu input select` (React Aria).
+3. Clone the [repository](https://github.com/KennethAduan/table-wright). Copy `packages/core/src` (without `*.test.ts`) to `src/lib/tablewright`, if you have not already. Copy `packages/react/src/data-grid` (without `*.test.*` and `README.md`) to `src/components/tablewright/data-grid`: keep the three shared files (`data-grid-view.tsx`, `use-data-grid.ts`, `edit-value.ts`) and **only your base's folder**, then move its three files up next to them, so there is no `base/`, `radix/` or `aria/` folder left.
+4. Rewrite the imports in every copied file, **for every base**:
+
+   | In the copied files | Replace with |
+   | --- | --- |
+   | `@repo/ui-<base>/components/<name>` | `@/components/ui/<name>` (your shadcn alias) |
+   | `@repo/ui-<base>/lib/utils` **and `@repo/ui-base/lib/utils`** | your `cn` helper, for example `@/lib/utils` |
+   | `@tablewright/core` | `@/lib/tablewright` |
+   | `../<file>` | `./<file>` |
+
+   `data-grid-view.tsx` is shared by the three bases and imports `cn` from `@repo/ui-base/lib/utils`, so a Radix or React Aria project must rewrite that import too, not only the `@repo/ui-radix` or `@repo/ui-aria` ones.
+
+</Accordion>
+</Accordions>
+
+## Your first grid
+
+A grid with one read-only column and one text column. Edits go through `onCellsEdit`; you write them into your own state. The imports are the installed paths. Keep `data` and `columns` stable, and `getRowId` too.
+
+```tsx title="components/people-grid.tsx"
+"use client";
+
+import { useState } from "react";
+import { DataGrid } from "@/components/tablewright/data-grid/data-grid";
+import { useDataGrid, type DataGridColumnDef } from "@/components/tablewright/data-grid/use-data-grid";
+
+interface Person {
+  id: number;
+  name: string;
+}
+
+// Module scope: a new `getRowId` or `columns` rebuilds every row.
+const getRowId = (person: Person) => String(person.id);
+const columns: DataGridColumnDef<Person>[] = [
+  { accessorKey: "id", header: "ID", size: 80 },
+  { accessorKey: "name", header: "Name", size: 200, meta: { editor: "text" } },
+];
+
+export function PeopleGrid({ initial }: { initial: Person[] }) {
+  const [people, setPeople] = useState(initial);
+  const grid = useDataGrid({
+    data: people,
+    columns,
+    getRowId,
+    // One call per edit, paste or clear. Find each record by `rowId`, not by `rowIndex`.
+    onCellsEdit: (edits) =>
+      setPeople((prev) =>
+        prev.map((person) => {
+          const mine = edits.filter((edit) => edit.rowId === String(person.id));
+          return mine.length ? { ...person, ...Object.fromEntries(mine.map((edit) => [edit.columnId, edit.value])) } : person;
+        }),
+      ),
+  });
+  return <DataGrid grid={grid} label="People" className="h-96" />;
+}
+```
+
+## The demo
+
+10,000 rows in local state, with one column per editor: text, select, number, date and checkbox, and a read-only ID. Click a cell and use the arrow keys, press Enter to edit, Shift+click for a range, then copy and paste it. Right-click (or press Shift+F10) to insert or delete rows. The base switch changes the primitives; the data and the behavior stay the same. Switching base remounts the grid, so edits are not kept; **Reset rows** restores the seed.
+
+<DocsGridDemo />
+
+<Accordions>
+<Accordion title="Demo source (repo paths)">
+
+The demo as it runs in this repository: it imports `data-grid/<base>/data-grid` and `@repo/ui-base`. An installed project has no `base/` folder.
+
+The state and the hooks, shared by the three bases:
+
+<include lang="tsx">../../../components/demo/grid-body.tsx</include>
+
+The columns and the seeded rows:
+
+<include lang="ts">../../../components/demo/grid-data.ts</include>
+
+</Accordion>
+</Accordions>
+
+## What is built
+
+- Virtualized rows and columns, a sticky header, fixed row height.
+- Keyboard navigation, range selection, Select All.
+- Inline editing: text, number, select, date and checkbox.
+- Copy, paste and clear as TSV, and a context menu with insert and delete row.
+- Three shadcn bases: Base UI, Radix and React Aria.
+
+## What is not built
+
+- Sorting, filtering, paging and column groups. Columns are flat.
+- Right-to-left layouts: the grid is `dir="ltr"` only in v0.1.
+- Resizing columns, reordering and frozen columns.
+- A built-in data store. The grid keeps no copy of your data.
+- Published benchmarks and an end-to-end keyboard suite with axe: these are planned, so the numbers on this site are not claims.
+
+<Cards>
+  <Card title="useDataGrid" href="/docs/data-grid/use-data-grid">
+    Options, column meta and the instance.
+  </Card>
+  <Card title="Editing" href="/docs/data-grid/editing">
+    Editors, commits and what `onCellsEdit` gets.
+  </Card>
+  <Card title="Clipboard and context menu" href="/docs/data-grid/clipboard">
+    Copy, paste, clear, insert and delete.
+  </Card>
+  <Card title="Keyboard and accessibility" href="/docs/data-grid/accessibility">
+    The key map and the ARIA markup.
+  </Card>
+</Cards>

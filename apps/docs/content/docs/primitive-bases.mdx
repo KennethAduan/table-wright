@@ -26,13 +26,15 @@ The bases differ in API: `asChild` against `render`, checkbox and select props, 
 | `use-data-table.ts`, `use-url-state.ts`, `use-search-filter.ts`, `use-is-mobile.ts`, `filter-model.ts`, `filter-rows.ts`, `date-range.ts`, `selection.ts`, `sort-state.ts`, `page-sizes.ts`, `use-scroll-edges.ts` | shared, `data-table/` | No UI. One copy, so behavior cannot drift between bases. |
 | `data-table.tsx`, `data-table-column-header.tsx`, `data-table-pagination.tsx`, `data-table-select-column.tsx`, `data-table-view-options.tsx`, `data-table-toolbar.tsx`, `data-table-faceted-filter.tsx`, `data-table-date-filter.tsx`, `data-table-action-bar.tsx`, `data-table-skeleton.tsx` | one copy each in `base/`, `radix/`, `aria/` | The checkbox, select, menu, button, popover, command, calendar and drawer APIs differ. |
 
+The [Data Grid](/docs/data-grid) splits its files the same way: `use-data-grid.ts`, `edit-value.ts` and `data-grid-view.tsx` are shared, and `data-grid.tsx`, `data-grid-cell-editors.tsx` and `data-grid-context-menu.tsx` have one copy per base.
+
 Every per-base copy has the same file names, exported names and props. Each one imports only its own `@repo/ui-<base>` package. The test suite runs against all three.
 
 When you copy the files, keep only your base's folder and move its files up into `data-table/` (see [Copy the files yourself](/docs/installation/manual)). The [CLI](/docs/installation/cli) picks the base from your shadcn config (`shadcn info`) and does this for you, rewriting the imports to your own aliases.
 
 ## Always a native table
 
-The Data Table renders a real `<table>` in every base, with `<th scope="col">` and `aria-sort`. React Aria's own shadcn table is `role="grid"`, which is the pattern for the future [Data Grid](/#scope-title). So `aria/data-table.tsx` renders native table elements with shadcn's classes, and uses React Aria only for the interactive parts: buttons, checkbox, select and menu.
+The Data Table renders a real `<table>` in every base, with `<th scope="col">` and `aria-sort`. React Aria's own shadcn table is `role="grid"`, which is the pattern of the [Data Grid](/docs/data-grid). So `aria/data-table.tsx` renders native table elements with shadcn's classes, and uses React Aria only for the interactive parts: buttons, checkbox, select and menu.
 
 ## Importing by base
 

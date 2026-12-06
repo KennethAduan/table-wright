@@ -144,6 +144,7 @@
         "lucide-react": "1.87.0",
         "nuqs": "2.10.3",
         "react": "19.2.8",
+        "react-aria-components": "1.23.0",
         "react-dom": "19.2.8",
       },
       "devDependencies": {

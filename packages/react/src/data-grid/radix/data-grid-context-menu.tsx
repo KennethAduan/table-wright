@@ -74,8 +74,12 @@ export function DataGridContextMenu({ menu, children }: DataGridContextMenuProps
             </ContextMenuItem>
           </>
         )}
+        {/* Classes, not `variant`: a legacy shadcn context menu (new-york, default) has no `variant` prop. */}
         {menu.canDelete && (
-          <ContextMenuItem variant="destructive" onSelect={menu.deleteRows}>
+          <ContextMenuItem
+            className="text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20 *:[svg]:text-destructive"
+            onSelect={menu.deleteRows}
+          >
             <Trash2 aria-hidden />
             {menu.rowCount > 1 ? `Delete ${menu.rowCount} rows` : "Delete row"}
           </ContextMenuItem>

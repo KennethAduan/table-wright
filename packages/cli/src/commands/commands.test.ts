@@ -144,7 +144,7 @@ describe("add", () => {
       style: "radix-nova",
       aliases: { ui: "@/ui", utils: "@/lib/cn" },
       ui: ["button"],
-      dependencies: { next: "16.3.8", react: "19.2.8", "react-dom": "19.2.8", nuqs: "2.0.0" },
+      dependencies: { next: "16.3.8", react: "19.2.8", "react-dom": "19.2.8", nuqs: "2.10.3" },
     });
     const { run, commands } = recordingRun();
     const { log, lines } = logs();
@@ -171,6 +171,26 @@ describe("add", () => {
       "add", "--yes", "--", "badge", "calendar", "checkbox", "command", "drawer", "dropdown-menu", "input-group", "popover", "select", "skeleton", "table", "tooltip",
     ]);
     expect(commands).toHaveLength(2);
+  });
+
+  it("copies data-grid with the user's aliases, rewriting the shared view's Base UI `cn` import for a Radix project", async () => {
+    const cwd = await initialised({
+      style: "radix-nova",
+      aliases: { ui: "@/ui", utils: "@/lib/cn" },
+      dependencies: { next: "16.3.8", react: "19.2.8", "react-dom": "19.2.8" },
+    });
+    const { run, commands } = recordingRun();
+    await add({ cwd, registry, items: ["data-grid"], run, log: () => {} });
+
+    const folder = "src/components/tablewright/data-grid";
+    const view = await read(cwd, `${folder}/data-grid-view.tsx`);
+    expect(view).toContain('from "@/lib/cn"');
+    expect(view).toContain('from "@/lib/tablewright"');
+    expect(view).not.toMatch(/@repo\/|@\/lib\/utils/);
+    expect(await read(cwd, `${folder}/data-grid-context-menu.tsx`)).toContain('from "@/ui/context-menu"');
+    expect(await read(cwd, `${folder}/use-data-grid.ts`)).toContain('from "./edit-value"');
+    expect(commands[0]).toEqual(["bun", "add", "--", "@tanstack/react-table@9.3.1", "@tanstack/react-virtual@3.14.26", "lucide-react@1.87.0"]);
+    expect(commands[1]?.slice(commands[1].indexOf("add"))).toEqual(["add", "--yes", "--", "context-menu", "input", "select"]);
   });
 
   it("uses the package manager of the lockfile", async () => {
@@ -239,7 +259,7 @@ describe("add", () => {
 
   it("rejects unknown items, bad names and a missing init", async () => {
     const cwd = await initialised();
-    await expect(add({ cwd, registry, items: ["data-grid"], log: () => {} })).rejects.toThrow('Unknown item "data-grid" for the base base');
+    await expect(add({ cwd, registry, items: ["data-chart"], log: () => {} })).rejects.toThrow('Unknown item "data-chart" for the base base');
     await expect(add({ cwd, registry, items: ["../core"], log: () => {} })).rejects.toThrow("is not an item name");
     await expect(add({ cwd, registry, items: [], log: () => {} })).rejects.toThrow("Name at least one item");
     const fresh = await makeProject();

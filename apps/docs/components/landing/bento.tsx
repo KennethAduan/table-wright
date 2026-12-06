@@ -11,11 +11,11 @@ const FRAMEWORKS = ["Vue", "Svelte", "Solid", "Angular", "Vanilla"];
 
 const tile = "min-w-0 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6";
 
-/** Data Table today, Data Grid and other frameworks planned: the one place the page says what does not exist yet. */
+/** Data Table and Data Grid today, other frameworks planned: the one place the page says what does not exist yet. */
 function ScopeTile() {
   return (
     <>
-      <h3 className="text-xl font-bold tracking-tight text-balance">Data Table first. Data Grid after.</h3>
+      <h3 className="text-xl font-bold tracking-tight text-balance">Data Table and Data Grid.</h3>
       <dl className="mt-4 flex flex-col gap-4 text-base">
         <div>
           <dt className="flex items-center gap-2 font-semibold">
@@ -26,11 +26,11 @@ function ScopeTile() {
           </dd>
         </div>
         <div>
-          <dt className="flex items-center gap-2 font-semibold text-muted-foreground">
-            Data Grid <Badge variant="outline" className="h-6 px-2 text-sm">Planned</Badge>
+          <dt className="flex items-center gap-2 font-semibold">
+            Data Grid <Badge className="h-6 px-2 text-sm">Today</Badge>
           </dt>
           <dd className="mt-1 text-muted-foreground">
-            Spreadsheet-style editing on <code className="font-mono text-sm">role=&quot;grid&quot;</code>. None of it exists yet.
+            Spreadsheet-style editing on <code className="font-mono text-sm">role=&quot;grid&quot;</code>: virtualized rows, keyboard navigation, inline editors, copy and paste. Its benchmarks and end-to-end suite are not done yet.
           </dd>
         </div>
       </dl>

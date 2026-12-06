@@ -5,7 +5,9 @@ export interface ItemDef {
   type: ItemType;
   title: string;
   description: string;
-  /** Files in `packages/react/src/data-table/` that every base shares. Core uses `coreItem` instead. */
+  /** The folder of `packages/react/src/` the files come from. Core uses `coreItem` instead. */
+  feature: "data-table" | "data-grid";
+  /** Files in that folder that every base shares. */
   shared: string[];
   /** File names that exist once per base (`base/`, `radix/`, `aria/`). */
   perBase: string[];
@@ -20,12 +22,13 @@ export const coreItem = {
 } as const;
 
 /**
- * React Data Table items. Every source file belongs to exactly one item; the build checks that
+ * React Data Table and Data Grid items. Every source file belongs to exactly one item; the build checks that
  * each item's imports resolve inside itself or the items it depends on.
  */
 export const reactItems: ItemDef[] = [
   {
     name: "use-data-table",
+    feature: "data-table",
     type: "registry:hook",
     title: "useDataTable",
     description: "TanStack Table v9 with page, sort and filters in the URL through nuqs.",
@@ -34,6 +37,7 @@ export const reactItems: ItemDef[] = [
   },
   {
     name: "data-table",
+    feature: "data-table",
     type: "registry:component",
     title: "Data Table",
     description:
@@ -54,10 +58,30 @@ export const reactItems: ItemDef[] = [
   },
   {
     name: "data-table-advanced-filter",
+    feature: "data-table",
     type: "registry:component",
     title: "Advanced filter",
     description: "A rule builder over the whole filter model: columns, operators, values and and/or.",
     shared: ["use-advanced-filter.ts", "filter-rule-values.ts", "use-debounced-text.ts"],
     perBase: ["data-table-advanced-filter.tsx", "data-table-filter-rule.tsx"],
+  },
+  {
+    name: "use-data-grid",
+    feature: "data-grid",
+    type: "registry:hook",
+    title: "useDataGrid",
+    description: "TanStack Table v9 with row and column virtualization, keyboard navigation, selection, editing and clipboard.",
+    shared: ["use-data-grid.ts", "edit-value.ts"],
+    perBase: [],
+  },
+  {
+    name: "data-grid",
+    feature: "data-grid",
+    type: "registry:component",
+    title: "Data Grid",
+    description:
+      "A virtualized WAI-ARIA grid with inline cell editors (text, number, select, date, checkbox), copy, paste, clear and a context menu.",
+    shared: ["data-grid-view.tsx"],
+    perBase: ["data-grid.tsx", "data-grid-cell-editors.tsx", "data-grid-context-menu.tsx"],
   },
 ];

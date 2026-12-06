@@ -5,7 +5,7 @@ import { addStamp, normalizeText, parseStamp, shortSha } from "@repo/registry/st
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
-import { major, minVersion, satisfies, valid, validRange } from "semver";
+import { minVersion, satisfies, valid, validRange } from "semver";
 import type { TablewrightConfig } from "../project/config";
 import { CliError, installCommand, packageName, readJson, type PackageJson, type PackageManager } from "../project/project";
 import type { Run } from "../project/run";
@@ -376,8 +376,11 @@ export async function writeItems(items: RegistryItem[], config: TablewrightConfi
   return results;
 }
 
-/** An exact version the registry pins means "this major": a project on 9.4.0 is fine for `9.3.1`. A range is kept as it is. */
-const requiredRange = (version: string) => (valid(version) ? `${major(version)}.x` : version);
+/**
+ * An exact version the registry pins means "this version or newer in its major" (`^9.3.1`): a project on 9.4.0 is fine
+ * for `9.3.1`, one on 9.2.0 or 10.0.0 is not (an older minor can lack an API the items use). A range is kept as it is.
+ */
+const requiredRange = (version: string) => (valid(version) ? `^${version}` : version);
 
 const quote = (arg: string, platform: NodeJS.Platform) => (platform === "win32" ? `"${arg}"` : `'${arg}'`);
 

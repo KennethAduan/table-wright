@@ -145,9 +145,8 @@ tablewright/
 │  │  └─ test/               # Vitest unit tests (not copied to users)
 │  ├─ react/                 # React/Next components (copied to users)
 │  │  └─ src/
-│  │     ├─ data-table/
-│  │     ├─ data-grid/
-│  │     └─ hooks/           # use-data-table, use-data-grid, nuqs bindings
+│  │     ├─ data-table/      # includes use-data-table and its nuqs bindings
+│  │     └─ data-grid/       # includes use-data-grid
 │  ├─ styles/                # styles.css (shadcn CSS variables, data-attribute states)
 │  ├─ cli/                   # published to npm as `tablewright`
 │  └─ registry/              # builds registry JSON from packages/* source
@@ -317,15 +316,17 @@ return (
 
 ### Data Grid (v0.1, second)
 
+Repository layout (`packages/react/src/data-grid/`). A user's install flattens the base folder into `data-grid/`.
+
 ```
 data-grid/
-  data-grid.tsx                  # role="grid", virtualized body
-  data-grid-cell.tsx             # display + edit modes
-  data-grid-cell-editors.tsx     # text, number, select, date, checkbox
-  data-grid-selection-overlay.tsx
-  data-grid-context-menu.tsx     # copy, paste, clear, insert/delete row
-hooks/
-  use-data-grid.ts               # wires core keyboard/selection/editing to React
+  use-data-grid.ts               # shared: wires core keyboard/selection/editing to React
+  edit-value.ts                  # shared: parses and formats values for the editors
+  data-grid-view.tsx             # shared: role="grid", virtualized body, cells, selection edges
+  base/ radix/ aria/             # one copy per primitive base, same file names
+    data-grid.tsx                # the grid, wired to the base's view
+    data-grid-cell-editors.tsx   # text, number, select, date, checkbox
+    data-grid-context-menu.tsx   # copy, paste, clear, insert/delete row
 ```
 
 ### Rules for React code
@@ -425,7 +426,7 @@ The CLI compares your file's hash with the stamped hash to know if you've edited
 - `packages/registry` builds JSON from the source in `packages/*` into `apps/docs/public/r/`.
 - **shadcn-compatible format first** (React), so this also works, with `base`, `radix` or `aria` for your primitive base:
   `npx shadcn@latest add https://table-wright.vercel.app/r/react/base/data-table.json`
-- Items are `core`, `use-data-table`, `data-table` and `data-table-advanced-filter` under `r/react/<base>/`, with a `registry.json` index per base.
+- Items are `core`, `use-data-table`, `data-table`, `data-table-advanced-filter`, `use-data-grid` and `data-grid` under `r/react/<base>/`, with a `registry.json` index per base.
 - Item types: core files as `registry:lib`, components as `registry:component`, hooks as `registry:hook`, `styles.css` as a style item.
 - Each item lists `dependencies` (npm), `registryDependencies` (shadcn components + other Tablewright items), and `files` with target paths.
 - **Later:** add jsrepo output when Vue/Svelte land.
@@ -544,6 +545,7 @@ Order only; no dates yet.
 - [x] `use-data-grid` hook + virtualization (rows + columns)
 - [x] Cell editors: text, number, select, date, checkbox
 - [x] Context menu: copy, paste, clear, insert/delete row
+- [x] Registry items `use-data-grid` and `data-grid`, `tablewright add data-grid`, docs pages and live demo (`apps/docs/content/docs/data-grid`)
 - [ ] Perf benchmarks hit §14 budgets
 - [ ] e2e keyboard suite + axe
 

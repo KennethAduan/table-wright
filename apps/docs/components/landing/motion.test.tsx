@@ -1,10 +1,26 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
+import { StrictMode } from "react";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DemoFrameSkeleton } from "./demo-skeleton";
 import { BlurWords, FeatureCell, MotionProvider, Press, Reveal, Tile } from "./motion";
 import { MOTION_GATE } from "./motion-gate";
+
+// jsdom has no Web Animations: record what the landing asks `motion/mini` to play, finish it by hand, and fire view
+// triggers by hand.
+const cancel = vi.fn();
+const finishers: (() => void)[] = [];
+const finishAll = async () => {
+  finishers.splice(0).forEach((f) => f());
+  await act(async () => {});
+};
+const views: (() => void)[] = [];
+vi.mock("motion/mini", () => ({
+  animate: vi.fn(() => ({ cancel, finished: new Promise<void>((resolve) => finishers.push(resolve)) })),
+}));
+vi.mock("motion", () => ({ inView: vi.fn((_el: Element, onStart: () => void) => (views.push(onStart), () => {})) }));
 
 const matchMedia = window.matchMedia;
 let listeners: (() => void)[] = [];
@@ -72,6 +88,18 @@ describe("the motion gate", () => {
     expect(gated()).toBe(false);
   });
 
+  it("leaves everything visible in a browser without Web Animations", () => {
+    const animate = Element.prototype.animate;
+    // @ts-expect-error simulating a browser without Web Animations
+    delete Element.prototype.animate;
+    try {
+      run(false);
+      expect(gated()).toBe(false);
+    } finally {
+      Element.prototype.animate = animate;
+    }
+  });
+
   it("drops the gate after 2.5s when hydration has not happened", () => {
     vi.useFakeTimers();
     run(false);
@@ -91,7 +119,7 @@ describe("the motion gate", () => {
 
   it("hides in CSS only under the gate, and shows the final state for print and for focus inside a section", () => {
     const css = readFileSync("app/global.css", "utf8");
-    expect(css).toMatch(/html\.tw-motion \[data-reveal\] \{[^}]*opacity: 0/);
+    expect(css).toMatch(/html\.tw-motion \[data-reveal\]:not\(\[data-revealed\]\) \{[^}]*opacity: 0/);
     expect(css).toMatch(/@media print \{\s*\[data-reveal\] \{[^}]*opacity: 1 !important/);
     expect(css).toMatch(/section:focus-within \[data-reveal\] \{[^}]*opacity: 1 !important/);
   });
@@ -110,42 +138,168 @@ describe("Press", () => {
   });
 });
 
-describe("hover under reduced motion", () => {
-  it("drops to rest at once when the setting turns on mid-hover", async () => {
-    const media = setReduced(false);
-    render(
+describe("hover and press", () => {
+  it("are CSS scale transitions, on motion-safe only, so reduced motion gets none", () => {
+    const { container } = render(
       <MotionProvider>
         <Press>
           <a href="/x">Go</a>
         </Press>
+        <Tile>Tile</Tile>
       </MotionProvider>,
     );
-    const box = screen.getByText("Go").parentElement!;
-    fireEvent.pointerEnter(box, { pointerType: "mouse" });
-    await waitFor(() => expect(box.style.transform).toMatch(/scale\(1\.0[1-9]/));
-    media.matches = true;
-    act(() => listeners.forEach((fn) => fn()));
-    await waitFor(() => expect(box.style.transform).toMatch(/^(none)?$/), { timeout: 150 });
+    for (const el of container.querySelectorAll("div")) {
+      const scales = el.className.split(" ").filter((c) => /scale|transition/.test(c));
+      expect(scales.length).toBeGreaterThan(0);
+      expect(scales.every((c) => c.startsWith("motion-safe:"))).toBe(true);
+    }
   });
 });
 
-describe("reduced motion", () => {
+describe("reveals", () => {
   const run = (ui: React.ReactNode) => render(<MotionProvider>{ui}</MotionProvider>);
-
-  it("moves a block to its final state at once, with no rise", async () => {
-    setReduced(true);
-    run(<Reveal on="load">Block</Reveal>);
-    const el = screen.getByText("Block");
-    await waitFor(() => expect(el.style.opacity).toBe("1"));
-    expect(el.style.transform).toMatch(/^(none)?$/);
+  const animate = async () => vi.mocked((await import("motion/mini")).animate);
+  afterEach(async () => {
+    (await animate()).mockClear();
+    cancel.mockClear();
+    finishers.length = 0;
+    views.length = 0;
   });
 
-  it("shows every headline word, with no blur left", async () => {
+  it("plays a load reveal to opacity 1 and no transform, once", async () => {
+    setReduced(false);
+    run(<Reveal on="load" delay={0.5}>Block</Reveal>);
+    expect(await animate()).toHaveBeenCalledTimes(1);
+    expect(await animate()).toHaveBeenCalledWith(
+      screen.getByText("Block"),
+      { opacity: 1, transform: "none" },
+      expect.objectContaining({ duration: 0.6, delay: 0.5 }),
+    );
+  });
+
+  it("waits for the view trigger, then plays", async () => {
+    setReduced(false);
+    run(<Tile>Tile</Tile>);
+    expect(await animate()).not.toHaveBeenCalled();
+    act(() => views.forEach((fn) => fn()));
+    expect(await animate()).toHaveBeenCalledTimes(1);
+  });
+
+  it("staggers headline words 0.07s apart and clears the blur", async () => {
+    setReduced(false);
+    run(<BlurWords lines={lines} delay={0.1} />);
+    const calls = (await animate()).mock.calls;
+    expect(calls).toHaveLength(8);
+    expect(calls[0]![1]).toEqual({ opacity: 1, transform: "none", filter: "none" });
+    expect(calls[1]![2]).toMatchObject({ delay: 0.1 + 0.07 });
+  });
+
+  it("does not animate at all under reduced motion: the final state comes from CSS", async () => {
     setReduced(true);
-    run(<BlurWords lines={lines} />);
-    const word = screen.getByText("Copy");
-    await waitFor(() => expect(word.style.opacity).toBe("1"));
-    expect(word.style.filter).not.toMatch(/blur\((?!0)/);
+    run(
+      <>
+        <Reveal on="load">Block</Reveal>
+        <BlurWords lines={lines} />
+        <Tile>Tile</Tile>
+      </>,
+    );
+    act(() => views.forEach((fn) => fn()));
+    expect(await animate()).not.toHaveBeenCalled();
+  });
+
+  it("settles a running reveal at once when reduced motion turns on mid-way", () => {
+    const media = setReduced(false);
+    run(<Reveal on="load">Block</Reveal>);
+    expect(cancel).not.toHaveBeenCalled();
+    media.matches = true;
+    act(() => listeners.forEach((fn) => fn()));
+    expect(cancel).toHaveBeenCalled();
+    expect(screen.getByText("Block")).toHaveAttribute("data-revealed");
+  });
+
+  it("marks a finished reveal as revealed, so the gate never hides it again", async () => {
+    setReduced(false);
+    run(<Reveal on="load">Block</Reveal>);
+    expect(screen.getByText("Block")).not.toHaveAttribute("data-revealed");
+    await finishAll();
+    expect(screen.getByText("Block")).toHaveAttribute("data-revealed");
+  });
+
+  it("keeps a reveal settled under reduced motion visible when the setting turns off again", async () => {
+    const media = setReduced(true);
+    run(<Tile>Tile</Tile>);
+    expect(screen.getByText("Tile")).toHaveAttribute("data-revealed");
+    media.matches = false;
+    act(() => listeners.forEach((fn) => fn()));
+    expect(screen.getByText("Tile")).toHaveAttribute("data-revealed");
+    expect(await animate()).not.toHaveBeenCalled();
+  });
+
+  it("shows replacement targets at once after the reveal has played", async () => {
+    setReduced(false);
+    const { rerender } = run(<Reveal on="load">Block</Reveal>);
+    await finishAll();
+    rerender(
+      <MotionProvider>
+        <Reveal on="load" as="p">
+          Block
+        </Reveal>
+      </MotionProvider>,
+    );
+    expect(screen.getByText("Block").tagName).toBe("P");
+    expect(screen.getByText("Block")).toHaveAttribute("data-revealed");
+  });
+
+  it("shows a reveal at once, without throwing, in a browser without Web Animations", async () => {
+    setReduced(false);
+    const animateFn = Element.prototype.animate;
+    // @ts-expect-error simulating a browser without Web Animations
+    delete Element.prototype.animate;
+    try {
+      run(<Reveal on="load">Block</Reveal>);
+      expect(await animate()).not.toHaveBeenCalled();
+      expect(screen.getByText("Block")).toHaveAttribute("data-revealed");
+    } finally {
+      Element.prototype.animate = animateFn;
+    }
+  });
+
+  it("shows replacement headline words at once after the reveal has played, even when the text is regrouped", async () => {
+    setReduced(false);
+    const { container, rerender } = run(<BlurWords lines={[{ text: "A\nB" }]} />);
+    await finishAll();
+    rerender(
+      <MotionProvider>
+        <BlurWords lines={[{ text: "A" }, { text: "B" }]} />
+      </MotionProvider>,
+    );
+    const words = container.querySelectorAll('[data-reveal="blur"]');
+    expect(words).toHaveLength(2);
+    words.forEach((w) => expect(w).toHaveAttribute("data-revealed"));
+  });
+
+  it("does not animate when hydrating for a visitor who already asked for less motion", async () => {
+    setReduced(true);
+    const ui = <Reveal on="load">Block</Reveal>;
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(ui);
+    document.body.append(host);
+    await act(async () => void hydrateRoot(host, ui));
+    expect(await animate()).not.toHaveBeenCalled();
+    expect(host.querySelector("[data-reveal]")).toHaveAttribute("data-revealed");
+    host.remove();
+  });
+
+  it("still plays the entrance after a Strict Mode re-run: teardown cancels, it does not settle", async () => {
+    setReduced(false);
+    render(
+      <StrictMode>
+        <Reveal on="load">Block</Reveal>
+      </StrictMode>,
+    );
+    expect(await animate()).toHaveBeenCalledTimes(2);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Block")).not.toHaveAttribute("data-revealed");
   });
 
   it("keeps no start state of its own: the gate class in CSS hides it, so removing the gate shows it", () => {
@@ -155,7 +309,6 @@ describe("reduced motion", () => {
   });
 
   it("pins every hidden start state to its final state in CSS", async () => {
-    const { readFileSync } = await import("node:fs");
     const css = readFileSync("app/global.css", "utf8");
     const rule = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\[data-reveal\] \{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toMatch(/opacity: 1 !important/);

@@ -54,19 +54,19 @@ html > body[data-scroll-locked] {
 }
 
 /*
- * Landing entrances run in Motion (components/landing/motion.tsx). The server HTML is fully visible; the hidden start
+ * Landing entrances run in `motion/mini` (components/landing/motion.tsx). The server HTML is fully visible; the hidden start
  * states below apply only under `tw-motion`, which motion-gate.ts sets on <html> before first paint when script will
- * animate (and drops after 2.5s if hydration has not happened). Motion reads its start from these rules.
+ * animate (and drops after 2.5s if hydration has not happened). The reveal animates from these rules.
  * `--tw-y` is each element's rise; a bento tile also starts at 98% scale.
  */
-html.tw-motion [data-reveal] {
+html.tw-motion [data-reveal]:not([data-revealed]) {
   opacity: 0;
   transform: translateY(var(--tw-y, 14px));
 }
-html.tw-motion [data-reveal="blur"] {
+html.tw-motion [data-reveal="blur"]:not([data-revealed]) {
   filter: blur(10px);
 }
-html.tw-motion [data-reveal="tile"] {
+html.tw-motion [data-reveal="tile"]:not([data-revealed]) {
   --tw-y: 18px;
   transform: translateY(var(--tw-y)) scale(0.98);
 }

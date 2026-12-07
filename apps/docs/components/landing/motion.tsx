@@ -1,25 +1,24 @@
 "use client";
 
-import { domAnimation, LazyMotion, MotionConfig, type Transition } from "motion/react";
-import { div as MDiv, header as MHeader, li as MLi, p as MP, span as MSpan } from "motion/react-m";
-import { Fragment, useEffect, useSyncExternalStore, type CSSProperties, type ElementType, type ReactNode } from "react";
+import { inView } from "motion";
+import { animate } from "motion/mini";
+import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 /**
- * Landing motion, built on Motion's small `m` component inside `LazyMotion`.
+ * Landing motion, built on `motion/mini` (Web Animations, no React layer) and CSS.
  *
  * The server HTML is fully visible. The hidden start state of every `[data-reveal]` lives in CSS, under the `tw-motion`
- * class that `motion-gate.ts` sets on <html> before first paint, and only when script will animate. Components carry
- * no `initial`, so Motion reads its start from that CSS and animates to the final state. No script, print, reader
- * mode, a failed hydration (the gate drops after 2.5s) and reduced motion never see a hidden start state.
+ * class that `motion-gate.ts` sets on <html> before first paint, and only when script will animate. `useReveal` animates
+ * from that CSS state to the final one. No script, print, reader mode, a failed hydration (the gate drops after 2.5s)
+ * and reduced motion never see a hidden start state.
  *
- * Reduced motion: `MotionConfig reducedMotion="user"` drops transform animation, `useReduced` makes every transition
- * instant and switches hover and press off (and rests them at once if the setting turns on mid-hover), and `global.css`
- * pins `[data-reveal]` to its final state. Blur never runs.
+ * Hover and press are CSS transitions on the `scale` and `rotate` properties, so they never fight a reveal's
+ * `transform`. Reduced motion: `useReveal` does not animate (and settles at once if the setting turns on mid-way),
+ * the hover and press utilities are `motion-safe:` only, and `global.css` pins `[data-reveal]` to its final state.
+ * Blur never runs.
  */
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const SPRING: Transition = { type: "spring", stiffness: 420, damping: 26 };
-const INSTANT: Transition = { duration: 0 };
 
 const query = "(prefers-reduced-motion: reduce)";
 const subscribe = (notify: () => void) => {
@@ -36,16 +35,52 @@ export function useReduced() {
 export function MotionProvider({ children }: { children: ReactNode }) {
   // Hydrated: the gate script in the layout stops its 2.5s countdown and keeps the start states for scroll reveals.
   useEffect(() => document.documentElement.setAttribute("data-tw-ready", ""), []);
-  return (
-    <LazyMotion features={domAnimation}>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
-    </LazyMotion>
-  );
+  return children;
 }
 
-// Named imports, never `import * as m`: a namespace read by key keeps every element and the Reorder helpers in the bundle.
-type Tag = "div" | "li" | "header" | "p";
-const TAGS: Record<Tag, ElementType> = { div: MDiv, li: MLi, header: MHeader, p: MP };
+/**
+ * Plays the reveal on `ref` (or on each of its `[data-reveal="blur"]` words, staggered 0.07s, clearing the blur) from
+ * the CSS start state: on mount for `load`, once when `amount` of it is in view for `view`. Only opacity, transform and
+ * filter move. A finished reveal sets `data-revealed`, which `global.css` keeps at the final state, so it never hides
+ * again. Reduced motion (read live, so hydration with the server's `false` does not animate) settles every target at
+ * once, mid-way too. Teardown cancels rather than completes, so a Strict Mode re-run still plays the entrance.
+ * `targetsKey` re-runs it when the targets are replaced (a new `as` or new words); a played reveal shows them at once.
+ */
+function useReveal(
+  ref: RefObject<HTMLElement | null>,
+  on: "load" | "view",
+  amount: number,
+  delay: number,
+  targetsKey: string,
+  words = false,
+) {
+  const reduce = useReduced();
+  const played = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const targets = words ? [...el.querySelectorAll<HTMLElement>('[data-reveal="blur"]')] : [el];
+    const settle = () => targets.forEach((t) => t.setAttribute("data-revealed", ""));
+    // No Web Animations or IntersectionObserver (old or locked-down browsers): show the final state rather than throw.
+    const unsupported = typeof el.animate !== "function" || typeof IntersectionObserver === "undefined";
+    if (played.current || reduce || unsupported || window.matchMedia(query).matches) return (played.current = true), settle();
+    const to = words ? { opacity: 1, transform: "none", filter: "none" } : { opacity: 1, transform: "none" };
+    let live = true;
+    let running: { cancel(): void; finished: Promise<unknown> }[] = [];
+    const play = () => {
+      running = targets.map((t, i) => animate(t, to, { duration: words ? 0.7 : 0.6, delay: delay + (words ? i * 0.07 : 0), ease: EASE }));
+      Promise.all(running.map((a) => a.finished)).then(() => live && ((played.current = true), settle()), () => {});
+    };
+    let stop: (() => void) | undefined;
+    if (on === "load") play();
+    else stop = inView(el, () => (play(), stop?.()), { amount });
+    return () => {
+      live = false;
+      stop?.();
+      running.forEach((a) => a.cancel());
+    };
+  }, [ref, reduce, on, amount, delay, targetsKey, words]);
+}
 
 /**
  * Fades and rises into place. `on="load"` plays once on hydration (the hero); `on="view"` plays once when 20% of it
@@ -53,40 +88,33 @@ const TAGS: Record<Tag, ElementType> = { div: MDiv, li: MLi, header: MHeader, p:
  * offset, read by the CSS gate through `--tw-y`.
  */
 export function Reveal({
-  as = "div",
+  as: Tag = "div",
   on = "view",
   delay = 0,
   y = 14,
   className,
   children,
 }: {
-  as?: Tag;
+  as?: "div" | "li" | "header" | "p";
   on?: "load" | "view";
   delay?: number;
   y?: number;
   className?: string;
   children: ReactNode;
 }) {
-  const reduce = useReduced();
-  const Tag = TAGS[as];
-  const shown = { opacity: 1, y: 0 };
-  const transition: Transition = reduce ? INSTANT : { duration: 0.6, delay, ease: EASE };
+  const ref = useRef<HTMLDivElement>(null);
+  useReveal(ref, on, 0.2, delay, Tag);
+  const El = Tag as "div";
   return (
-    <Tag
-      data-reveal
-      className={className}
-      style={y === 14 ? undefined : ({ "--tw-y": `${y}px` } as CSSProperties)}
-      {...(on === "load" ? { animate: shown } : { whileInView: shown, viewport: { once: true, amount: 0.2 } })}
-      transition={transition}
-    >
+    <El ref={ref} data-reveal className={className} style={y === 14 ? undefined : ({ "--tw-y": `${y}px` } as CSSProperties)}>
       {children}
-    </Tag>
+    </El>
   );
 }
 
 /**
- * Headline words that resolve from blur as they rise, one after another (the React Bits "Blur Text" idea, written
- * on `m`). Each line is a block when `stacked`. The text is real text in the server HTML.
+ * Headline words that resolve from blur as they rise, one after another (the React Bits "Blur Text" idea). Each line
+ * is a block when `stacked`. The text is real text in the server HTML.
  */
 export function BlurWords({
   lines,
@@ -99,24 +127,19 @@ export function BlurWords({
   delay?: number;
   stacked?: boolean;
 }) {
-  const reduce = useReduced();
-  const parent = { show: { transition: { staggerChildren: reduce ? 0 : 0.07, delayChildren: reduce ? 0 : delay } } };
-  const word = { show: { opacity: 1, y: 0, filter: "blur(0px)", transition: reduce ? INSTANT : { duration: 0.7, ease: EASE } } };
+  const ref = useRef<HTMLSpanElement>(null);
+  useReveal(ref, on, 0.6, delay, JSON.stringify(lines.map((l) => l.text)), true);
   return (
     // A real box, not `display: contents`: the view trigger needs one to observe.
-    <MSpan
-      className={stacked ? "block" : undefined}
-      variants={parent}
-      {...(on === "load" ? { animate: "show" } : { whileInView: "show", viewport: { once: true, amount: 0.6 } })}
-    >
+    <span ref={ref} className={stacked ? "block" : undefined}>
       {lines.map(({ text, className }, line) => (
         <Fragment key={text}>
           <span className={stacked ? `block ${className ?? ""}`.trim() : className}>
             {text.split(" ").map((w, i, all) => (
               <Fragment key={`${w}-${i}`}>
-                <MSpan data-reveal="blur" className="inline-block" variants={word}>
+                <span data-reveal="blur" className="inline-block">
                   {w}
-                </MSpan>
+                </span>
                 {i < all.length - 1 && " "}
               </Fragment>
             ))}
@@ -124,43 +147,31 @@ export function BlurWords({
           {!stacked && line < lines.length - 1 && " "}
         </Fragment>
       ))}
-    </MSpan>
+    </span>
   );
 }
 
-/**
- * A small spring on hover and press. It scales up on hover, never slides, so the pointer stays on the target.
- * `tabIndex={-1}`: Motion makes a `whileTap` element a tab stop otherwise, and the link inside is the real one.
- */
+/** A small scale on hover and press. It grows, never slides, so the pointer stays on the target. Not a tab stop: the link inside is the real one. */
 export function Press({ className, children }: { className?: string; children: ReactNode }) {
-  const reduce = useReduced();
   return (
-    <MDiv
-      className={className}
-      tabIndex={-1}
-      whileHover={reduce ? undefined : { scale: 1.03 }}
-      whileTap={reduce ? undefined : { scale: 0.97 }}
-      transition={reduce ? INSTANT : SPRING}
-    >
+    <div className={`motion-safe:transition-[scale] motion-safe:duration-200 motion-safe:hover:scale-[1.03] motion-safe:active:scale-[0.97] ${className ?? ""}`.trim()}>
       {children}
-    </MDiv>
+    </div>
   );
 }
 
 /** A bento tile: it rises in once on scroll, then grows 1% under the pointer. */
 export function Tile({ delay = 0, className, children }: { delay?: number; className?: string; children: ReactNode }) {
-  const reduce = useReduced();
+  const ref = useRef<HTMLDivElement>(null);
+  useReveal(ref, "view", 0.2, delay, "tile");
   return (
-    <MDiv
+    <div
+      ref={ref}
       data-reveal="tile"
-      className={className}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.2 }}
-      whileHover={reduce ? undefined : { scale: 1.01, transition: SPRING }}
-      transition={reduce ? INSTANT : { duration: 0.6, delay, ease: EASE }}
+      className={`motion-safe:transition-[scale] motion-safe:duration-200 motion-safe:hover:scale-[1.01] ${className ?? ""}`.trim()}
     >
       {children}
-    </MDiv>
+    </div>
   );
 }
 
@@ -176,26 +187,17 @@ export function FeatureCell({
   title: string;
   children: ReactNode;
 }) {
-  const reduce = useReduced();
+  const ref = useRef<HTMLDivElement>(null);
+  useReveal(ref, "view", 0.3, delay, "cell");
   return (
-    <MDiv
-      data-reveal
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      whileHover="hover"
-      transition={reduce ? INSTANT : { duration: 0.6, delay, ease: EASE }}
-    >
+    <div ref={ref} data-reveal className="group">
       <h3 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-balance">
-        <MSpan
-          className="inline-flex"
-          variants={{ hover: { scale: reduce ? 1 : 1.18, rotate: reduce ? 0 : -8 } }}
-          transition={reduce ? INSTANT : SPRING}
-        >
+        <span className="inline-flex motion-safe:transition-[scale,rotate] motion-safe:duration-200 motion-safe:group-hover:scale-[1.18] motion-safe:group-hover:-rotate-8">
           {icon}
-        </MSpan>
+        </span>
         {title}
       </h3>
       <p className="mt-3 text-base text-pretty text-muted-foreground">{children}</p>
-    </MDiv>
+    </div>
   );
 }

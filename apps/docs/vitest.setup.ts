@@ -22,6 +22,10 @@ window.matchMedia ??= (media: string) =>
     removeListener() {},
     dispatchEvent: () => false,
   }) as MediaQueryList;
+// jsdom has no Web Animations; the landing reveals (motion/mini) call element.animate.
+Element.prototype.animate ??= function () {
+  return { finished: Promise.resolve(), cancel() {}, finish() {}, play() {}, pause() {}, commitStyles() {}, currentTime: 0, playbackRate: 1 } as unknown as Animation;
+};
 globalThis.IntersectionObserver ??= class {
   root = null;
   rootMargin = "";

@@ -261,10 +261,10 @@ describe.each(Object.entries(grids))("DataGrid (%s)", (base, { DataGrid }) => {
 
   it("applies new column sizes when the column count stays the same", () => {
     const { rerender } = render(<Grid cols={10} size={100} />);
-    expect(screen.getAllByRole("columnheader")[1]).toHaveStyle({ left: "100px", width: "100px" });
+    expect(screen.getAllByRole("columnheader")[1]).toHaveStyle({ "--dg-x": "100px", "--dg-w": "100px" });
     rerender(<Grid cols={10} size={175} />);
-    expect(screen.getAllByRole("columnheader")[1]).toHaveStyle({ left: "175px", width: "175px" });
-    expect(cell(2, 2)).toHaveStyle({ left: "175px", width: "175px" });
+    expect(screen.getAllByRole("columnheader")[1]).toHaveStyle({ "--dg-x": "175px", "--dg-w": "175px" });
+    expect(cell(2, 2)).toHaveStyle({ "--dg-x": "175px", "--dg-w": "175px" });
   });
 
   it("shows a named empty state with no columns", () => {

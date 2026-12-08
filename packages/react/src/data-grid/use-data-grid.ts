@@ -328,7 +328,6 @@ export function useDataGrid<TData extends RowData>({
     return indexes;
   };
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- React Compiler skips this hook, which is fine: the grid reads the virtualizer on every render
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,

@@ -24,6 +24,25 @@ afterAll(() => rm(outDir, { recursive: true, force: true }));
 
 const allFiles = (base: Base) => built[base].flatMap((item) => item.files.map((file) => ({ item, file })));
 
+/** The rule ids named by every ESLint directive comment in `source`: eslint-disable(-line, -next-line), eslint-enable and `/* eslint rule: ... *\/` configs, on one line or many. */
+function lintDirectiveRules(source: string): string[] {
+  const rules: string[] = [];
+  for (const [comment] of source.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g)) {
+    const text = comment.replace(/^\/\*|\*\/$|^\/\//g, "").trim();
+    const directive = /^eslint(-disable-next-line|-disable-line|-disable|-enable)?\s/.exec(text + " ");
+    if (!directive) continue;
+    const body = text.slice(directive[0].length - 1);
+    if (directive[1]) {
+      // Everything after ` -- ` is the reason.
+      for (const rule of body.split(/\s--\s/)[0]!.split(",")) if (rule.trim()) rules.push(rule.trim());
+    } else {
+      // A config comment: every `id:` key counts, including keys inside option objects (fails closed).
+      for (const [, id] of body.matchAll(/([\w@][\w@/.-]*)\s*:/g)) rules.push(id!);
+    }
+  }
+  return rules;
+}
+
 describe.each(BASES)("registry build: %s", (base) => {
   it("has the expected items, types and dependencies", () => {
     const summary = built[base].map(({ name, type, dependencies, registryDependencies }) => ({
@@ -165,19 +184,30 @@ describe.each(BASES)("registry build: %s", (base) => {
 });
 
 describe("registry build: all bases", () => {
-  it("ships no lint directive for a plugin a user may not have", () => {
-    // An eslint-disable naming a rule the user's ESLint does not know fails with "Definition for rule ... was not found".
-    // Only the plugins that ship with every shadcn + Next.js project are allowed; `shadcn/*` rules exist only in this repo.
-    const known = /^(react-hooks|@typescript-eslint)\//;
+  it("ships no lint directive that names a rule", () => {
+    // A directive naming a rule the user's ESLint does not know fails with "Definition for rule ... was not found"
+    // (`shadcn/*` rules exist only in this repo; `react-hooks/incompatible-library` only in Hooks 6.1+). Exceptions for our
+    // own files live in eslint.config.js. Add an exact rule id here only if every supported project knows it.
+    const allowed = new Set(["react-hooks/exhaustive-deps", "@typescript-eslint/no-explicit-any"]);
     for (const base of BASES) {
       for (const { file } of allFiles(base)) {
-        for (const [, list] of file.content.matchAll(/eslint-(?:disable|enable)[\w-]*\s+([^\n]*)/g)) {
-          for (const rule of list!.split("--")[0]!.split(",").map((name) => name.trim().replace(/\s*\*\/$/, "")).filter(Boolean)) {
-            expect(rule.includes("/") ? known.test(rule) : true, `${file.path} (${base}) disables ${rule}`).toBe(true);
-          }
+        for (const rule of lintDirectiveRules(file.content)) {
+          expect(allowed.has(rule), `${file.path} (${base}) names ${rule} in a lint directive`).toBe(true);
         }
       }
     }
+  });
+
+  it("finds the rule ids in every form of lint directive", () => {
+    const rules = lintDirectiveRules;
+    expect(rules("// eslint-disable-next-line a/one, b/two -- why, not a rule")).toEqual(["a/one", "b/two"]);
+    expect(rules("foo(); // eslint-disable-line a/one")).toEqual(["a/one"]);
+    expect(rules("/* eslint-disable a/one */\n/* eslint-enable a/one */")).toEqual(["a/one", "a/one"]);
+    expect(rules("/* eslint-disable\n  react-hooks/exhaustive-deps,\n  a/late\n  -- why\n*/")).toEqual(["react-hooks/exhaustive-deps", "a/late"]);
+    expect(rules('/* eslint shadcn/no-inline-styles: "off" */')).toEqual(["shadcn/no-inline-styles"]);
+    expect(rules('/*\n eslint a/one: "off",\n   b/two: ["error", { "x": 1 }]\n*/')).toContain("b/two");
+    expect(rules("// a comment about eslint-disable a/one\nconst eslint = 1; /* eslint is fine */")).toEqual([]);
+    expect(rules("/* eslint-disable */")).toEqual([]);
   });
 
   it("ships the same file names for every base", () => {

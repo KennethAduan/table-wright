@@ -76,16 +76,10 @@ export default [
     },
   ),
   {
-    // The virtualizer sizes and places every row and cell from measured values, so these properties
-    // cannot be classes. Nothing else may be inline here.
-    // shortcut: the rule checks property names, not values, so any `transform` value passes; review it by hand until the rule can check values.
-    files: ["src/data-grid/data-grid-view.tsx"],
-    rules: {
-      "shadcn/no-inline-styles": [
-        "error",
-        { allow: ["left", "top", "width", "height", "transform"] },
-      ],
-    },
+    // React Compiler skips this hook, which is fine: the grid reads the virtualizer on every render. The rule exists only in
+    // eslint-plugin-react-hooks 6.1+, so the exception lives here and not in the copied file (older plugins would not know its id).
+    files: ["src/data-grid/use-data-grid.ts"],
+    rules: { "react-hooks/incompatible-library": "off" },
   },
   {
     files: ["**/*.test.{ts,tsx}"],

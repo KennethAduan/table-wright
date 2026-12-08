@@ -1,4 +1,4 @@
-import { memo, useMemo, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { memo, useMemo, type ComponentType, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { constructCell, FlexRender, type Column, type Row, type RowData } from "@tanstack/react-table";
 import { commitMove, isCellInRange, normalizeRange, type GridKeyAction } from "@tablewright/core";
 import { cn } from "@repo/ui-base/lib/utils";
@@ -50,7 +50,6 @@ interface GridCellProps<TData extends RowData> {
   colIndex: number;
   left: number;
   width: number;
-  height: number;
   active: boolean;
   selected: boolean;
   /** Space-separated sides of the range border this cell is on ("top left"), or "". */
@@ -109,7 +108,6 @@ const GridCell = memo(function GridCell<TData extends RowData>({
   colIndex,
   left,
   width,
-  height,
   active,
   selected,
   edges,
@@ -140,7 +138,7 @@ const GridCell = memo(function GridCell<TData extends RowData>({
       onClick={(e: MouseEvent) => select({ row: rowIndex, col: colIndex }, e)}
       onDoubleClick={(e: MouseEvent) => onDoubleClick({ row: rowIndex, col: colIndex }, e)}
       className={cn(
-        "absolute top-0 flex items-center truncate border-r border-b border-border px-2 outline-none",
+        "absolute top-0 left-(--dg-x) flex h-(--dg-row) w-(--dg-w) items-center truncate border-r border-b border-border px-2 outline-none",
         "data-[selected]:bg-muted data-[editing=true]:p-0",
         "data-[range-edge~=top]:border-t-2 data-[range-edge~=top]:border-t-ring",
         "data-[range-edge~=bottom]:border-b-2 data-[range-edge~=bottom]:border-b-ring",
@@ -148,7 +146,7 @@ const GridCell = memo(function GridCell<TData extends RowData>({
         "data-[range-edge~=right]:border-r-2 data-[range-edge~=right]:border-r-ring",
         "data-[active]:ring-2 data-[active]:ring-ring data-[active]:ring-inset",
       )}
-      style={{ left, width, height }}
+      style={{ "--dg-x": `${left}px`, "--dg-w": `${width}px` } as CSSProperties}
     >
       {editing ? (
         // `contents`: no box of its own. It only catches the keys of a select's portaled list.
@@ -207,7 +205,8 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
   }
 
   return (
-    <div className="relative">
+    // The virtualizer measures every offset and size, so they reach static classes as custom properties.
+    <div className="relative" style={{ "--dg-row": `${rowHeight}px` } as CSSProperties}>
       <Menu menu={grid.menu}>
         <div
           ref={scrollRef}
@@ -225,9 +224,10 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
           onFocus={onFocus}
           onBlur={onBlur}
           className={cn("relative h-[32rem] overflow-auto rounded-md border bg-background text-sm select-none", className)}
+          style={{ "--dg-total": `${width}px` } as CSSProperties}
         >
-          <div role="rowgroup" className="sticky top-0 z-10 bg-muted" style={{ width, height: rowHeight }}>
-            <div role="row" aria-rowindex={1} className="relative" style={{ width, height: rowHeight }}>
+          <div role="rowgroup" className="sticky top-0 z-10 h-(--dg-row) w-(--dg-total) bg-muted">
+            <div role="row" aria-rowindex={1} className="relative h-(--dg-row) w-(--dg-total)">
               {vCols.map((vc) => {
                 const header = headers[vc.index];
                 return (
@@ -235,8 +235,8 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
                     key={vc.key}
                     role="columnheader"
                     aria-colindex={vc.index + 1}
-                    className="absolute top-0 flex items-center truncate border-r border-b border-border px-2 font-medium text-foreground"
-                    style={{ left: vc.start, width: vc.size, height: rowHeight }}
+                    className="absolute top-0 left-(--dg-x) flex h-(--dg-row) w-(--dg-w) items-center truncate border-r border-b border-border px-2 font-medium text-foreground"
+                    style={{ "--dg-x": `${vc.start}px`, "--dg-w": `${vc.size}px` } as CSSProperties}
                   >
                     {header && !header.isPlaceholder && <table.FlexRender header={header} />}
                   </div>
@@ -245,7 +245,11 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
             </div>
           </div>
           {rows.length > 0 && (
-            <div role="rowgroup" className="relative" style={{ width, height: rowVirtualizer.getTotalSize() }}>
+            <div
+              role="rowgroup"
+              className="relative h-(--dg-body) w-(--dg-total)"
+              style={{ "--dg-body": `${rowVirtualizer.getTotalSize()}px` } as CSSProperties}
+            >
               {vRows.map((vr) => {
                 const row = rows[vr.index];
                 if (!row) return null;
@@ -254,8 +258,8 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
                     key={row.id}
                     role="row"
                     aria-rowindex={vr.index + 2}
-                    className="absolute top-0 left-0"
-                    style={{ width, height: rowHeight, transform: `translateY(${vr.start - rowHeight}px)` }}
+                    className="absolute top-0 left-0 h-(--dg-row) w-(--dg-total) translate-y-(--dg-y)"
+                    style={{ "--dg-y": `${vr.start - rowHeight}px` } as CSSProperties}
                   >
                     {vCols.map((vc) => {
                       const column = columns[vc.index];
@@ -282,7 +286,6 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
                           colIndex={at.col}
                           left={vc.start}
                           width={vc.size}
-                          height={rowHeight}
                           active={nav.active.row === at.row && nav.active.col === at.col}
                           selected={selected}
                           edges={edges}
@@ -309,8 +312,7 @@ export function DataGridView<TData extends RowData>({ grid, label = "Data grid",
       </Menu>
       {rows.length === 0 && (
         <p
-          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center text-muted-foreground"
-          style={{ top: rowHeight }}
+          className="pointer-events-none absolute inset-x-0 top-(--dg-row) bottom-0 flex items-center justify-center text-muted-foreground"
         >
           No rows
         </p>

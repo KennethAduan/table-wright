@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
+import { SITE_URL } from "./canonical";
 
-const NOTICE = "// You own this file. Run `npx tablewright diff` before updating.";
+/** The CLI is not on npm yet, so the notice points at the guide for running it from a clone. */
+const NOTICE = `// You own this file. To pull in upstream changes, run the CLI from a clone: ${SITE_URL}/docs/installation/cli`;
 const STAMP = /^\/\/ tablewright: (\S+)@(\S+) \(sha:([0-9a-f]+)\)\n\/\/ You own this file\.[^\n]*\n/;
 
 /** A BOM and CRLF line endings (an editor or Git on Windows) are not edits: the stamp is checked on the LF text without a BOM. */

@@ -1,0 +1,85 @@
+---
+title: AI agents and MCP
+description: Register Tablewright as a shadcn registry so the shadcn MCP server can list, search and install it for an AI agent.
+---
+
+Tablewright does not ship its own MCP server. It is a shadcn-compatible registry, so the [shadcn MCP server](https://ui.shadcn.com/docs/mcp) can list, search, view and install its items once your project knows the registry. The shadcn CLI does the same: `view` and `add` accept `@tablewright/<item>`, and `search` takes the `@tablewright` namespace with a `--query`.
+
+## Register the registry
+
+shadcn can fill `{style}` into a registry URL, but it fills in your style name (`base-nova`, `radix-nova`, `new-york`), and Tablewright's folders are named for the base (`base`, `radix`, `aria`). So one URL cannot serve every project: add the line for **your base** to `components.json`.
+
+First read your base: run `npx shadcn@latest info --json` and use `config.base` (the style name is only a hint: `new-york` and `default` are Radix).
+
+<Tabs groupId="base" persist items={["Base UI", "Radix", "React Aria"]}>
+<Tab value="Base UI">
+
+```json title="components.json"
+{
+  "registries": {
+    "@tablewright": "https://table-wright.vercel.app/r/react/base/{name}.json"
+  }
+}
+```
+
+</Tab>
+<Tab value="Radix">
+
+```json title="components.json"
+{
+  "registries": {
+    "@tablewright": "https://table-wright.vercel.app/r/react/radix/{name}.json"
+  }
+}
+```
+
+</Tab>
+<Tab value="React Aria">
+
+```json title="components.json"
+{
+  "registries": {
+    "@tablewright": "https://table-wright.vercel.app/r/react/aria/{name}.json"
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+Use one line only, and keep the name `@tablewright`.
+
+Before you `add`, make sure `components.json` has an `aliases.lib` entry (for example `"lib": "@/lib"`; see [Check `aliases.lib`](/docs/installation#check-aliaseslib)). Without it the core lands next to your `aliases.utils` folder while the table still imports `@/lib/tablewright`, so the table does not render. Then, with the shadcn CLI:
+
+```npm
+npx shadcn@latest search @tablewright --query data-table
+npx shadcn@latest view @tablewright/data-table
+npx shadcn@latest add @tablewright/data-table
+```
+
+`search` takes the namespace (`@tablewright`) and a `--query`; `view` and `add` take the item (`@tablewright/data-table`). `add` installs the same files as the [URL command](/docs/installation#run-the-command-for-your-base). The other items are `data-table-advanced-filter` and `data-grid`; see the [registry reference](/docs/installation/registry). You still add the [nuqs adapter](/docs/installation#add-the-nuqs-adapter) yourself.
+
+## Connect the MCP server
+
+Run this once in your project. `--client` takes `claude`, `cursor`, `vscode`, `codex` or `opencode`:
+
+```npm
+npx shadcn@latest mcp init --client claude
+```
+
+For Claude Code it writes `.mcp.json` with `npx shadcn@latest mcp`; restart the client afterwards. The server reads the registries in `components.json`, and its tools do not report your base, so the agent should read `config.base` with `npx shadcn@latest info --json` first.
+
+Example prompt:
+
+```text
+Run `npx shadcn@latest info --json` and read config.base. Check that components.json has a
+"@tablewright" registry for that base (base, radix or aria; URL pattern
+https://table-wright.vercel.app/r/react/<base>/{name}.json), and add it if it is missing.
+Check that components.json sets aliases.lib (for example "@/lib") and add it before
+installing. Then use the shadcn MCP server to find the Tablewright Data Table, install it, add the nuqs
+adapter and render a first table with a Suspense boundary.
+```
+
+## Trade-off
+
+Installs through shadcn, with the MCP server or the CLI, do not get the Tablewright CLI's version stamps, so `diff` and `update` do not work for those files. See [Updating](/docs/installation/updating).

@@ -52,6 +52,30 @@ React Aria (\`config.base\` is \`aria\`; style \`aria-nova\`; this one also inst
 npx shadcn@latest add ${siteUrl}/r/react/aria/data-table.json
 \`\`\`
 
+## shadcn MCP and the \`@tablewright\` namespace
+
+There is no Tablewright MCP server. The shadcn MCP server (\`npx shadcn@latest mcp init --client claude\`; clients: claude, cursor, vscode, codex, opencode) works with this registry once components.json has a \`@tablewright\` entry. One URL cannot serve every project (shadcn's \`{style}\` expands to the style name, such as \`base-nova\`, not to the base), so add ONE of these three examples (a complete, valid \`components.json\` fragment each; merge it into the existing file, do not paste two). Use the one for \`config.base\` from \`npx shadcn@latest info --json\`:
+
+Base UI (\`config.base\` is \`base\`):
+
+\`\`\`json
+{ "registries": { "@tablewright": "${siteUrl}/r/react/base/{name}.json" } }
+\`\`\`
+
+Radix (\`config.base\` is \`radix\`):
+
+\`\`\`json
+{ "registries": { "@tablewright": "${siteUrl}/r/react/radix/{name}.json" } }
+\`\`\`
+
+React Aria (\`config.base\` is \`aria\`):
+
+\`\`\`json
+{ "registries": { "@tablewright": "${siteUrl}/r/react/aria/{name}.json" } }
+\`\`\`
+
+Set \`aliases.lib\` first (install step 1). Then \`npx shadcn@latest search @tablewright --query data-table\`, \`view @tablewright/data-table\` and \`add @tablewright/data-table\` work, as do the MCP tools. Items: core, use-data-table, data-table, data-table-advanced-filter, use-data-grid, data-grid. Installs through shadcn carry no version stamp, so the Tablewright CLI's diff and update do not apply to them. Guide: ${siteUrl}/docs/installation/ai-agents
+
 ## Data Grid
 
 For spreadsheet-style editing (keyboard navigation, range selection, inline editors, copy, paste, a context menu) use the Data Grid instead of the Data Table. It is a virtualized \`role="grid"\`, with no URL state and no \`NuqsAdapter\`. Install it with the command for the project's base, the same way as above, with \`data-grid.json\` in place of \`data-table.json\`:

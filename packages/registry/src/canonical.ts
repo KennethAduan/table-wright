@@ -2,12 +2,15 @@
 export const BASES = ["base", "radix", "aria"] as const;
 export type Base = (typeof BASES)[number];
 
+/** The public docs site. Fixed, unlike the registry URL: a registry mirror (`TABLEWRIGHT_REGISTRY_URL`) may not serve the docs. */
+export const SITE_URL = "https://table-wright.vercel.app";
+
 /**
  * Where the registry is served once the docs site is deployed: the one place the URL lives. Set `TABLEWRIGHT_REGISTRY_URL`
  * when you run the registry build and the CLI build (the CLI bakes it in). The registry build writes it into item dependencies
  * and the CLI uses it as its default registry and to read those dependencies back.
  */
-export const CANONICAL_REGISTRY_URL = (process.env.TABLEWRIGHT_REGISTRY_URL || "https://table-wright.vercel.app/r").replace(/\/+$/, "");
+export const CANONICAL_REGISTRY_URL = (process.env.TABLEWRIGHT_REGISTRY_URL || `${SITE_URL}/r`).replace(/\/+$/, "");
 
 /**
  * The shadcn-style names the registry output uses. The CLI replaces them with the user's own aliases;

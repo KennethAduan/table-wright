@@ -50,11 +50,11 @@ The build throws on any other `@repo/*` or `@tablewright/*` import, on a base im
 
 ## Version stamp
 
-Every file starts with the two lines from spec §11:
+Every file starts with the two lines from spec §11. The second line links to the CLI guide on the site (`CANONICAL_REGISTRY_URL` without `/r`), because the CLI is not on npm yet; the CLI only reads the first word of it, `// You own this file.`:
 
 ```ts
 // tablewright: core/filters/operators.ts@0.1.0 (sha:3f9a1c2)
-// You own this file. Run `npx tablewright diff` before updating.
+// You own this file. To pull in upstream changes, run the CLI from a clone: https://table-wright.vercel.app/docs/installation/cli
 ```
 
 `sha` is the first 7 hex characters of the SHA-256 of the body (the file without these two lines), as LF text without a BOM: CRLF line endings and a BOM do not make a file "edited". Any other rewrite does, for example a formatter that changes the file. The CLI writes its own stamp when it rewrites imports for the user's aliases, so the hash always matches the file as copied. `shadcn add <url>` does not keep the stamp, so the CLI treats those files as user-owned.

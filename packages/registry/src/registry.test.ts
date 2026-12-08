@@ -112,7 +112,8 @@ describe.each(BASES)("registry build: %s", (base) => {
       expect(stamp).toMatchObject({ path: file.path, version });
       expect(shortSha(stamp!.body)).toBe(stamp!.sha);
       expect(isEdited(file.content)).toBe(false);
-      expect(file.content.split("\n")[1]).toBe("// You own this file. Run `npx tablewright diff` before updating.");
+      expect(file.content.split("\n")[1]).toBe(`// You own this file. To pull in upstream changes, run the CLI from a clone: https://table-wright.vercel.app/docs/installation/cli`);
+      expect(file.content.split("\n")[1]).not.toContain("npx tablewright");
     }
     expect(isEdited(`${allFiles(base)[0]!.file.content}// edit`)).toBe(true);
   });

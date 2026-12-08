@@ -46,3 +46,44 @@ describe("updating", () => {
     expect(docs.indexOf("Do not work")).toBeLessThan(docs.indexOf("diff   "));
   });
 });
+
+describe("AI agents and MCP", () => {
+  it("gives one @tablewright line per base, the mcp init command and no `npx tablewright`", async () => {
+    const docs = await read("ai-agents.mdx");
+    const route = await readFile(join(__dirname, "../../../app/llms.txt/route.ts"), "utf8");
+    for (const base of ["base", "radix", "aria"]) {
+      expect(docs).toContain(`"@tablewright": "https://table-wright.vercel.app/r/react/${base}/{name}.json"`);
+      expect(route).toContain(`"@tablewright": "\${siteUrl}/r/react/${base}/{name}.json"`);
+    }
+    expect(docs).toContain("npx shadcn@latest mcp init --client claude");
+    expect(route).toContain("npx shadcn@latest mcp init --client claude");
+    expect(docs + route).not.toContain("npx tablewright");
+    expect(await read("meta.json")).toContain('"ai-agents"');
+  });
+
+  it("sets aliases.lib before `add`, in the steps and in the example prompt", async () => {
+    const docs = await read("ai-agents.mdx");
+    const prompt = docs.slice(docs.indexOf("Example prompt:"));
+    expect(docs).toContain("aliases.lib");
+    expect(docs.indexOf("aliases.lib")).toBeLessThan(docs.indexOf("npx shadcn@latest add @tablewright"));
+    expect(prompt.indexOf("aliases.lib")).toBeGreaterThan(-1);
+    expect(prompt.indexOf("aliases.lib")).toBeLessThan(prompt.indexOf("install it"));
+  });
+
+  it("searches the namespace with --query, never `search @tablewright/<item>`", async () => {
+    const route = await readFile(join(__dirname, "../../../app/llms.txt/route.ts"), "utf8");
+    for (const text of [await read("ai-agents.mdx"), route]) {
+      expect(text).toContain("search @tablewright --query data-table");
+      expect(text).not.toMatch(/search @tablewright\/|`search @tablewright`/);
+    }
+  });
+
+  it("every ```json block parses on its own", async () => {
+    const route = await readFile(join(__dirname, "../../../app/llms.txt/route.ts"), "utf8");
+    for (const text of [await read("ai-agents.mdx"), route.replaceAll("\\`", "`").replaceAll("${siteUrl}", "https://x.test")]) {
+      const blocks = [...text.matchAll(/```json[^\n]*\n([\s\S]*?)```/g)].map((match) => match[1]!);
+      expect(blocks.length).toBeGreaterThanOrEqual(3);
+      for (const block of blocks) expect(() => JSON.parse(block), block).not.toThrow();
+    }
+  });
+});

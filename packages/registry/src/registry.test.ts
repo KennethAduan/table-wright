@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
+import type * as TS from "typescript-legacy";
 import { registryItemSchema, registrySchema } from "shadcn/schema";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildRegistry, type RegistryItem } from "./build";
@@ -24,23 +25,24 @@ afterAll(() => rm(outDir, { recursive: true, force: true }));
 
 const allFiles = (base: Base) => built[base].flatMap((item) => item.files.map((file) => ({ item, file })));
 
-/** The rule ids named by every ESLint directive comment in `source`: eslint-disable(-line, -next-line), eslint-enable and `/* eslint rule: ... *\/` configs, on one line or many. */
-function lintDirectiveRules(source: string): string[] {
-  const rules: string[] = [];
-  for (const [comment] of source.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g)) {
-    const text = comment.replace(/^\/\*|\*\/$|^\/\//g, "").trim();
-    const directive = /^eslint(-disable-next-line|-disable-line|-disable|-enable)?\s/.exec(text + " ");
-    if (!directive) continue;
-    const body = text.slice(directive[0].length - 1);
-    if (directive[1]) {
-      // Everything after ` -- ` is the reason.
-      for (const rule of body.split(/\s--\s/)[0]!.split(",")) if (rule.trim()) rules.push(rule.trim());
-    } else {
-      // A config comment: every `id:` key counts, including keys inside option objects (fails closed).
-      for (const [, id] of body.matchAll(/([\w@][\w@/.-]*)\s*:/g)) rules.push(id!);
-    }
-  }
-  return rules;
+const ts = createRequire(import.meta.url)("typescript-legacy") as typeof TS;
+
+/** Real comment tokens of `source` (not text inside strings) that ESLint reads as a directive: `eslint…`, `global(s)`, `exported`. */
+function lintDirectives(source: string, fileName = "file.tsx"): string[] {
+  const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
+  const found = new Map<number, string>();
+  const take = (ranges: TS.CommentRange[] | undefined) =>
+    ranges?.forEach((r) => found.set(r.pos, source.slice(r.pos, r.end)));
+  const visit = (node: TS.Node) => {
+    take(ts.getLeadingCommentRanges(source, node.getFullStart()));
+    take(ts.getTrailingCommentRanges(source, node.getEnd()));
+    node.getChildren(sf).forEach(visit); // includes punctuation tokens, which `forEachChild` skips
+  };
+  visit(sf);
+  take(ts.getLeadingCommentRanges(source, sf.endOfFileToken.getFullStart()));
+  return [...found.values()].filter((comment) =>
+    /^(eslint[\w-]*|globals?|exported)(\s|$)/.test(comment.replace(/^\/\*|\*\/$|^\/\//g, "").trim()),
+  );
 }
 
 describe.each(BASES)("registry build: %s", (base) => {
@@ -184,30 +186,33 @@ describe.each(BASES)("registry build: %s", (base) => {
 });
 
 describe("registry build: all bases", () => {
-  it("ships no lint directive that names a rule", () => {
-    // A directive naming a rule the user's ESLint does not know fails with "Definition for rule ... was not found"
-    // (`shadcn/*` rules exist only in this repo; `react-hooks/incompatible-library` only in Hooks 6.1+). Exceptions for our
-    // own files live in eslint.config.js. Add an exact rule id here only if every supported project knows it.
-    const allowed = new Set(["react-hooks/exhaustive-deps", "@typescript-eslint/no-explicit-any"]);
+  it("ships no ESLint directive comment", () => {
+    // The user's ESLint may not know a rule (`Definition for rule ... was not found`) or may not load a plugin. Exceptions for
+    // our own files live in the workspace eslint config, never in the file. No allow-list.
     for (const base of BASES) {
       for (const { file } of allFiles(base)) {
-        for (const rule of lintDirectiveRules(file.content)) {
-          expect(allowed.has(rule), `${file.path} (${base}) names ${rule} in a lint directive`).toBe(true);
-        }
+        if (!/\.tsx?$/.test(file.path)) continue;
+        expect(lintDirectives(file.content, file.path), `${file.path} (${base})`).toEqual([]);
       }
     }
   });
 
-  it("finds the rule ids in every form of lint directive", () => {
-    const rules = lintDirectiveRules;
-    expect(rules("// eslint-disable-next-line a/one, b/two -- why, not a rule")).toEqual(["a/one", "b/two"]);
-    expect(rules("foo(); // eslint-disable-line a/one")).toEqual(["a/one"]);
-    expect(rules("/* eslint-disable a/one */\n/* eslint-enable a/one */")).toEqual(["a/one", "a/one"]);
-    expect(rules("/* eslint-disable\n  react-hooks/exhaustive-deps,\n  a/late\n  -- why\n*/")).toEqual(["react-hooks/exhaustive-deps", "a/late"]);
-    expect(rules('/* eslint shadcn/no-inline-styles: "off" */')).toEqual(["shadcn/no-inline-styles"]);
-    expect(rules('/*\n eslint a/one: "off",\n   b/two: ["error", { "x": 1 }]\n*/')).toContain("b/two");
-    expect(rules("// a comment about eslint-disable a/one\nconst eslint = 1; /* eslint is fine */")).toEqual([]);
-    expect(rules("/* eslint-disable */")).toEqual([]);
+  it("finds every form of ESLint directive comment, and only real comments", () => {
+    const d = lintDirectives;
+    expect(d("// eslint-disable-next-line a/one -- why")).toHaveLength(1);
+    expect(d("foo(); // eslint-disable-line a/one")).toHaveLength(1);
+    expect(d("/* eslint-disable */\n/* eslint-enable */")).toHaveLength(2);
+    expect(d("/* eslint-disable\n  a/one,\n  a/two\n*/\nfoo();")).toHaveLength(1);
+    expect(d('/* eslint "shadcn/no-inline-styles": "off" */')).toHaveLength(1);
+    expect(d("/* eslint shadcn/no-inline-styles: 'off' */")).toHaveLength(1);
+    expect(d("/* global foo */\n/* globals bar */\n/* exported baz */")).toHaveLength(3);
+    expect(d("const url = 'https://x.dev'; // eslint-disable-line a/one")).toHaveLength(1);
+    expect(d("const u = <a href=\"https://x.dev\">x</a>; /* eslint-disable */", "a.tsx")).toHaveLength(1);
+    expect(d("foo(\n  a, // eslint-disable-line a/one\n  b,\n);")).toHaveLength(1);
+    expect(d("const a = 1;\n// eslint-disable-next-line a/one\n")).toHaveLength(1);
+    // Not directives
+    expect(d('const a = "// eslint-disable-next-line a"; const b = `/* eslint-disable */`;')).toEqual([]);
+    expect(d("// a comment about eslint-disable a/one\n// globalThis is fine\nconst eslint = 1;")).toEqual([]);
   });
 
   it("ships the same file names for every base", () => {

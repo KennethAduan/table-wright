@@ -1,4 +1,4 @@
-import type { Row, RowData } from "@tanstack/react-table";
+import type { FilterFn, Row, RowData } from "@tanstack/react-table";
 import { evaluate, type FilterModel } from "@tablewright/core";
 import { rangeDays } from "./date-range";
 import type { DataTableFeatures, DataTableInstance } from "./use-data-table";
@@ -23,7 +23,13 @@ function matches<T extends RowData>(row: DataRow<T>, model: FilterModel) {
  * `globalFilterFn` of the table, with the whole `FilterModel` as the filter value.
  * TanStack calls it once per column and keeps the row if any call says yes, so only the first column evaluates.
  */
-export const filterByModel = <T extends RowData>(row: DataRow<T>, columnId: string, model: FilterModel) =>
+export const filterByModel: <T extends RowData>(
+  row: DataRow<T>,
+  columnId: string,
+  model: FilterModel,
+  // Part of TanStack's `FilterFn`; a model filter has no meta to add.
+  addMeta?: Parameters<FilterFn<DataTableFeatures, T>>[3],
+) => boolean = (row, columnId, model) =>
   columnId === row.table.getAllLeafColumns().find((column) => column.getCanGlobalFilter())?.id &&
   matches(row, model);
 

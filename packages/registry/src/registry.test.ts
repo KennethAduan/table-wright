@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
-import type * as TS from "typescript-legacy";
+import { parser } from "@repo/eslint-config/parser";
 import { registryItemSchema, registrySchema } from "shadcn/schema";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildRegistry, type RegistryItem } from "./build";
@@ -25,24 +25,18 @@ afterAll(() => rm(outDir, { recursive: true, force: true }));
 
 const allFiles = (base: Base) => built[base].flatMap((item) => item.files.map((file) => ({ item, file })));
 
-const ts = createRequire(import.meta.url)("typescript-legacy") as typeof TS;
+/** ESLint 10's own directive grammar (`lib/shared/directives.js`): a Line comment only counts for `-line` / `-next-line`. */
+const DIRECTIVE = /^(eslint(?:-env|-enable|-disable(?:(?:-next)?-line)?)?|exported|globals?)(?:\s|$)/u;
 
-/** Real comment tokens of `source` (not text inside strings) that ESLint reads as a directive: `eslint…`, `global(s)`, `exported`. */
-function lintDirectives(source: string, fileName = "file.tsx"): string[] {
-  const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
-  const found = new Map<number, string>();
-  const take = (ranges: TS.CommentRange[] | undefined) =>
-    ranges?.forEach((r) => found.set(r.pos, source.slice(r.pos, r.end)));
-  const visit = (node: TS.Node) => {
-    take(ts.getLeadingCommentRanges(source, node.getFullStart()));
-    take(ts.getTrailingCommentRanges(source, node.getEnd()));
-    node.getChildren(sf).forEach(visit); // includes punctuation tokens, which `forEachChild` skips
-  };
-  visit(sf);
-  take(ts.getLeadingCommentRanges(source, sf.endOfFileToken.getFullStart()));
-  return [...found.values()].filter((comment) =>
-    /^(eslint[\w-]*|globals?|exported)(\s|$)/.test(comment.replace(/^\/\*|\*\/$|^\/\//g, "").trim()),
-  );
+/** Comments ESLint reads as a directive, taken from the parser's comment tokens (so not JSX text, strings or JSDoc blocks). */
+function lintDirectives(source: string, filePath = "file.tsx"): string[] {
+  const { ast } = parser.parseForESLint(source, { comment: true, filePath, ecmaFeatures: { jsx: filePath.endsWith("x") } });
+  return (ast.comments ?? [])
+    .filter(({ type, value }) => {
+      const label = DIRECTIVE.exec(value.trim())?.[1];
+      return label !== undefined && (type === "Block" || /^eslint-disable-(?:next-)?line$/u.test(label));
+    })
+    .map(({ type, value }) => (type === "Block" ? `/*${value}*/` : `//${value}`));
 }
 
 describe.each(BASES)("registry build: %s", (base) => {
@@ -213,6 +207,12 @@ describe("registry build: all bases", () => {
     // Not directives
     expect(d('const a = "// eslint-disable-next-line a"; const b = `/* eslint-disable */`;')).toEqual([]);
     expect(d("// a comment about eslint-disable a/one\n// globalThis is fine\nconst eslint = 1;")).toEqual([]);
+    // Text that only looks like a directive: JSX text, JSDoc comments, a Line comment that is not a -line directive
+    expect(d("const a = <p>/* eslint-disable no-alert */</p>;", "a.tsx")).toEqual([]);
+    expect(d("/** @example // eslint-disable-line no-alert */\nfoo();")).toEqual([]);
+    expect(d("/** eslint-disable no-alert */\nfoo();")).toEqual([]);
+    expect(d("// eslint-disable no-alert\n// global foo\nfoo();")).toEqual([]);
+    expect(d("/* eslint-disable-foo */\n/* eslint-disabled */")).toEqual([]);
   });
 
   it("ships the same file names for every base", () => {

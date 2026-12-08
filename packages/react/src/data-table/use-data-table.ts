@@ -74,8 +74,8 @@ const filterable = <T extends RowData>(columns: DataTableColumnDef<T>[]): DataTa
 
 /** URL state and `toQuery` of it, readable before the table data exists (for example as a `useQuery` key). Unclamped, like server mode. */
 export function useDataTableQuery() {
-  const { raw } = useRawUrl(true);
-  const { url, query } = useUrlState(raw, null);
+  const { raw, filters } = useRawUrl(true);
+  const { url, query } = useUrlState(raw, null, filters);
   return { state: url, query };
 }
 
@@ -143,7 +143,7 @@ export function useDataTable<TData extends RowData>({
   // and stored here (set during render, so there is no extra commit).
   const [filtered, setFiltered] = useState<number | null>(null);
   const rowCount = server ? null : filtered;
-  const { url, query } = useUrlState(raw, rowCount);
+  const { url, query } = useUrlState(raw, rowCount, model);
 
   const pagination: PaginationState = {
     pageIndex: url.page - 1,

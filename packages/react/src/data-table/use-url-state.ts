@@ -35,18 +35,18 @@ export function useRawUrl(shallow: boolean) {
   return { raw, setRaw, filters };
 }
 
-/** The effective state (page clamped when `rowCount` is known) and its `toQuery`. */
-export function useUrlState(raw: RawUrl, rowCount: number | null) {
-  const { page, perPage, sort, filters, join } = raw;
+/** The effective state (page clamped when `rowCount` is known) and its `toQuery`. Both share the parsed `filters`. */
+export function useUrlState(raw: RawUrl, rowCount: number | null, filters: FilterModel) {
+  const { page, perPage, sort } = raw;
   const url = useMemo(
-    () => toUrlState({ page, perPage, sort, filters, join }, rowCount),
-    [page, perPage, sort, filters, join, rowCount],
+    () => ({ ...toUrlState({ page, perPage, sort, filters: null, join: null }, rowCount), filters }),
+    [page, perPage, sort, filters, rowCount],
   );
   // Stable while the request is unchanged, so it can be a query key. Keyed on the effective page, not rowCount.
-  const effectivePage = String(url.page);
+  const effectivePage = url.page;
   const query = useMemo(
-    () => toQuery(toUrlState({ page: effectivePage, perPage, sort, filters, join }, null)),
-    [effectivePage, perPage, sort, filters, join],
+    () => toQuery({ ...toUrlState({ page: null, perPage, sort, filters: null, join: null }, null), page: effectivePage, filters }),
+    [effectivePage, perPage, sort, filters],
   );
   return { url, query };
 }

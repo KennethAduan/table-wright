@@ -30,6 +30,7 @@ describe("useDataTableQuery", () => {
       orderBy: [{ column: "title", direction: "asc" }],
       where: result.current.state.filters,
     });
+    expect(result.current.query.where).toBe(result.current.state.filters);
   });
 
   it("keeps the query identity while the URL is the same and changes it with the URL", async () => {

@@ -186,6 +186,78 @@ describe.each([
   });
 });
 
+async function initialized(layout = true) {
+  const cwd = await makeProject();
+  if (layout) await writeFile(join(cwd, "src/app/layout.tsx"), "export default function Layout() {}\n");
+  const env = {
+    TABLEWRIGHT_SHADCN: JSON.stringify([process.execPath, stub]),
+    STUB_BASE: "base",
+    STUB_REPO: repoRoot,
+    STUB_UI_DIR: join(cwd, "src/components/ui"),
+    FAKE_PM_LOG: join(cwd, "pm.log"),
+  };
+  expect(cliRun(cwd, ["init"], env).status).toBe(0);
+  return { cwd, env };
+}
+
+describe("nuqs adapter step", () => {
+  it("is printed by add data-table for a Next App Router app, and not by add data-grid", async () => {
+    const { cwd, env } = await initialized();
+    const grid = cliRun(cwd, ["add", "data-grid"], env);
+    expect(grid.status, grid.stderr + grid.stdout).toBe(0);
+    expect(grid.stdout).not.toContain("NuqsAdapter");
+
+    const table = cliRun(cwd, ["add", "data-table"], env);
+    expect(table.status, table.stderr + table.stdout).toBe(0);
+    expect(table.stdout).toContain("In src/app/layout.tsx:");
+    expect(table.stdout).toContain('import { NuqsAdapter } from "nuqs/adapters/next/app";');
+    // The CLI prints the step; it does not edit the layout.
+    expect(await readFile(join(cwd, "src/app/layout.tsx"), "utf8")).toBe("export default function Layout() {}\n");
+  });
+
+  it("links the docs when there is no layout file to point at", async () => {
+    const { cwd, env } = await initialized(false);
+    const table = cliRun(cwd, ["add", "data-table"], env);
+    expect(table.status, table.stderr + table.stdout).toBe(0);
+    expect(table.stdout).toContain("https://table-wright.vercel.app/docs/installation#add-the-nuqs-adapter");
+    expect(table.stdout).not.toContain("In src/app/layout.tsx:");
+  });
+
+  it("links the docs for a Next app that also has a Pages Router page", async () => {
+    const { cwd, env } = await initialized();
+    await mkdir(join(cwd, "src/pages"), { recursive: true });
+    await writeFile(join(cwd, "src/pages/about.tsx"), "export default function About() {}\n");
+    const table = cliRun(cwd, ["add", "data-table"], env);
+    expect(table.status, table.stderr + table.stdout).toBe(0);
+    expect(table.stdout).toContain("https://table-wright.vercel.app/docs/installation#add-the-nuqs-adapter");
+    expect(table.stdout).not.toContain("In src/app/layout.tsx:");
+  });
+});
+
+describe("options a command does not support", () => {
+  it("add --dry-run stops before it writes anything", async () => {
+    const { cwd, env } = await initialized();
+    const added = cliRun(cwd, ["add", "data-table", "--dry-run"], env);
+    expect(added.status).toBe(1);
+    expect(added.stderr).toContain("--dry-run is for update");
+    expect(added.stdout).toBe("");
+    await expect(readdir(join(cwd, "src/components/tablewright"))).rejects.toThrow();
+    // `update --dry-run` is still allowed.
+    expect(cliRun(cwd, ["update", "--dry-run"], env).stderr).not.toContain("--dry-run is for");
+  });
+
+  it("names the commands an option is for", () => {
+    const base = cliRun(process.cwd(), ["list", "--base", "radix"], {});
+    expect(base.status).toBe(1);
+    expect(base.stderr).toContain("--base is for init");
+    expect(cliRun(process.cwd(), ["init", "--no-install"], {}).stderr).toContain("--no-install is for add, update");
+    // `diff` exits 2 on an error, so a bad option there is 2 too.
+    const diff = cliRun(process.cwd(), ["diff", "--dry-run"], {});
+    expect(diff.status).toBe(2);
+    expect(diff.stderr).toContain("--dry-run is for update");
+  });
+});
+
 describe("--cwd", () => {
   it("finds the lockfile of a monorepo root from a relative --cwd", async () => {
     const root = await mkdtemp(join(tmpdir(), "tablewright-mono-"));

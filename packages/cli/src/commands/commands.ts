@@ -3,7 +3,8 @@ import { parseStamp, isEdited, normalizeText } from "@repo/registry/stamp";
 import { createTwoFilesPatch } from "diff";
 import { assertCompatible, destination, installPackages, missingPackages, planItems, readIfExists, readUserAliases, savedItems, writeItems, type FileState, type PlannedFile } from "../install/install";
 import { CONFIG_FILE, DEFAULT_REGISTRY, readConfig, writeConfig, type TablewrightConfig } from "../project/config";
-import { CliError, detectFramework, detectPackageManager, readJson, type PackageJson } from "../project/project";
+import { nuqsAdapterNotice } from "../project/nuqs-adapter";
+import { CliError, detectFramework, detectPackageManager, packageName, readJson, type PackageJson } from "../project/project";
 import { run as defaultRun, type Run } from "../project/run";
 import { fetchJson, resolveItems } from "../registry/registry";
 import { addComponents, coreAlias, defaultPaths, missingComponents, readShadcn } from "../shadcn/shadcn";
@@ -135,13 +136,18 @@ async function install(options: InstallOptions, config: TablewrightConfig) {
     const components = dryRun && shadcn ? await missingComponents(resolved.components, shadcn) : resolved.components;
     if (packages.length) log(`${dryRun ? "Would install" : "Install"}: ${packages.join(" ")}`);
     if (components.length) log(`${dryRun ? "Would add" : "Add"} the shadcn components: ${components.join(" ")}`);
-    return;
+  } else {
+    const packages = await installPackages(resolved.packages, cwd, manager, run);
+    if (packages.length) log(`installed ${packages.join(", ")}`);
+    if (shadcn) {
+      const added = await addComponents(resolved.components, shadcn, manager, run);
+      if (added.length) log(`added shadcn components ${added.join(", ")}`);
+    }
   }
-  const packages = await installPackages(resolved.packages, cwd, manager, run);
-  if (packages.length) log(`installed ${packages.join(", ")}`);
-  if (shadcn) {
-    const added = await addComponents(resolved.components, shadcn, manager, run);
-    if (added.length) log(`added shadcn components ${added.join(", ")}`);
+  // The Data Table needs the nuqs adapter; the Data Grid does not. Printed last so it is the next step the user sees.
+  if (!update && !dryRun && resolved.packages.some((spec) => packageName(spec) === "nuqs")) {
+    const notice = await nuqsAdapterNotice(cwd);
+    if (notice) log(notice);
   }
 }
 

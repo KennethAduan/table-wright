@@ -95,7 +95,7 @@ The command installs the table, the core, the hook, the npm packages (`@tanstack
 
 ### Add the nuqs adapter
 
-The table reads and writes the URL through nuqs. Wrap your app once in the adapter for your router. For the Next.js App Router:
+The table reads and writes the URL through nuqs. Wrap your app once in the adapter for your router. After `add data-table` the [CLI](/docs/installation/cli) prints this step when it recognizes a Next.js app with one router (App or Pages) and one root file; otherwise it links here. This is the one for the Next.js App Router. The other routers are on the [nuqs adapters page](https://nuqs.dev/docs/adapters):
 
 ```tsx title="app/layout.tsx"
 import { NuqsAdapter } from "nuqs/adapters/next/app";

@@ -43,6 +43,15 @@ const OPTIONS = {
   help: { type: "boolean", short: "h" },
 } as const;
 
+/** The commands an option is for, as the help says. Any other command stops, so a flag is never silently ignored. */
+const ONLY: Partial<Record<keyof typeof OPTIONS, string[]>> = {
+  base: ["init"],
+  force: ["init"],
+  "no-install": ["add", "update"],
+  "dry-run": ["update"],
+  json: ["diff"],
+};
+
 async function main() {
   // A bad option is an argument error too: for `diff` it must be 2, so find the command before the strict parse.
   if (parseArgs({ allowPositionals: true, strict: false, options: OPTIONS }).positionals[0] === "diff") errorCode = 2;
@@ -56,6 +65,11 @@ async function main() {
   const [command, ...items] = positionals;
   if (values.version) return console.log(pkg.version);
   if (values.help || !command) return console.log(HELP);
+  for (const [option, commands] of Object.entries(ONLY)) {
+    if (values[option as keyof typeof values] !== undefined && !commands.includes(command)) {
+      throw new CliError(`--${option} is for ${commands.join(", ")} only, not \`${command}\`. Run \`tablewright --help\`.`);
+    }
+  }
   const context = { cwd: resolve(values.cwd ?? process.cwd()), registry: values.registry };
   if (command === "init") return init({ ...context, base: values.base, force: values.force });
   if (command === "add") return add({ ...context, items, install: !values["no-install"] });

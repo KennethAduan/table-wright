@@ -10,7 +10,7 @@ tablewright diff                 # what changed upstream since the versions you 
 tablewright update               # apply it, without touching what you edited
 ```
 
-Options: `--registry <url|folder>` (also on `init`; default: the registry URL baked in when the CLI was built (see Release checklist), or `registry` in `tablewright.json`), `--base base|radix|aria` (`init`), `--force` (`init`), `--no-install` (`add`, `update`), `--dry-run` (`update`), `--json` (`diff`), `--cwd <dir>` (relative paths are resolved first, so the lockfile search starts in the right folder).
+Options: `--registry <url|folder>` (also on `init`; default: the registry URL baked in when the CLI was built (see Release checklist), or `registry` in `tablewright.json`), `--base base|radix|aria` (`init`), `--force` (`init`), `--no-install` (`add`, `update`), `--dry-run` (`update`), `--json` (`diff`), `--cwd <dir>` (relative paths are resolved first, so the lockfile search starts in the right folder). An option on a command it is not for (`add --dry-run`) stops with an error before anything is written.
 
 ## Release checklist
 

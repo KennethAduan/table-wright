@@ -20,7 +20,13 @@ const views: (() => void)[] = [];
 vi.mock("motion/mini", () => ({
   animate: vi.fn(() => ({ cancel, finished: new Promise<void>((resolve) => finishers.push(resolve)) })),
 }));
-vi.mock("motion", () => ({ inView: vi.fn((_el: Element, onStart: () => void) => (views.push(onStart), () => {})) }));
+vi.mock("motion", () => ({
+  inView: vi.fn((_el: Element, onStart: () => void) => {
+    views.push(onStart);
+    // Unsubscribing removes the trigger, so an unmounted test's callback can never fire in a later test.
+    return () => views.splice(views.indexOf(onStart) >>> 0, 1);
+  }),
+}));
 
 const matchMedia = window.matchMedia;
 let listeners: (() => void)[] = [];
@@ -181,7 +187,7 @@ describe("reveals", () => {
     setReduced(false);
     run(<Tile>Tile</Tile>);
     expect(await animate()).not.toHaveBeenCalled();
-    act(() => views.forEach((fn) => fn()));
+    act(() => [...views].forEach((fn) => fn()));
     expect(await animate()).toHaveBeenCalledTimes(1);
   });
 
@@ -203,7 +209,7 @@ describe("reveals", () => {
         <Tile>Tile</Tile>
       </>,
     );
-    act(() => views.forEach((fn) => fn()));
+    act(() => [...views].forEach((fn) => fn()));
     expect(await animate()).not.toHaveBeenCalled();
   });
 

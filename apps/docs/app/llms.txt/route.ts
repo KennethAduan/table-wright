@@ -68,6 +68,8 @@ ${firstExample}
 
 ## Docs
 
+Every page below is also plain Markdown at its URL plus \`.md\` (for example \`${siteUrl}/docs/installation.md\`; the docs index is \`${siteUrl}/docs.md\`). All pages in one file: ${siteUrl}/llms-full.txt
+
 ${pages}
 `,
     { headers: { "Content-Type": "text/plain; charset=utf-8" } },

@@ -57,6 +57,7 @@ const BADGE = "flex h-5 py-0 text-sm [&>svg]:size-3.5!";
 function LabelBadge({ value, look }: { value: string; look: { icon: IconName; variant: "outline" | "secondary"; className?: string } }) {
   const Icon = OPTION_ICONS[look.icon];
   return (
+    // eslint-disable-next-line shadcn/require-static-classes -- `look.className` comes from the STATUS and PRIORITY tables above.
     <Badge variant={look.variant} className={`${BADGE} ${look.className ?? ""}`}>
       <Icon aria-hidden />
       {humanize(value)}

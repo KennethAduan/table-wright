@@ -39,6 +39,7 @@ export function DataGridContextMenu({ menu, children }: DataGridContextMenuProps
           <Button
             aria-label="Cell actions"
             excludeFromTabOrder
+            // eslint-disable-next-line shadcn/no-inline-styles -- Inline style beats the Button's own size, padding and border classes, so the anchor stays zero-size.
             style={{ position: "fixed", width: 0, height: 0, padding: 0, border: 0, opacity: 0, pointerEvents: "none" }}
           />
         </span>

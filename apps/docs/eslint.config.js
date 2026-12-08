@@ -1,8 +1,8 @@
 import { nextJsConfig } from "@repo/eslint-config/next-js";
 import { shadcnConfig } from "@repo/eslint-config/shadcn";
 
-const SHADCN_RULES = [
-  "no-raw-colors",
+// The landing page is held to `no-raw-colors` (it has the brand tokens) but not yet to these.
+const LANDING_OFF = [
   "no-arbitrary-values",
   "no-inline-styles",
   "no-unknown-classes",
@@ -29,8 +29,8 @@ export default [
           contracts: [
             // Demo frames show a skeleton as a rounded card.
             { pattern: "^Skeleton$", allow: ["layout", "rounded-xl"] },
-            // The demo table's status and priority badges are one text line high and 14px, like the cell text.
-            { pattern: "^Badge$", allow: ["layout", "py-0", "text-sm"] },
+            // The demo table's status and priority badges are one text line high and 14px, like the cell text, with a quiet or "done" tint (tasks-columns.tsx).
+            { pattern: "^Badge$", allow: ["layout", "py-0", "text-sm", "text-foreground/70", "bg-primary/10", "text-primary"] },
           ],
         },
       ],
@@ -44,6 +44,6 @@ export default [
   {
     // The landing page is reviewed separately, so it is not held to these rules yet.
     files: ["components/landing/**"],
-    rules: Object.fromEntries(SHADCN_RULES.map((rule) => [rule, "off"])),
+    rules: Object.fromEntries(LANDING_OFF.map((rule) => [rule, "off"])),
   },
 ];

@@ -1,4 +1,5 @@
 import { Badge } from "@repo/ui-base/components/badge";
+import { cn } from "@repo/ui-base/lib/utils";
 import {
   ArrowDown,
   ArrowRight,
@@ -37,15 +38,15 @@ type IconName = keyof typeof OPTION_ICONS;
 
 // Meaning is in the icon shape and the label; the tint only helps. Shadcn tokens only, so a user's theme still applies.
 // Quiet text is `text-foreground/70`, not `text-muted-foreground`: that one is under 4.5:1 on a selected row's tint.
-const STATUS: Record<Task["status"], { icon: IconName; className?: string; variant: "outline" | "secondary" }> = {
-  backlog: { icon: "circle-dashed", variant: "outline", className: "text-foreground/70" },
+const STATUS: Record<Task["status"], { icon: IconName; tone?: "quiet" | "done"; variant: "outline" | "secondary" }> = {
+  backlog: { icon: "circle-dashed", variant: "outline", tone: "quiet" },
   todo: { icon: "circle", variant: "outline" },
   "in-progress": { icon: "timer", variant: "secondary" },
-  done: { icon: "circle-check", variant: "secondary", className: "bg-primary/10 text-primary" },
-  canceled: { icon: "circle-x", variant: "outline", className: "text-foreground/70" },
+  done: { icon: "circle-check", variant: "secondary", tone: "done" },
+  canceled: { icon: "circle-x", variant: "outline", tone: "quiet" },
 };
-const PRIORITY: Record<Task["priority"], { icon: IconName; variant: "outline" | "secondary"; className?: string }> = {
-  low: { icon: "arrow-down", variant: "outline", className: "text-foreground/70" },
+const PRIORITY: Record<Task["priority"], { icon: IconName; variant: "outline" | "secondary"; tone?: "quiet" | "done" }> = {
+  low: { icon: "arrow-down", variant: "outline", tone: "quiet" },
   medium: { icon: "arrow-right", variant: "outline" },
   high: { icon: "arrow-up", variant: "secondary" },
 };
@@ -53,11 +54,13 @@ const PRIORITY: Record<Task["priority"], { icon: IconName; variant: "outline" | 
 // 14px like the cell text (the badge default is 12px), one text line high. `flex` (not inline-flex) so the baseline gap does not make the row 4px taller.
 const BADGE = "flex h-5 py-0 text-sm [&>svg]:size-3.5!";
 
-function LabelBadge({ value, look }: { value: string; look: { icon: IconName; variant: "outline" | "secondary"; className?: string } }) {
+function LabelBadge({ value, look }: { value: string; look: { icon: IconName; variant: "outline" | "secondary"; tone?: "quiet" | "done" } }) {
   const Icon = OPTION_ICONS[look.icon];
   return (
-    // eslint-disable-next-line shadcn/require-static-classes -- `look.className` comes from the STATUS and PRIORITY tables above.
-    <Badge variant={look.variant} className={`${BADGE} ${look.className ?? ""}`}>
+    <Badge
+      variant={look.variant}
+      className={cn(BADGE, look.tone === "quiet" && "text-foreground/70", look.tone === "done" && "bg-primary/10 text-primary")}
+    >
       <Icon aria-hidden />
       {humanize(value)}
     </Badge>

@@ -33,14 +33,12 @@ export function DataGridContextMenu({ menu, children }: DataGridContextMenuProps
           menu.focusActive();
         }}
       >
-        {/* React Aria's Button drops `aria-hidden`, so the wrapper hides it from assistive tech (and from focus). */}
-        <span aria-hidden inert className="contents">
+        {/* React Aria's Button drops `aria-hidden`, so the wrapper hides it from assistive tech (and from focus). `[&>button]` outranks the Button's own size, padding and border classes, so the anchor stays zero-size. */}
+        <span aria-hidden inert className="contents [&>button]:pointer-events-none [&>button]:fixed [&>button]:size-0 [&>button]:border-0 [&>button]:p-0 [&>button]:opacity-0">
           {/* MenuTrigger names the menu after its trigger (`aria-labelledby`), so the hidden trigger carries the name. */}
           <Button
             aria-label="Cell actions"
             excludeFromTabOrder
-            // eslint-disable-next-line shadcn/no-inline-styles -- Inline style beats the Button's own size, padding and border classes, so the anchor stays zero-size.
-            style={{ position: "fixed", width: 0, height: 0, padding: 0, border: 0, opacity: 0, pointerEvents: "none" }}
           />
         </span>
         {/* No `w-(--trigger-width)`: the popover would be as wide as its zero-size anchor, and "Insert row above" wrapped. */}

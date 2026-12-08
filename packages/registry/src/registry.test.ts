@@ -165,6 +165,21 @@ describe.each(BASES)("registry build: %s", (base) => {
 });
 
 describe("registry build: all bases", () => {
+  it("ships no lint directive for a plugin a user may not have", () => {
+    // An eslint-disable naming a rule the user's ESLint does not know fails with "Definition for rule ... was not found".
+    // Only the plugins that ship with every shadcn + Next.js project are allowed; `shadcn/*` rules exist only in this repo.
+    const known = /^(react-hooks|@typescript-eslint)\//;
+    for (const base of BASES) {
+      for (const { file } of allFiles(base)) {
+        for (const [, list] of file.content.matchAll(/eslint-(?:disable|enable)[\w-]*\s+([^\n]*)/g)) {
+          for (const rule of list!.split("--")[0]!.split(",").map((name) => name.trim().replace(/\s*\*\/$/, "")).filter(Boolean)) {
+            expect(rule.includes("/") ? known.test(rule) : true, `${file.path} (${base}) disables ${rule}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
   it("ships the same file names for every base", () => {
     const names = (base: Base) => allFiles(base).map(({ file }) => file.path);
     expect(names("radix")).toEqual(names("base"));

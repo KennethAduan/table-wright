@@ -19,8 +19,8 @@ export default [
           contracts: [
             // The destructive action in the bulk-action bar is an outline button with a red label.
             { pattern: "^Button$", allow: ["layout", "text-destructive"] },
-            // The table's status and priority badges are one text line high and 14px, like the cell text.
-            { pattern: "^Badge$", allow: ["layout", "py-0", "text-sm"] },
+            // The table's status and priority badges are one text line high and 14px, like the cell text, with a quiet or "done" tint.
+            { pattern: "^Badge$", allow: ["layout", "py-0", "text-sm", "text-foreground/70", "bg-primary/10", "text-primary"] },
           ],
         },
       ],

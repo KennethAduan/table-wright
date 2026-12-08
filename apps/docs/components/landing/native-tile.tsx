@@ -20,7 +20,7 @@ function Line({ ok, children }: { ok: boolean | null; children: React.ReactNode 
           …
         </span>
       ) : ok ? (
-        <Check className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Pass" />
+        <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-label="Pass" />
       ) : (
         <X className="mt-0.5 size-4 shrink-0 text-destructive" aria-label="Fail" />
       )}

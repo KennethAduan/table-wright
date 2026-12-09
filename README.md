@@ -36,17 +36,17 @@ Other ways to install:
 
 ## Repository
 
-| Path | What it is |
-| --- | --- |
-| `packages/core` | Framework-free TypeScript: filters, sorting, URL state, columns, and the grid's selection, keyboard, editing and clipboard logic |
-| `packages/react` | The React Data Table and Data Grid. Hooks are shared; UI files have one copy per base |
-| `packages/ui-base`, `ui-radix`, `ui-aria` | Stock shadcn components for each base |
-| `packages/registry` | Builds the shadcn registry JSON into `apps/docs/public/r` |
-| `packages/cli` | The `tablewright` CLI |
-| `apps/docs` | The docs site (Next.js, Fumadocs), which also serves the registry |
-| `apps/playground` | Demo app: a 100,000-row grid and the tables for each base |
-| `tests/e2e` | Playwright end-to-end and axe accessibility tests |
-| `benchmarks` | Local grid benchmarks for scroll, edit and paste |
+| Path                                      | What it is                                                                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`                           | Framework-free TypeScript: filters, sorting, URL state, columns, and the grid's selection, keyboard, editing and clipboard logic |
+| `packages/react`                          | The React Data Table and Data Grid. Hooks are shared; UI files have one copy per base                                            |
+| `packages/ui-base`, `ui-radix`, `ui-aria` | Stock shadcn components for each base                                                                                            |
+| `packages/registry`                       | Builds the shadcn registry JSON into `apps/docs/public/r`                                                                        |
+| `packages/cli`                            | The `tablewright` CLI                                                                                                            |
+| `apps/docs`                               | The docs site (Next.js, Fumadocs), which also serves the registry                                                                |
+| `apps/playground`                         | Demo app: a 100,000-row grid and the tables for each base                                                                        |
+| `tests/e2e`                               | Playwright end-to-end and axe accessibility tests                                                                                |
+| `benchmarks`                              | Local grid benchmarks for scroll, edit and paste                                                                                 |
 
 The product spec is [`docs/TABLEWRIGHT.md`](docs/TABLEWRIGHT.md). Contributor and agent rules are in [`AGENTS.md`](AGENTS.md).
 
@@ -59,15 +59,15 @@ bun install
 bun run dev              # playground on http://localhost:3000, docs on http://localhost:3001
 ```
 
-| Command | What it does |
-| --- | --- |
-| `bun run build` | Builds every app and package, including the registry |
-| `bun run lint` | ESLint, including `@shadcn/lint` for the design rules |
-| `bun run check-types` | TypeScript checks |
-| `bun run test` | Vitest unit tests (the React tests run against all three bases) |
-| `bun run e2e` | Playwright end-to-end tests and the CLI end-to-end tests |
-| `bun run bench` | Grid benchmarks (local only, not run in CI) |
-| `bun run registry:build` | Rebuilds only the registry JSON |
+| Command                  | What it does                                                    |
+| ------------------------ | --------------------------------------------------------------- |
+| `bun run build`          | Builds every app and package, including the registry            |
+| `bun run lint`           | ESLint, including `@shadcn/lint` for the design rules           |
+| `bun run check-types`    | TypeScript checks                                               |
+| `bun run test`           | Vitest unit tests (the React tests run against all three bases) |
+| `bun run e2e`            | Playwright end-to-end tests and the CLI end-to-end tests        |
+| `bun run bench`          | Grid benchmarks (local only, not run in CI)                     |
+| `bun run registry:build` | Rebuilds only the registry JSON                                 |
 
 ## License
 

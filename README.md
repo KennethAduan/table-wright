@@ -1,161 +1,74 @@
-# Turborepo starter
+# Tablewright
 
-This Turborepo starter is maintained by the Turborepo core team.
+Data Table and Data Grid components for React that you copy into your project as source code, the way shadcn/ui works. You own every line.
 
-## Using this example
+- **Data Table:** a native `<table>` with sorting, filters and pagination. Its state lives in the URL, through nuqs.
+- **Data Grid:** a spreadsheet-style grid with row and column virtualization, keyboard navigation, cell editing, copy and paste, and a context menu.
+- **Three shadcn bases:** Base UI (`base`, the default), Radix (`radix`) and React Aria (`aria`).
+- **Built on:** TanStack Table v9, shadcn/ui and Tailwind CSS. It uses your shadcn theme, with no colors of its own.
 
-Run the following command:
+Docs and live demos: **https://table-wright.vercel.app/docs**
 
-```sh
-npx create-turbo@latest
+> **Status: pre-release.** The shadcn registry is live. The `tablewright` CLI is not on npm yet. Only React and Next.js are supported.
+
+## Install
+
+1. Set `aliases.lib` (for example `@/lib`) in your `components.json`.
+2. Find your base: run `npx shadcn@latest info --json` and read `config.base`.
+3. Run the one command for that base:
+
+```bash
+# Base UI (config.base is "base")
+npx shadcn@latest add https://table-wright.vercel.app/r/react/base/data-table.json
+# Radix (config.base is "radix"; legacy new-york and default styles are Radix)
+npx shadcn@latest add https://table-wright.vercel.app/r/react/radix/data-table.json
+# React Aria (config.base is "aria")
+npx shadcn@latest add https://table-wright.vercel.app/r/react/aria/data-table.json
 ```
 
-## What's inside?
+4. Wrap your app in the nuqs adapter, as shown in the [installation guide](https://table-wright.vercel.app/docs/installation#add-the-nuqs-adapter). The Data Grid needs no adapter: install it with `data-grid.json` in place of `data-table.json`.
 
-This Turborepo includes the following packages/apps:
+Other ways to install:
 
-### Apps and Packages
+- **AI agents:** each docs page has a Markdown version and a "Copy prompt for your agent" button. Agents can also read [`/llms.txt`](https://table-wright.vercel.app/llms.txt) and [`/llms-full.txt`](https://table-wright.vercel.app/llms-full.txt).
+- **shadcn MCP server:** add a `@tablewright` entry to your `components.json` registries, then let your agent search and install through shadcn's MCP server. See [AI agents and MCP](https://table-wright.vercel.app/docs/installation/ai-agents).
+- **Tablewright CLI:** `init`, `add`, `diff`, `update` and `list`, with version stamps, so you can pull in upstream changes without losing your edits. Until it is on npm, [run it from a clone](https://table-wright.vercel.app/docs/installation/cli).
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `playground`: a [Next.js](https://nextjs.org/) app that demos the Data Table (`bunx turbo dev --filter=playground`, then open http://localhost:3000)
-- `@repo/registry`: builds the shadcn-compatible registry JSON into `apps/docs/public/r` (`bun run registry:build`)
-- `tablewright` (`packages/cli`): the CLI (`init`, `add`, `list`), not published yet
-- `@repo/ui-base`, `@repo/ui-radix`, `@repo/ui-aria`: the shadcn/ui components for each base (`@repo/ui-<base>/components/<name>`), used by `playground`, `docs` and `@tablewright/react`
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+## Repository
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+| Path | What it is |
+| --- | --- |
+| `packages/core` | Framework-free TypeScript: filters, sorting, URL state, columns, and the grid's selection, keyboard, editing and clipboard logic |
+| `packages/react` | The React Data Table and Data Grid. Hooks are shared; UI files have one copy per base |
+| `packages/ui-base`, `ui-radix`, `ui-aria` | Stock shadcn components for each base |
+| `packages/registry` | Builds the shadcn registry JSON into `apps/docs/public/r` |
+| `packages/cli` | The `tablewright` CLI |
+| `apps/docs` | The docs site (Next.js, Fumadocs), which also serves the registry |
+| `apps/playground` | Demo app: a 100,000-row grid and the tables for each base |
+| `tests/e2e` | Playwright end-to-end and axe accessibility tests |
+| `benchmarks` | Local grid benchmarks for scroll, edit and paste |
 
-### Utilities
+The product spec is [`docs/TABLEWRIGHT.md`](docs/TABLEWRIGHT.md). Contributor and agent rules are in [`AGENTS.md`](AGENTS.md).
 
-This Turborepo has some additional tools already setup for you:
+## Develop
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+You need Node.js 24 or later and bun 1.4.4.
 
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```bash
+bun install
+bun run dev              # playground on http://localhost:3000, docs on http://localhost:3001
 ```
 
-Without global `turbo`, use your package manager:
+| Command | What it does |
+| --- | --- |
+| `bun run build` | Builds every app and package, including the registry |
+| `bun run lint` | ESLint, including `@shadcn/lint` for the design rules |
+| `bun run check-types` | TypeScript checks |
+| `bun run test` | Vitest unit tests (the React tests run against all three bases) |
+| `bun run e2e` | Playwright end-to-end tests and the CLI end-to-end tests |
+| `bun run bench` | Grid benchmarks (local only, not run in CI) |
+| `bun run registry:build` | Rebuilds only the registry JSON |
 
-```sh
-cd my-turborepo
-npx turbo build
-bun exec turbo build
-bun exec turbo build
-```
+## License
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo build --filter=docs
-bun exec turbo build --filter=docs
-bun exec turbo build --filter=docs
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-bun exec turbo dev
-bun exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=playground
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=playground
-bun exec turbo dev --filter=playground
-bun exec turbo dev --filter=playground
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-bun exec turbo login
-bun exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-bun exec turbo link
-bun exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+[MIT](LICENSE)

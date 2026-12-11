@@ -30,7 +30,7 @@ function ScopeTile() {
             Data Grid <Badge className="h-6 px-2 text-sm">Today</Badge>
           </dt>
           <dd className="mt-1 text-muted-foreground">
-            Spreadsheet-style editing on <code className="font-mono text-sm">role=&quot;grid&quot;</code>: virtualized rows, keyboard navigation, inline editors, copy and paste. Keyboard-only end-to-end tests and axe run in CI; a local script measures scroll, edit and paste. Its numbers come from one machine and are not a claim that the spec's performance budgets are met.
+            Spreadsheet-style editing on <code className="font-mono text-sm">role=&quot;grid&quot;</code>. Keyboard-only end-to-end tests and axe run in CI; a local script measures scroll, edit and paste. Its numbers come from one machine and are not a claim that the spec's performance budgets are met.
           </dd>
         </div>
       </dl>

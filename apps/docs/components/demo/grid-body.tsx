@@ -34,17 +34,20 @@ export function GridBody({ Grid }: { Grid: ComponentType<DataGridProps<GridRow>>
     },
   });
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-sm text-muted-foreground">
-          {rows.length.toLocaleString("en-US")} rows. Right-click a cell, or press Shift+F10, to insert or delete rows.
+          {rows.length.toLocaleString("en-US")} rows. Right-click a cell, or press Shift+F10 on a cell, to insert or delete rows.
         </p>
-        <Button type="button" variant="outline" size="sm" onClick={() => setRows(initialRows)}>
+        <Button type="button" variant="outline" size="sm" className="max-sm:min-h-11" onClick={() => setRows(initialRows)}>
           <RotateCcw aria-hidden />
           Reset rows
         </Button>
       </div>
-      <Grid grid={grid} label="Tasks" className="h-[26rem]" />
+      {/* `DataGrid` has its own box around the scroller; a one-cell grid sizes it, so the scroller gets a height and a width. */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-1">
+        <Grid grid={grid} label="Tasks" className="h-full" />
+      </div>
     </div>
   );
 }

@@ -134,10 +134,11 @@ Strategy: **Restrained.** Neutral ground, one accent under 10% of the surface, p
 
 ## Layout
 
-A 72rem (`max-w-6xl`) column, 16px gutters on a phone, 24px from `sm`. Order: header, hero, feature grid, proof bento, closing band, footer.
+A 72rem (`max-w-6xl`) column, 16px gutters on a phone, 24px from `sm`. Order: header, hero, feature grid, Data Grid, proof bento, closing band, footer.
 
 - **Hero.** Everything centered: pill, h1, sentence, two actions, the install command with its `aliases.lib` note and links, then the framed window. The window has the same width as the column; its glow extends 4% past each side.
 - **Feature grid.** Six cells, 1 column on a phone, 2 from `sm`, 3 from `lg`, in one bordered block with 1px dividers (`gap-px` on the border colour). Each cell: icon and title on one line, one sentence below.
+- **Data Grid.** Centered h2, one sentence and a secondary action, four ruled cells (1, 2, then 4 columns), then the docs' live grid in its own lit-border window, with no glow, centered and capped at 57.25rem (its columns plus room for an always-visible scrollbar). The window has one fixed height per breakpoint; the grid scrolls in what the controls leave. The grid's code loads when the section nears the viewport (at once without `IntersectionObserver`); without JavaScript the box links to the docs.
 - **Proof bento.** A 6-column grid with unequal spans: URL (4), installed files (2, two rows tall), markup check (2), scope (2). "The ten rules" is a disclosure below.
 - **Closing band.** A bordered band, centered: h2, the command, the same two actions, the clone command for contributors.
 - **Footer.** Four columns from `md` (brand and a plain sentence, Docs, Install, Project), one column on a phone, then a rule and one line of licence and scope. Only links to pages that exist.

@@ -65,7 +65,7 @@ export function NativeTileView({ reading }: { reading: ReturnType<typeof useLive
       <ul className="mt-4 flex flex-col gap-2 text-sm">
         {TESTS.map(({ label, claim, href }) => (
           <li key={href} className="text-pretty">
-            <a href={href} className="inline-flex min-h-11 items-center gap-1 font-medium underline underline-offset-4 hover:no-underline sm:min-h-8">
+            <a href={href} className="inline-flex min-h-11 items-center gap-1 font-medium underline underline-offset-4 hover:no-underline md:min-h-8">
               {label}
               <ExternalLink className="size-3.5" aria-hidden />
             </a>

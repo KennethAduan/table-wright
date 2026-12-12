@@ -12,6 +12,8 @@ colors:
   ground-light: "oklch(1 0 0)"
   window: "var(--card)"
   rule: "var(--border)"
+  paper-on-dark-page: "oklch(1 0 0)"
+  paper-on-light-page: "oklch(0.145 0 0)"
 typography:
   display:
     fontFamily: "Fira Sans, ui-sans-serif, system-ui, sans-serif"
@@ -21,10 +23,25 @@ typography:
     letterSpacing: "-0.02em"
   headline:
     fontFamily: "Fira Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "3rem"
+    fontSize: "3.75rem"
     fontWeight: 700
     lineHeight: 1.1
     letterSpacing: "-0.02em"
+  eyebrow:
+    fontFamily: "Fira Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: 1.3
+  lede:
+    fontFamily: "Fira Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: 1.4
+  statement:
+    fontFamily: "Fira Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 600
+    lineHeight: 1.25
   title:
     fontFamily: "Fira Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
@@ -57,6 +74,11 @@ spacing:
   gutter: "24px"
   gap: "16px"
 components:
+  section-head:
+    typography: "{typography.headline}"
+  paper:
+    backgroundColor: "{colors.paper-on-dark-page}"
+    rounded: "0"
   cta-primary:
     backgroundColor: "{colors.brand-blue-dark-theme}"
     textColor: "{colors.brand-foreground-dark-theme}"
@@ -87,6 +109,8 @@ The page proves one claim in the open: your sort is the URL. A preset or a heade
 
 **Direction pin.** The look was fixed by the owner, not rolled: "modern SaaS in the style of Linear and Vercel: dark-first, near-black page, centered large headline with a small pill announcement badge, a short subheadline, a primary and a secondary CTA, a soft glow behind a framed product window, a feature grid with subtle borders and lucide icons, the bento proof, a closing CTA band, a clean multi-column footer." Product truth and function from `PRODUCT.md` carry over unchanged.
 
+**Section template (the Peel direction).** The owner liked the structure and craft of peel.tuguidragos.com, not its orange or its content. Every content section after the hero is built from one small set of parts (`components/landing/section.tsx`): a small accent **eyebrow**, a big tight **headline**, a **lede** whose `<strong>` words carry the hierarchy in full foreground, the **real product**, then a **points grid** (accent icon, short title, one sentence, optionally one link). Features, the Data Grid, the proof bento and the install section all use it. Two sections break the pattern on purpose: a **statement** right after the hero, and one light **paper** section for the strongest trust topic.
+
 **Key Characteristics:**
 - Dark first, light also designed: both themes are shadcn neutrals plus one blue, and both pass contrast.
 - One blue, used as text on the key phrase, the primary button, small live-state marks and one quiet wash of light behind the window. Never as a surface for a whole region.
@@ -108,6 +132,9 @@ Strategy: **Restrained.** Neutral ground, one accent under 10% of the surface, p
 - **Ground**: shadcn `--background` (near-black `oklch(0.145 0 0)` in dark, white in light). **Window and tiles**: `--card`. **Rules**: `--border`. **Quiet text**: `--muted-foreground`. No second palette in either theme.
 - The window border is the border colour with 28% of the brand mixed in (`color-mix`), so the window picks up the light behind it.
 
+### Paper
+One surface inverts the theme: **the paper** (`.tw-paper`, in `global.css`). On the dark page it is the light theme's tokens (white ground, near-black ink, the light-theme blue); on the light page it is the dark theme's tokens. It re-points `--background`, `--foreground`, `--card`, `--muted`, `--muted-foreground`, `--border` and the brand tokens for everything inside, so components use their normal token classes and no raw colour appears in a component. It is the only place the page changes theme; it is used once.
+
 ### Named Rules
 **The One Light Rule.** There is one accent and one source of light. If a second hue wants in, it is a status colour (the green tick on a passing check), never decoration.
 **The Pair Rule.** A blue fill always carries its own foreground token. Never fixed white or black on blue.
@@ -122,7 +149,10 @@ Strategy: **Restrained.** Neutral ground, one accent under 10% of the surface, p
 
 ### Hierarchy
 - **Display** (700, 2.5rem on a phone, 3.75rem from `sm`, 4.5rem from `lg`, 1.04, -0.02em): the h1, centered, two lines: the plain sentence, then the key phrase in Signal Blue.
-- **Headline** (700, 1.875rem to 3rem, -0.02em, balanced, centered): section h2s.
+- **Headline** (700, 2.25rem on a phone, 3rem from `sm`, 3.75rem from `lg`, -0.02em, balanced, centered): section h2s.
+- **Eyebrow** (600, 1rem to 1.125rem, Signal Blue): one short plain label above each section h2 ("The Data Table", "Proof"). It names the section; it is never a number and never a claim.
+- **Lede** (600, 1.125rem to 1.25rem, muted, `text-pretty`, at most 42rem): under the headline. `<strong>` words inside it are full foreground and carry the sentence.
+- **Statement** (600, 1.5rem on a phone, 2.25rem from `sm`, 3rem from `lg`, muted with the key phrase in full foreground): the one large sentence after the hero.
 - **Title** (600, 1.125rem): feature headings with their icon.
 - **Body** (400, 1rem to 1.125rem, 1.6, `text-pretty`): at most 65ch; the subheadline is `muted-foreground`. Never under 14px anywhere.
 - **Label** (500, 0.875rem): pill, switches, presets, links.
@@ -134,15 +164,18 @@ Strategy: **Restrained.** Neutral ground, one accent under 10% of the surface, p
 
 ## Layout
 
-A 72rem (`max-w-6xl`) column, 16px gutters on a phone, 24px from `sm`. Order: header, hero, feature grid, Data Grid, proof bento, closing band, footer.
+A 72rem (`max-w-6xl`) column, 16px gutters on a phone, 24px from `sm`. Order: header, hero, statement, feature grid, Data Grid, paper (ownership), proof bento, install, footer.
 
 - **Hero.** Everything centered: pill, h1, sentence, two actions, the install command with its `aliases.lib` note and links, then the framed window. The window has the same width as the column; its glow extends 4% past each side.
+- **Statement.** One centered sentence, `max-w-4xl`, in muted text with the key phrase in full foreground. No heading and no buttons (`<section aria-label>`). It names the two problems from `PRODUCT.md` (a generated table can be div markup with no keyboard support; a packaged table's code is not yours to change) and what Tablewright is instead. No numbers and no frequency claims ("often", "always").
+- **Section head and points.** Every section below the statement opens with the same head: eyebrow, h2, lede (and an action where the section has one), then its product, then a points grid. Two sections vary it: the paper has no eyebrow (its tape label is its one label), and the proof bento keeps the eyebrow but ends in proof tiles, not a points grid. The points grid is the ruled block described next, reused by Features (3 columns), the Data Grid (4, each with a docs link), the paper (4, each with a docs link) and the install section (3 steps, each with a docs link).
+- **Paper (ownership).** A full-width band in the inverted theme, headline "Edit any file. The CLI will not undo it.", a tilted tape label ("You own every line") straddling its top edge (the one tactile touch; ends cut by `clip-path`), a lede, four points with links into the CLI and Updating pages and one test, and a line saying plainly that the CLI is not on npm yet and that `shadcn add` files carry no stamp. Facts only, from `cli.mdx`, `updating.mdx` and the registry test.
 - **Feature grid.** Six cells, 1 column on a phone, 2 from `sm`, 3 from `lg`, in one bordered block with 1px dividers (`gap-px` on the border colour). Each cell: icon and title on one line, one sentence below.
-- **Data Grid.** Centered h2, one sentence and a secondary action, four ruled cells (1, 2, then 4 columns), then the docs' live grid in its own lit-border window, with no glow, centered and capped at 57.25rem (its columns plus room for an always-visible scrollbar). The window has one fixed height per breakpoint; the grid scrolls in what the controls leave. The grid's code loads when the section nears the viewport (at once without `IntersectionObserver`); without JavaScript the box links to the docs.
+- **Data Grid.** The section head with a secondary action, then the docs' live grid in its own lit-border window, with no glow, centered and capped at 57.25rem (its columns plus room for an always-visible scrollbar). The window has one fixed height per breakpoint; the grid scrolls in what the controls leave. The grid's code loads when the section nears the viewport (at once without `IntersectionObserver`); without JavaScript the box links to the docs. Four ruled points follow it.
 - **Proof bento.** A 6-column grid with unequal spans: URL (4), installed files (2, two rows tall), markup check (2), scope (2). "The ten rules" is a disclosure below.
-- **Closing band.** A bordered band, centered: h2, the command, the same two actions, the clone command for contributors.
+- **Install.** No outer box (the points grid is the only ruled block), centered: the section head (eyebrow, the h2, lede), the command, the same two actions, three ruled steps (base, `aliases.lib`, nuqs adapter) linking to the install guide, the clone command for contributors.
 - **Footer.** Four columns from `md` (brand and a plain sentence, Docs, Install, Project), one column on a phone, then a rule and one line of licence and scope. Only links to pages that exist.
-- **Spacing.** 96px between sections on desktop, 64px on a phone; more space above a heading than below it.
+- **Spacing.** One rhythm: every section ends with 96px of padding on desktop and 64px on a phone, so the next one needs none above it. The head sits 56px (40px on a phone) above its product; more space above a heading than below it. The paper band pads itself 96px (64px) top and bottom.
 
 ## Elevation & Depth
 
@@ -158,7 +191,7 @@ Band 24px, grid block 16px, window 12px, controls 8px, pill fully round and used
 A link, 34px tall (44px on a phone), border and a translucent card fill: a Signal Blue tinted label "Pre-release" and the text "Base UI, Radix and React Aria", with an arrow. It states a true fact (three bases, pre-release) and links to "Find your base". It never says "new" and carries no count.
 
 ### Actions
-Primary: Signal Blue fill, 44px high, 8px radius, label and arrow. Secondary: card fill, 1px border, same size. Both sit in a spring wrapper: 3% larger on hover, 3% smaller on press (transform only; they never slide, so the pointer stays on them). In the hero: "Get started" (carries the chosen base to the guide) and "View on GitHub". In the band: "Installation guide" and the same GitHub link.
+Primary: Signal Blue fill, 44px high, 8px radius, label and arrow. Secondary: card fill, 1px border, same size. Both sit in a spring wrapper: 3% larger on hover, 3% smaller on press (transform only; they never slide, so the pointer stays on them). In the hero: "Get started" (carries the chosen base to the guide) and "View on GitHub". In the install section: "Installation guide" and the same GitHub link.
 
 ### The window
 A card with an address bar (live URL, tokens split on `&`, the `sort=` token tinted, Copy URL), a row with the Preview/Source switch and the Base switch, a row of presets, the table, and a footer of live checks plus what a shared link carries. The sorted header carries a 2px Signal Blue inset outline.
@@ -183,11 +216,11 @@ Card-filled, bordered tiles. The URL tile has live key rows (values as blue chip
 
 ## Motion
 
-Library: Motion (`motion/react`), loaded as `LazyMotion` with `domAnimation` and the small `m` components, in `components/landing/motion.tsx`. Smooth scrolling: Lenis, mounted by the home layout only (`smooth-scroll.tsx`), so the docs keep native scrolling.
+Library: Motion's `motion/mini` (`animate`, Web Animations with no React layer), in `components/landing/motion.tsx`. Smooth scrolling: Lenis, mounted by the home layout only (`smooth-scroll.tsx`), so the docs keep native scrolling.
 
 **The focal moment.** On load the hero headline resolves word by word (blur 10px to 0, 14px rise, 70ms apart, 0.7s each, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`), then the sentence, the actions, the install command and the window follow at 0.5, 0.62, 0.74 and 0.86s. The window only fades (no rise), because `#live-checks` lives inside it and a cold link must land where it ends up. The closing h2 resolves the same way when it scrolls into view: the page's bookend.
 
-**Scroll reveals.** Once only, when 20% is in view: section headers fade and rise 14px; feature cell content fades and rises (the cell keeps its fill, so the 1px grid lines never flash); bento tiles rise 18px and settle from 98% scale, staggered 40 to 120ms; the closing band's command, actions and clone line follow the h2 at 0.25, 0.35 and 0.45s.
+**Scroll reveals.** Once only, when 20% is in view: section headers fade and rise 14px; feature cell content fades and rises (the cell keeps its fill, so the 1px grid lines never flash); bento tiles rise 18px and settle from 98% scale (from `md` up; on a phone the scale would shrink the 44px links below 44px), staggered 40 to 120ms; the install section's command, actions and clone line follow the h2 at 0.25, 0.35 and 0.55s.
 
 **Hover and press.** Actions grow 3% on hover and shrink 3% on press (spring). Bento tiles grow 1%. A feature icon turns and grows on its cell's hover. Nothing slides, so the pointer never leaves its target. Touch devices get no hover motion.
 
@@ -205,8 +238,9 @@ Library: Motion (`motion/react`), loaded as `LazyMotion` with `domAnimation` and
 - **Do** animate only transform, opacity and the headline's blur, and turn every effect off under `prefers-reduced-motion`.
 
 ### Don't:
-- **Don't** add a kicker or a number above a heading. (The pill is a link with a fact in it, not a label for the heading.)
+- **Don't** put a number above a heading, or a claim in an eyebrow. The eyebrow is one plain label, the same size and colour in every section. (An owner decision overrides the usual ban on kickers: the section template is the point of the Peel direction.)
+- **Don't** use the paper twice, or a second tactile touch (one tape label, nothing else torn, tilted or stamped).
 - **Don't** use gradient text, gradient fills, a second glow, drop shadows, or a second accent hue.
 - **Don't** invent numbers, logos, testimonials, star counts or "trusted by".
-- **Don't** wrap feature icons in tiles or float six equal cards; the grid is one ruled block.
+- **Don't** wrap feature icons in tiles or float equal cards; every points grid is one ruled block.
 - **Don't** let the landing's blue or fonts leak into the copied library components. The docs take only the accent (links, the active sidebar row, focus ring).

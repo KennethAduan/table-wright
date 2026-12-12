@@ -9,7 +9,7 @@ import { GuideLink } from "./guide-link";
 import { InstallCommand, InstallCommandView } from "./install-command";
 import { BlurWords, Press, Reveal } from "./motion";
 
-const linkClass = "inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground hover:no-underline sm:min-h-8";
+const linkClass = "inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground hover:no-underline md:min-h-8";
 
 /**
  * The hero: a centered headline over the live table. The one soft glow sits behind the framed window, and the window

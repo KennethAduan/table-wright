@@ -1,10 +1,11 @@
 import { Badge } from "@repo/ui-base/components/badge";
 import { Suspense } from "react";
 import type { LandingSource } from "./landing-source";
-import { Reveal, Tile } from "./motion";
+import { Tile } from "./motion";
 import { NativeTile, NativeTileView } from "./native-tile";
 import { OwnTile, OwnTileView } from "./own-tile";
 import { Rules } from "./rules";
+import { Em, SectionHead, sectionClass } from "./section";
 import { UrlTile, UrlTileView } from "./url-tile";
 
 const FRAMEWORKS = ["Vue", "Svelte", "Solid", "Angular", "Vanilla"];
@@ -49,16 +50,18 @@ function ScopeTile() {
 /** Unequal tiles, each holding one real artifact: the live URL, the live markup check, the installed files, what is and is not built. */
 export function Bento({ source }: { source: LandingSource }) {
   return (
-    <section aria-labelledby="bento-title" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 md:pb-24">
-      <Reveal as="header" className="mx-auto mb-10 max-w-2xl text-center md:mb-14">
-        <h2 id="bento-title" className="text-3xl font-bold tracking-[-0.02em] text-balance sm:text-5xl">
-          Check it. Do not take our word.
-        </h2>
-        <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">
-          Each card below shows something real: the address bar, this page&apos;s own markup, the files the command
-          copies, and what is not built yet.
-        </p>
-      </Reveal>
+    <section aria-labelledby="bento-title" className={sectionClass}>
+      <SectionHead
+        id="bento-title"
+        eyebrow="Proof"
+        title="Check it. Do not take our word."
+        lede={
+          <>
+            Each card below shows <Em>something real</Em>: the address bar, this page&apos;s own markup, the files the command
+            copies, and what is not built yet.
+          </>
+        }
+      />
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-6">
         <Tile className={`${tile} flex flex-col lg:col-span-4`}>
           <Suspense fallback={<UrlTileView values={{}} />}>

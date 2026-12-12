@@ -1,7 +1,7 @@
-import { FeatureCell, Reveal } from "./motion";
-import { FolderCode, Keyboard, Layers, Link2, ShieldCheck, Table2, type LucideIcon } from "lucide-react";
+import { FolderCode, Keyboard, Layers, Link2, ShieldCheck, Table2 } from "lucide-react";
+import { Em, Points, SectionHead, sectionClass, type Point } from "./section";
 
-const FEATURES: { icon: LucideIcon; title: string; body: React.ReactNode }[] = [
+const FEATURES: Point[] = [
   {
     icon: Table2,
     title: "A real native table",
@@ -42,25 +42,18 @@ const FEATURES: { icon: LucideIcon; title: string; body: React.ReactNode }[] = [
 /** What the table does, six plain claims in one ruled grid. The next section shows the proof. */
 export function Features() {
   return (
-    <section aria-labelledby="features-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-      <Reveal as="header" className="mx-auto mb-10 max-w-2xl text-center md:mb-14">
-        <h2 id="features-title" className="text-3xl font-bold tracking-[-0.02em] text-balance sm:text-5xl">
-          A table you can read end to end
-        </h2>
-        <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">
-          Six decisions that keep the table honest, and the code yours.
-        </p>
-      </Reveal>
-      <ul className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map(({ icon: Icon, title, body }, i) => (
-          <li key={title} className="bg-background p-6 transition-colors hover:bg-card sm:p-8">
-            {/* The cell keeps its fill (the 1px lines are the grid's own background); its content fades in. */}
-            <FeatureCell delay={(i % 3) * 0.07} icon={<Icon className="size-5 shrink-0 text-brand" aria-hidden />} title={title}>
-              {body}
-            </FeatureCell>
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby="features-title" className={sectionClass}>
+      <SectionHead
+        id="features-title"
+        eyebrow="The Data Table"
+        title="A table you can read end to end"
+        lede={
+          <>
+            Six decisions that keep the table <Em>honest</Em> and the code <Em>yours</Em>.
+          </>
+        }
+      />
+      <Points items={FEATURES} />
     </section>
   );
 }

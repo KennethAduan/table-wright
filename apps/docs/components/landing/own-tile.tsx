@@ -49,9 +49,9 @@ export function OwnTileView({ base, trees, stamped }: { base: BaseId; trees: Rec
         ))}
       </div>
       <p className="mt-4 text-sm text-muted-foreground">
-        Every file starts with a stamp, so <code className="font-mono">tablewright diff</code> can tell your edits from ours:
+        A file installed with the Tablewright CLI starts with a stamp, so <code className="font-mono">tablewright diff</code> can tell your edits from ours. A core file as the CLI writes it:
       </p>
-      <div className="tw-source mt-2 overflow-x-auto rounded-lg bg-muted/60 p-3 text-sm [&_pre]:!bg-transparent [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:text-sm" tabIndex={0} role="region" aria-label="A stamped core file">
+      <div className="tw-source mt-2 overflow-x-auto rounded-lg bg-muted/60 p-3 text-sm [&_pre]:!bg-transparent [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:text-sm" tabIndex={0} role="region" aria-label="A core file as the CLI installs it">
         {stamped}
       </div>
     </>

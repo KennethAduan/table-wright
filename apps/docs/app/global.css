@@ -57,7 +57,7 @@ html > body[data-scroll-locked] {
  * Landing entrances run in `motion/mini` (components/landing/motion.tsx). The server HTML is fully visible; the hidden start
  * states below apply only under `tw-motion`, which motion-gate.ts sets on <html> before first paint when script will
  * animate (and drops after 2.5s if hydration has not happened). The reveal animates from these rules.
- * `--tw-y` is each element's rise; a bento tile also starts at 98% scale.
+ * `--tw-y` is each element's rise; a bento tile also starts at 98% scale from `md` up.
  */
 html.tw-motion [data-reveal]:not([data-revealed]) {
   opacity: 0;
@@ -68,7 +68,12 @@ html.tw-motion [data-reveal="blur"]:not([data-revealed]) {
 }
 html.tw-motion [data-reveal="tile"]:not([data-revealed]) {
   --tw-y: 18px;
-  transform: translateY(var(--tw-y)) scale(0.98);
+}
+/* The scale starts only where tiles are wide: on a phone it would shrink the 44px links below 44px. */
+@media (min-width: 768px) {
+  html.tw-motion [data-reveal="tile"]:not([data-revealed]) {
+    transform: translateY(var(--tw-y)) scale(0.98);
+  }
 }
 /* Final state at once: with reduced motion, in print, and for a section the keyboard has entered (a hidden link must not take focus). */
 @media (prefers-reduced-motion: reduce) {
@@ -303,6 +308,44 @@ article div[style*="--callout-color"] > [role="none"] {
 }
 .tw-press:active {
   transform: scale(0.97);
+}
+
+/* Paper: the one surface that inverts the theme (a light band on the dark page, a dark one on the light page). It re-points the
+   shadcn and brand tokens, so everything inside keeps its normal token classes. Used once, by the ownership section. */
+.tw-paper {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --brand: oklch(0.74 0.14 250);
+  --brand-solid: oklch(0.74 0.14 250);
+  --brand-solid-foreground: oklch(0.16 0.03 255);
+  /* Fumadocs resolves its tokens once at :root; the paper's borders must follow the inverted --border. */
+  --color-fd-border: var(--border);
+}
+/* The page's selection pair has 3.1:1 on the muted text of a dark paper; the brand pair is 6:1 or more on both. */
+.tw-paper ::selection {
+  background: var(--brand-solid);
+  color: var(--brand-solid-foreground);
+}
+.dark .tw-paper {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(0.97 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.48 0 0);
+  --border: oklch(0.922 0 0);
+  --brand: oklch(0.5 0.17 255);
+  --brand-solid: oklch(0.5 0.17 255);
+  --brand-solid-foreground: oklch(1 0 0);
+}
+/* The tape label on the paper's top edge: torn ends. */
+.tw-tape {
+  clip-path: polygon(2% 0, 98% 0, 100% 18%, 97.5% 34%, 100% 50%, 97.5% 66%, 100% 82%, 98% 100%, 2% 100%, 0 82%, 2.5% 66%, 0 50%, 2.5% 34%, 0 18%);
 }
 
 @media (prefers-reduced-motion: reduce) {

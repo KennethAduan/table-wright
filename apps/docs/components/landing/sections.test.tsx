@@ -90,8 +90,17 @@ const css = readFileSync(path.join(process.cwd(), "app/global.css"), "utf8");
 
 it("gives the paper its own selection pair and border token, and scales a revealing tile only from md", () => {
   expect(css).toMatch(/\.tw-paper ::selection\s*{[^}]*var\(--brand-solid\)[^}]*var\(--brand-solid-foreground\)/);
-  expect(css).toMatch(/\.tw-paper\s*{[^}]*--color-fd-border: var\(--border\)/);
+  expect(css).toMatch(/\.tw-paper,\s*#nd-nav\[data-paper\]\s*{[^}]*--color-fd-border: var\(--border\)/);
   const start = css.indexOf('[data-reveal="tile"]:not([data-revealed]) {');
   expect(css.slice(start, css.indexOf("}", start))).not.toContain("scale(");
   expect(css).toMatch(/@media \(min-width: 768px\)\s*{\s*html\.tw-motion \[data-reveal="tile"\]:not\(\[data-revealed\]\)\s*{[^}]*scale\(0\.98\)/);
+});
+
+it("keeps the glass pill readable: a mostly opaque fill with a no-blur fallback, full-foreground links, a foreground focus ring, no color fades, and heading anchors clear of it", () => {
+  expect(css).toMatch(/#nd-home-layout > #nd-nav > nav\s*{[^}]*background-color: color-mix\(in oklab, var\(--color-fd-background\) 88%/);
+  expect(css).toMatch(/@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)\s*{[^}]*background-color: var\(--color-fd-background\)/);
+  expect(css).toMatch(/#nd-home-layout > #nd-nav > nav a\s*{[^}]*color: var\(--color-fd-foreground\)/);
+  expect(css).toMatch(/#nd-home-layout > #nd-nav\s*{[^}]*--color-fd-ring: var\(--color-fd-foreground\)/);
+  expect(css).toMatch(/#nd-home-layout > #nd-nav \*\s*{\s*transition: none/);
+  expect(css).toMatch(/#nd-home-layout \[id\$="-title"\]\s*{\s*scroll-margin-top: calc\(4\.25rem \+ 2px \+ 14px/);
 });

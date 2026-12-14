@@ -312,7 +312,8 @@ article div[style*="--callout-color"] > [role="none"] {
 
 /* Paper: the one surface that inverts the theme (a light band on the dark page, a dark one on the light page). It re-points the
    shadcn and brand tokens, so everything inside keeps its normal token classes. Used once, by the ownership section. */
-.tw-paper {
+.tw-paper,
+#nd-nav[data-paper] {
   color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -331,7 +332,8 @@ article div[style*="--callout-color"] > [role="none"] {
   background: var(--brand-solid);
   color: var(--brand-solid-foreground);
 }
-.dark .tw-paper {
+.dark .tw-paper,
+.dark #nd-nav[data-paper] {
   color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -343,6 +345,68 @@ article div[style*="--callout-color"] > [role="none"] {
   --brand-solid: oklch(0.5 0.17 255);
   --brand-solid-foreground: oklch(1 0 0);
 }
+/*
+ * The landing header is a floating glass pill (docs keep Fumadocs' bar: every rule is scoped to the home layout's <main>).
+ * The header stays in flow, 12px inset + the 56px bar and its border, so the hero never sits under it; only the pill takes pointer events.
+ * header-paper.tsx sets `data-paper` while the paper section is under the pill: the tokens above invert, and the Fumadocs
+ * tokens (resolved once at :root) are re-pointed to them here.
+ */
+#nd-home-layout > #nd-nav {
+  height: calc(4.25rem + 2px);
+  padding: 0.75rem 1rem 0;
+  pointer-events: none;
+  color: var(--color-fd-foreground);
+  /* The focus ring is the foreground: 3:1 or more on the pill in both themes and both pill states (the muted ring was 2.59:1 on white). */
+  --color-fd-ring: var(--color-fd-foreground);
+}
+#nd-home-layout > #nd-nav > nav {
+  @apply shadow-lg;
+  max-width: 72rem;
+  margin-inline: auto;
+  pointer-events: auto;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 1.75rem;
+  background-color: color-mix(in oklab, var(--color-fd-background) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #nd-home-layout > #nd-nav > nav {
+    background-color: var(--color-fd-background);
+  }
+}
+/* Links and icons at full foreground: Fumadocs' muted Docs link fell below 4.5:1 over dark content. */
+#nd-home-layout > #nd-nav > nav a {
+  color: var(--color-fd-foreground);
+}
+/* No color fades inside the pill: on a paper switch, foreground and background change together, so a word is never old-color on new-color. */
+#nd-home-layout > #nd-nav,
+#nd-home-layout > #nd-nav * {
+  transition: none;
+}
+#nd-home-layout > #nd-nav > nav > :first-child {
+  padding-inline: 1.25rem 0.75rem;
+}
+#nd-nav[data-paper] {
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-muted: var(--muted);
+  --color-fd-muted-foreground: var(--muted-foreground);
+  --color-fd-secondary: var(--muted);
+  --color-fd-secondary-foreground: var(--foreground);
+  --color-fd-accent: var(--muted);
+  --color-fd-accent-foreground: var(--foreground);
+}
+@media (min-width: 640px) {
+  #nd-home-layout > #nd-nav {
+    padding-inline: 1.5rem;
+  }
+}
+/* The ids the landing sections' headings carry: clear the pill (70px), the 14px reveal rise and a margin when a `#…` link lands on one. */
+#nd-home-layout [id$="-title"] {
+  scroll-margin-top: calc(4.25rem + 2px + 14px + 1rem);
+}
+
 /* The tape label on the paper's top edge: torn ends. */
 .tw-tape {
   clip-path: polygon(2% 0, 98% 0, 100% 18%, 97.5% 34%, 100% 50%, 97.5% 66%, 100% 82%, 98% 100%, 2% 100%, 0 82%, 2.5% 66%, 0 50%, 2.5% 34%, 0 18%);

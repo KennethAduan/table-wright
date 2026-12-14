@@ -1,5 +1,6 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import Link from "next/link";
+import { HeaderPaper } from "@/components/landing/header-paper";
 import { MotionProvider } from "@/components/landing/motion";
 import { MOTION_GATE } from "@/components/landing/motion-gate";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
@@ -10,6 +11,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
   return (
     <MotionProvider>
       <SmoothScroll />
+      <HeaderPaper />
       {/* Before first paint: hide the reveal start states only when script will animate them (see motion-gate.ts). */}
       <script dangerouslySetInnerHTML={{ __html: MOTION_GATE }} />
       <a

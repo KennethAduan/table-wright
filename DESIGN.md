@@ -179,16 +179,21 @@ A 72rem (`max-w-6xl`) column, 16px gutters on a phone, 24px from `sm`. Order: he
 
 ## Elevation & Depth
 
-Flat. Depth comes from the page being dark, the window border being lit, and the glow behind the window. No drop shadows anywhere: a border or a fill, never both on one tile. The glow is the one gradient, not a box shadow, and it sits behind the window, never on it.
+Flat. Depth comes from the page being dark, the window border being lit, and the glow behind the window. The one drop shadow is the header pill's (below); everywhere else: a border or a fill, never both on one tile. The glow is the one gradient, not a box shadow, and it sits behind the window, never on it.
 
 ## Shapes
 
-Band 24px, grid block 16px, window 12px, controls 8px, pill fully round and used for one element (the announcement). Code wells are a fill with no border. The library table keeps its own 6px border (it is the user's component).
+Band 24px, grid block 16px, window 12px, controls 8px, pill fully round and used for two elements (the announcement and the header). Code wells are a fill with no border. The library table keeps its own 6px border (it is the user's component).
 
 ## Components
 
 ### The pill
 A link, 34px tall (44px on a phone), border and a translucent card fill: a Signal Blue tinted label "Pre-release" and the text "Base UI, Radix and React Aria", with an arrow. It states a true fact (three bases, pre-release) and links to "Find your base". It never says "new" and carries no count.
+
+### The header
+A floating glass pill, not a full-width bar: centered, at most the 72rem column wide, inset 12px from the top and 16px (24px from `sm`) from the page edges, 56px high with a 28px radius (so an open phone menu is a rounded card, not an ellipse). It is `bg-fd-background` at 88% (fully opaque where `backdrop-filter` is unsupported) with a 16px backdrop blur, full-foreground links, a foreground focus ring, no color transitions inside it (a paper switch changes every color at once), a hairline `--color-fd-border` and Tailwind's `shadow-lg`: the one drop shadow on the page, there so the pill reads over moving content. Fumadocs' `HomeLayout` renders it (logo, Docs link, search, GitHub, theme toggle; on a phone the Docs link, search and menu) and exposes no class hook, so `global.css` restyles `#nd-home-layout > #nd-nav`; the docs header is untouched. The header stays in flow and sticky at 70px (inset, the 56px bar and its border) with `pointer-events: none` outside the pill, so the hero never sits under it and no layout shifts. Phone controls are 44px.
+
+Over the paper the pill switches to the paper's theme (`header-paper.tsx`, a client component that renders nothing): while the paper section is under the pill's middle it sets `data-paper` on the header, and `global.css` applies the paper's tokens to it (and re-points the Fumadocs tokens, which resolve once at `:root`). The glass fade is 0.2s and is off under `prefers-reduced-motion`.
 
 ### Actions
 Primary: Signal Blue fill, 44px high, 8px radius, label and arrow. Secondary: card fill, 1px border, same size. Both sit in a spring wrapper: 3% larger on hover, 3% smaller on press (transform only; they never slide, so the pointer stays on them). In the hero: "Get started" (carries the chosen base to the guide) and "View on GitHub". In the install section: "Installation guide" and the same GitHub link.
@@ -240,7 +245,7 @@ Library: Motion's `motion/mini` (`animate`, Web Animations with no React layer),
 ### Don't:
 - **Don't** put a number above a heading, or a claim in an eyebrow. The eyebrow is one plain label, the same size and colour in every section. (An owner decision overrides the usual ban on kickers: the section template is the point of the Peel direction.)
 - **Don't** use the paper twice, or a second tactile touch (one tape label, nothing else torn, tilted or stamped).
-- **Don't** use gradient text, gradient fills, a second glow, drop shadows, or a second accent hue.
+- **Don't** use gradient text, gradient fills, a second glow, drop shadows (the header pill's is the one), or a second accent hue.
 - **Don't** invent numbers, logos, testimonials, star counts or "trusted by".
 - **Don't** wrap feature icons in tiles or float equal cards; every points grid is one ruled block.
 - **Don't** let the landing's blue or fonts leak into the copied library components. The docs take only the accent (links, the active sidebar row, focus ring).

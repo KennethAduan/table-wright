@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { DOCS_PORT } from "./bases";
+import { FRAMEWORKS } from "./frameworks";
 
 const PORT = 3100;
 
@@ -24,5 +25,11 @@ export default defineConfig({
       url: `http://localhost:${DOCS_PORT}/docs/data-grid`,
       reuseExistingServer: !process.env.CI,
     },
+    // The framework fixtures are built by turbo too (`^build`); their `preview` script serves the production build.
+    ...FRAMEWORKS.map(({ name, port }) => ({
+      command: `bun run --cwd ../frameworks/${name} preview`,
+      url: `http://localhost:${port}/`,
+      reuseExistingServer: !process.env.CI,
+    })),
   ],
 });

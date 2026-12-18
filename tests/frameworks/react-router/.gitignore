@@ -1,0 +1,9 @@
+# Written by ../install.ts from the built registry.
+/app/components/
+/app/lib/
+/app/demo.tsx
+/app/theme.css
+/tablewright.json
+/.react-router/
+/build/
+/.tablewright/

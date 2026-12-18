@@ -37,7 +37,7 @@ Measurably not slop: accessibility and correctness are tested in CI, and the sit
 
 ## Capabilities and Constraints
 
-Today (React and Next.js). Data Table: sorting (multi-column), faceted and advanced filters, view options, pagination, row selection with an action bar, URL state, three primitive bases. The Data Grid (`role="grid"`, spreadsheet-style editing, virtualized rows and columns, keyboard navigation, copy and paste) is available too. Data Table: native `<table>`, `<th scope="col">`, `aria-sort`, named checkboxes ("Select row 3"), keyboard operable filters, a live region for result counts.
+Today (React: Next.js, Vite, TanStack Router, TanStack Start, React Router v7). Data Table: sorting (multi-column), faceted and advanced filters, view options, pagination, row selection with an action bar, URL state, three primitive bases. The Data Grid (`role="grid"`, spreadsheet-style editing, virtualized rows and columns, keyboard navigation, copy and paste) is available too. Data Table: native `<table>`, `<th scope="col">`, `aria-sort`, named checkboxes ("Select row 3"), keyboard operable filters, a live region for result counts.
 
 Planned, must stay labelled Planned: Vue, Svelte, Solid, Angular and vanilla UI, benchmark budgets, parity CI matrix, registry-fails-if-missing check, llms.txt usage rules.
 

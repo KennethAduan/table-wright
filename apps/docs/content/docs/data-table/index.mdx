@@ -25,7 +25,7 @@ Create the table:
 
 <include lang="tsx" meta='title="components/tasks-table.tsx"'>../../../examples/data-table/minimal-table.tsx</include>
 
-Render it from a page, inside the `<Suspense>` boundary that nuqs needs:
+Render it from a page. In Next.js, wrap it in the `<Suspense>` boundary that nuqs needs (the other setups on the [install page](/docs/installation#add-the-nuqs-adapter) do not need one):
 
 <include lang="tsx" meta='title="app/tasks/page.tsx"'>../../../examples/data-table/page.tsx</include>
 

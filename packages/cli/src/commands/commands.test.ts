@@ -113,7 +113,7 @@ describe("init", () => {
     const cwd = await makeProject({ dependencies: { vue: "3.5.0" } });
     await expect(init({ cwd, registry, log: () => {} })).rejects.toThrow("Vue is not supported yet");
     const empty = await makeProject({ dependencies: {} });
-    await expect(init({ cwd: empty, registry })).rejects.toThrow("No React or Next.js");
+    await expect(init({ cwd: empty, registry })).rejects.toThrow("No React found");
   });
 
   it("asks for shadcn init when there is no components.json", async () => {

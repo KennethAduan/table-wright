@@ -3,7 +3,7 @@ title: The CLI
 description: Run tablewright init and add from a clone of the repository. It is not on npm yet.
 ---
 
-`tablewright init` and `tablewright add` do the install for you, **except the nuqs adapter**. After `add data-table` the CLI prints the adapter step when it recognizes a Next.js app with one router and one root file, and otherwise links the [install step](/docs/installation#add-the-nuqs-adapter). You add it yourself: the CLI never edits your layout or root files. The CLI is **not on npm yet**, so `npx tablewright` does not work today. Build it from the repository and run its entry file. It reads the live registry by default:
+`tablewright init` and `tablewright add` do the install for you, **except the nuqs adapter**. After `add data-table` the CLI prints the adapter step when it recognizes your setup and finds exactly one root file, and otherwise links the [install step](/docs/installation#add-the-nuqs-adapter). You add it yourself: the CLI never edits your layout or root files. The CLI is **not on npm yet**, so `npx tablewright` does not work today. Build it from the repository and run its entry file. It reads the live registry by default:
 
 ```bash
 git clone https://github.com/KennethAduan/table-wright
@@ -11,7 +11,7 @@ cd table-wright && bun install
 (cd packages/cli && bun run build)
 TW_CLI="$PWD/packages/cli/dist/index.js"   # absolute, so it still works after `cd`
 
-cd ../your-next-app               # React or Next.js, shadcn already initialised
+cd ../your-app                    # React (Next.js, Vite, TanStack, React Router), shadcn already initialised
 node "$TW_CLI" init
 node "$TW_CLI" add data-table
 ```
@@ -25,7 +25,17 @@ After the npm release, `npx tablewright init` and `npx tablewright add data-tabl
 - `init` detects React or Next.js from `package.json`, asks shadcn for your base (`shadcn info --json`, `config.base`: legacy styles such as `new-york` count as Radix) and writes `tablewright.json` with the folders and your import alias. It copies the core.
 - `add data-table` copies the Data Table for your base, rewrites the imports to your own `components.json` aliases, installs the npm packages and runs `shadcn add` for the components you do not have.
 - `init --base <base>` must match the base shadcn reports; use `--force` to override it (the primitives of two bases are then mixed), and `add` stops if the saved base and shadcn's differ.
-- After a Data Table item, `add` reminds you to wrap the app in `NuqsAdapter` if it is not wrapped yet. It shows the import line, the file and a snippet only for a Next.js app it is certain about: one router (`app/layout` with no `pages/` folder, or `pages/_app` with no `app/` folder), exactly one root file, and a plain `next.config` (no `pageExtensions`, nothing imported from another file). For anything else (both Next.js routers, React Router, TanStack Router, Vite or plain React, Remix) it links the [install step](/docs/installation#add-the-nuqs-adapter) instead of guessing. It does not read your files to check. `add data-grid` needs no adapter and prints none.
+- After a Data Table item, `add` reminds you to wrap the app in `NuqsAdapter` if it is not wrapped yet. It shows the import line, the file and a snippet only where it is certain, and exactly one root file that is a regular file must exist:
+
+  | Setup | File | Adapter |
+  | --- | --- | --- |
+  | Next.js App Router (no `pages/` folder, plain `next.config`) | `app/layout` | `nuqs/adapters/next/app` |
+  | Next.js Pages Router (no `app/` folder, plain `next.config`) | `pages/_app` | `nuqs/adapters/next/pages` |
+  | Vite + React, no router package, whose `index.html` has exactly one `<script type="module" src="/src/...">` pointing at an existing file | that file (usually `src/main`) | `nuqs/adapters/react` |
+  | TanStack Router or TanStack Start with a file-based root route | `src/routes/__root` | `nuqs/adapters/tanstack-router` (the step also shows the `parseSearch` / `stringifySearch` router config) |
+  | React Router 7 or 8 in framework mode (`@react-router/dev`); the major comes from the installed `react-router`, else from a version range that stays inside one major | `app/root` | `nuqs/adapters/react-router/v7` or `v8` |
+
+  For anything else (both Next.js routers, code-based TanStack routes, React Router in library or data mode, two routers, Remix, a Vite entry that is not the one module script in `index.html`, wouter or another router, a React Router range over several majors, a Vite-based framework with no `index.html`) it links the [install step](/docs/installation#add-the-nuqs-adapter) instead of guessing. It reads only `package.json`, `index.html`, the `next.config` and the installed `react-router` version. `add data-grid` needs no adapter and prints none.
 - An option on a command it is not for stops with an error before anything is written: `add --dry-run` does not preview, `--dry-run` is for `update`.
 - `add data-table-advanced-filter` adds the rule builder. `add data-grid` copies the [Data Grid](/docs/data-grid) for your base the same way and installs `@tanstack/react-virtual` too. `list` shows the items and the versions you have.
 - It never overwrites a file you edited. Each file has a stamp (`// tablewright: <path>@<version> (sha:<hash>)`); when the file no longer matches its hash, `add` skips it and says so (`update` writes a merge proposal instead). Line endings (CRLF) and a BOM do not count as edits, but any other rewrite does: a formatter that changes a copied file makes it count as edited.

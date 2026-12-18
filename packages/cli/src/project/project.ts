@@ -32,15 +32,15 @@ const OTHER_FRAMEWORKS: [dependency: string, name: string][] = [
   ["@angular/core", "Angular"],
 ];
 
-/** React and Next.js only for now. Next.js is React, so both give `"react"`. */
+/** React apps only for now (Next.js, Vite, TanStack, React Router). Next.js is React, so both give `"react"`. */
 export function detectFramework(pkg: PackageJson): "react" {
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   if (deps["react"] || deps["next"]) return "react";
   const other = OTHER_FRAMEWORKS.find(([dependency]) => dependency in deps);
   throw new CliError(
     other
-      ? `${other[1]} is not supported yet. Tablewright supports React and Next.js for now.`
-      : "No React or Next.js found in package.json. Tablewright supports React and Next.js for now.",
+      ? `${other[1]} is not supported yet. Tablewright supports React apps for now.`
+      : "No React found in package.json. Tablewright supports React apps for now.",
   );
 }
 

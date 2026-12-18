@@ -4,12 +4,13 @@ Data Table and Data Grid components for React that you copy into your project as
 
 - **Data Table:** a native `<table>` with sorting, filters and pagination. Its state lives in the URL, through nuqs.
 - **Data Grid:** a spreadsheet-style grid with row and column virtualization, keyboard navigation, cell editing, copy and paste, and a context menu.
+- **Works on:** Next.js (App and Pages Router), Vite, TanStack Router, TanStack Start and React Router v7 (framework mode). The nuqs adapter step differs per setup; see the [installation guide](https://table-wright.vercel.app/docs/installation#add-the-nuqs-adapter).
 - **Three shadcn bases:** Base UI (`base`, the default), Radix (`radix`) and React Aria (`aria`).
 - **Built on:** TanStack Table v9, shadcn/ui and Tailwind CSS. It uses your shadcn theme, with no colors of its own.
 
 Docs and live demos: **https://table-wright.vercel.app/docs**
 
-> **Status: pre-release.** The shadcn registry is live. The `tablewright` CLI is not on npm yet. Only React and Next.js are supported.
+> **Status: pre-release.** The shadcn registry is live. The `tablewright` CLI is not on npm yet. React is supported on Next.js, Vite (no router), TanStack Router, TanStack Start and React Router v7 (framework mode). The end-to-end tests run the Next.js App Router, and one fixture each (`tests/frameworks`) for the others; nuqs calls its TanStack Router adapter experimental. There is no Next.js Pages Router fixture, and React Router v8 is guidance only, not a fixture. Other frameworks are not built.
 
 ## Install
 

@@ -23,7 +23,7 @@ function ScopeTile() {
             Data Table <Badge className="h-6 px-2 text-sm">Today</Badge>
           </dt>
           <dd className="mt-1 text-muted-foreground">
-            Sort, filter, page and select rows. A native <code className="font-mono text-sm">&lt;table&gt;</code>. State in the URL. React and Next.js.
+            Sort, filter, page and select rows. A native <code className="font-mono text-sm">&lt;table&gt;</code>. State in the URL. React, on Next.js, Vite, TanStack and React Router.
           </dd>
         </div>
         <div>

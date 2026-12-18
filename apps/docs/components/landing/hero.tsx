@@ -57,7 +57,7 @@ export function Hero() {
           />
         </h1>
         <Reveal as="p" on="load" delay={0.5} className="mt-5 max-w-2xl text-base text-pretty text-muted-foreground sm:text-lg">
-          A real <code className="font-mono text-sm text-foreground">&lt;table&gt;</code> for React and Next.js whose sort, filters and
+          A real <code className="font-mono text-sm text-foreground">&lt;table&gt;</code> for React (Next.js, Vite, TanStack, React Router) whose sort, filters and
           page live in the URL. One shadcn command copies the source into your project.
         </Reveal>
         <Reveal on="load" delay={0.62} className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">

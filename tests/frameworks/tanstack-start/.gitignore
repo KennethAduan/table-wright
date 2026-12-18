@@ -1,0 +1,8 @@
+# Written by ../install.ts from the built registry.
+/src/components/
+/src/lib/
+/src/demo.tsx
+/src/theme.css
+/tablewright.json
+/src/routeTree.gen.ts
+/.tablewright/

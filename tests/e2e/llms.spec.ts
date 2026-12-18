@@ -44,6 +44,22 @@ for (const [page, item] of [
   });
 }
 
+// One block per setup in the nuqs adapter step: file title, the adapter import and the JSX that wraps the app.
+test("/docs/installation.md has the nuqs adapter of every setup as a code block", async ({ request }) => {
+  const blocks = codeBlocks(await (await request.get(`${docs}/docs/installation.md`)).text());
+  for (const [adapter, wrapped] of [
+    ["next/app", "<NuqsAdapter>{children}</NuqsAdapter>"],
+    ["next/pages", "<Component {...pageProps} />"],
+    ["react", "<App />"],
+    ["tanstack-router", "<Outlet />"],
+    ["tanstack-router", "<NuqsAdapter>{children}</NuqsAdapter>"],
+    ["react-router/v7", "<Outlet />"],
+  ] as const) {
+    const block = blocks.find((code) => code.includes(`import { NuqsAdapter } from "nuqs/adapters/${adapter}";`) && code.includes(wrapped));
+    expect(block, `${adapter} around ${wrapped}`).toBeDefined();
+  }
+});
+
 /** The link and definition nodes a CommonMark parser finds in a page's Markdown, as an agent following links would. */
 const links = (root: Nodes) => {
   const found: { type: string; url: string; text: string }[] = [];

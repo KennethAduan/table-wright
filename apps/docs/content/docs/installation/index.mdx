@@ -12,7 +12,7 @@ Tablewright files are copied into your project, so you read and edit them like y
 
 - React 19 and Tailwind CSS v4.
 - A project initialised with [shadcn/ui](https://ui.shadcn.com).
-- A router that [nuqs](https://nuqs.dev) supports, such as the Next.js App Router.
+- A React app on one of the setups below: Next.js (App or Pages Router), Vite, TanStack Router, TanStack Start or React Router v7 in framework mode. This repository's end-to-end tests run the Next.js App Router and one fixture each for Vite (no router), TanStack Router, TanStack Start (server render included) and React Router v7 (server render included). nuqs calls its TanStack Router adapter experimental. There is no Pages Router fixture, and React Router v8 is guidance only. Other routers that [nuqs](https://nuqs.dev/docs/adapters) supports may work, but are not tested here.
 
 ## Install from the registry
 
@@ -95,7 +95,10 @@ The command installs the table, the core, the hook, the npm packages (`@tanstack
 
 ### Add the nuqs adapter
 
-The table reads and writes the URL through nuqs. Wrap your app once in the adapter for your router. After `add data-table` the [CLI](/docs/installation/cli) prints this step when it recognizes a Next.js app with one router (App or Pages) and one root file; otherwise it links here. This is the one for the Next.js App Router. The other routers are on the [nuqs adapters page](https://nuqs.dev/docs/adapters):
+The table reads and writes the URL through nuqs. Wrap your app once in the adapter for your setup, in the file named in its tab. After `add data-table` the [CLI](/docs/installation/cli) prints this step when it recognizes your setup and finds exactly one root file; otherwise it links here.
+
+<Tabs groupId="router" persist items={["Next.js App Router", "Next.js Pages Router", "Vite", "TanStack Router", "TanStack Start", "React Router"]}>
+<Tab value="Next.js App Router">
 
 ```tsx title="app/layout.tsx"
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -111,7 +114,140 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-nuqs reads the URL on the client, so a page that renders a table needs a `<Suspense>` boundary around it. The first table shows one.
+</Tab>
+<Tab value="Next.js Pages Router">
+
+```tsx title="pages/_app.tsx"
+import type { AppProps } from "next/app";
+import { NuqsAdapter } from "nuqs/adapters/next/pages";
+
+export default function App({ Component, pageProps }: AppProps) {
+  return (
+    <NuqsAdapter>
+      <Component {...pageProps} />
+    </NuqsAdapter>
+  );
+}
+```
+
+</Tab>
+<Tab value="Vite">
+
+Vite with React and no router (a single-page app):
+
+```tsx title="src/main.tsx"
+import { NuqsAdapter } from "nuqs/adapters/react";
+import { createRoot } from "react-dom/client";
+import App from "./App";
+
+createRoot(document.getElementById("root")!).render(
+  <NuqsAdapter>
+    <App />
+  </NuqsAdapter>,
+);
+```
+
+</Tab>
+<Tab value="TanStack Router">
+
+Vite with TanStack Router and file-based routes. The adapter goes in the root route, so every page is inside it:
+
+```tsx title="src/routes/__root.tsx"
+import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
+
+export const Route = createRootRoute({
+  component: () => (
+    <NuqsAdapter>
+      <Outlet />
+    </NuqsAdapter>
+  ),
+});
+```
+
+Also keep the router's search values as strings. TanStack Router parses them as JSON by default, which turns the `filters` value (a JSON array) into objects that nuqs cannot read, so filters in the URL would be lost. Where you create the router:
+
+```tsx title="src/main.tsx"
+import { createRouter, parseSearchWith, stringifySearchWith } from "@tanstack/react-router";
+
+const router = createRouter({
+  routeTree,
+  parseSearch: parseSearchWith((value) => value),
+  stringifySearch: stringifySearchWith(JSON.stringify),
+});
+```
+
+</Tab>
+<Tab value="TanStack Start">
+
+TanStack Start uses the same adapter as TanStack Router. Put it inside `<body>` in the root route's `shellComponent`, around `{children}`:
+
+```tsx title="src/routes/__root.tsx"
+import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
+import type { ReactNode } from "react";
+
+export const Route = createRootRoute({
+  shellComponent: RootDocument,
+});
+
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <NuqsAdapter>{children}</NuqsAdapter>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+```
+
+Also keep the router's search values as strings. TanStack Router parses them as JSON by default, which turns the `filters` value (a JSON array) into objects that nuqs cannot read, so filters in the URL would be lost. Where you create the router:
+
+```tsx title="src/router.tsx"
+import { createRouter, parseSearchWith, stringifySearchWith } from "@tanstack/react-router";
+
+export function getRouter() {
+  return createRouter({
+    routeTree,
+    parseSearch: parseSearchWith((value) => value),
+    stringifySearch: stringifySearchWith(JSON.stringify),
+  });
+}
+```
+
+nuqs calls its TanStack Router adapter experimental and says it does not cover TanStack Start. Tablewright's end-to-end tests run a Start app with it, server render included, and pass. If you hit a problem there, report it to nuqs.
+
+</Tab>
+<Tab value="React Router">
+
+React Router v7 in framework mode (`@react-router/dev`). The adapter wraps the `<Outlet />` in the root route:
+
+```tsx title="app/root.tsx"
+import { NuqsAdapter } from "nuqs/adapters/react-router/v7";
+import { Outlet } from "react-router";
+
+export default function App() {
+  return (
+    <NuqsAdapter>
+      <Outlet />
+    </NuqsAdapter>
+  );
+}
+```
+
+On React Router v8 the import is `nuqs/adapters/react-router/v8`. Library and data mode (`createBrowserRouter`) are not covered by Tablewright's tests; see the React Router sections of the [nuqs adapters page](https://nuqs.dev/docs/adapters).
+
+</Tab>
+</Tabs>
+
+Other routers are on the [nuqs adapters page](https://nuqs.dev/docs/adapters).
+
+In Next.js, nuqs reads the URL on the client, so a page that renders a table needs a `<Suspense>` boundary around it; the first table shows one. Vite, TanStack Router, TanStack Start and React Router do not need it.
 
 </Step>
 <Step>
@@ -123,7 +259,7 @@ Render the [first table](/docs/data-table#your-first-table) on a page, then clic
 | You see | Cause | Fix |
 | --- | --- | --- |
 | `Can't resolve '@/lib/tablewright'` (or a `@/components/tablewright/...` import) | The import alias does not match where shadcn put the files | Set `aliases.lib` and `aliases.components` in `components.json` and check `paths` in `tsconfig.json`; then move the folders or fix the aliases so they agree |
-| `nuqs requires an adapter`, or the URL never changes | `NuqsAdapter` is missing, or the table is not inside it | Wrap the app as in the step above |
+| `nuqs requires an adapter`, or the URL never changes | `NuqsAdapter` is missing, or the table is not inside it | Wrap the app as in the step above, with the adapter of your tab |
 
 </Step>
 </Steps>

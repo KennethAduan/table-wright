@@ -41,12 +41,13 @@ it("states the problem after the hero in one sentence, with the key phrase in fu
 const docs = path.join(process.cwd(), "content/docs");
 const slug = (heading: string) => heading.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
 
-it("links the ownership section only to docs pages and headings that exist, and says the CLI is not on npm", () => {
+it("links the ownership section only to docs pages and headings that exist, and says how to run the CLI", () => {
   render(<Ownership />);
   const region = screen.getByRole("region", { name: "Edit any file. The CLI will not undo it." });
   expect(within(region).getByText("You own every line")).toBeInTheDocument();
   expect(within(region).getAllByRole("listitem")).toHaveLength(4);
-  expect(region.textContent).toMatch(/not on npm yet/);
+  expect(region.textContent).toMatch(/Run the CLI with npx tablewright/);
+  expect(region.textContent).toMatch(/shadcn add have no stamp/);
   const internal = within(region).getAllByRole("link").map((a) => a.getAttribute("href")!).filter((h) => h.startsWith("/docs"));
   expect(internal.length).toBeGreaterThanOrEqual(3);
   for (const href of internal) {

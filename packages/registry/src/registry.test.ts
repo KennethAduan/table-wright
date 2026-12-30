@@ -127,10 +127,17 @@ describe.each(BASES)("registry build: %s", (base) => {
       expect(stamp).toMatchObject({ path: file.path, version });
       expect(shortSha(stamp!.body)).toBe(stamp!.sha);
       expect(isEdited(file.content)).toBe(false);
-      expect(file.content.split("\n")[1]).toBe(`// You own this file. To pull in upstream changes, run the CLI from a clone: https://table-wright.vercel.app/docs/installation/cli`);
-      expect(file.content.split("\n")[1]).not.toContain("npx tablewright");
+      expect(file.content.split("\n")[1]).toBe("// You own this file. Run `npx tablewright diff` before updating.");
     }
     expect(isEdited(`${allFiles(base)[0]!.file.content}// edit`)).toBe(true);
+  });
+
+  it("still reads a stamp written with the earlier notice", () => {
+    const { content } = allFiles(base)[0]!.file;
+    const old = content.replace(/\n\/\/ You own this file\.[^\n]*/, "\n// You own this file. To pull in upstream changes, run the CLI from a clone: https://table-wright.vercel.app/docs/installation/cli");
+    expect(old).not.toBe(content);
+    expect(parseStamp(old)).toEqual(parseStamp(content));
+    expect(isEdited(old)).toBe(false);
   });
 
   it("does not count a BOM or CRLF line endings as an edit, but counts a real edit", () => {

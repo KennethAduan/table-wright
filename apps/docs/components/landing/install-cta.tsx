@@ -68,9 +68,10 @@ export function InstallCta() {
         </div>
         <Reveal delay={0.55} className="mx-auto mt-10 flex max-w-2xl flex-col gap-2 border-t pt-6 text-left">
           <p className="text-sm text-muted-foreground">
-            Contribute, or use the <code className="font-mono text-foreground">tablewright</code> CLI from source (not on npm yet):
+            Or use the <code className="font-mono text-foreground">tablewright</code> CLI: run this, then{" "}
+            <code className="font-mono text-foreground">npx tablewright add data-table</code>.
           </p>
-          <CopyCommand command="git clone https://github.com/KennethAduan/table-wright.git" />
+          <CopyCommand command="npx tablewright init" />
         </Reveal>
       </div>
     </section>

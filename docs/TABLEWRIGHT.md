@@ -518,24 +518,27 @@ Order only; no dates yet.
 - [x] Create monorepo: bun workspaces, Turborepo, TS strict base config
 - [x] ESLint + `no-restricted-imports`: no framework imports in `packages/core`
 - [x] GitHub Actions: typecheck, lint, unit, build, e2e, a11y (`.github/workflows/ci.yml`; Playwright runs Chromium only for now)
-- [ ] `apps/playground` (Next.js App Router + Tailwind v4 + shadcn init + nuqs adapter)
-- [ ] `apps/docs` skeleton (Next.js + MDX)
-- [ ] MIT `LICENSE`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`, code of conduct
+- [x] `apps/playground` (Next.js App Router + Tailwind v4 + shadcn init + nuqs adapter)
+- [x] `apps/docs` skeleton (Next.js + MDX)
+- [x] MIT `LICENSE`, `THIRD_PARTY_LICENSES.md`
+- [ ] `CONTRIBUTING.md`, code of conduct
 
 ### Phase 1a: Data Table (React)
-- [ ] `core/columns`: column kinds + meta
-- [ ] `core/filters`: operators per kind, filter model, client evaluation
-- [ ] `core/sorting`: multi-sort helpers
-- [ ] `core/url`: serialize/parse + property tests
-- [ ] `use-data-table` hook: TanStack v9 + nuqs, server & client modes
-- [ ] `DataTable`, column header (aria-sort), pagination, view options
-- [ ] Toolbar: search, faceted filter, date filter
-- [ ] Advanced filter (rule builder, and/or)
-- [ ] Row selection + action bar
-- [ ] Skeleton + empty states
-- [ ] Playground: one real page from a freelance project
-- [ ] e2e + axe tests for all of the above
-- [ ] Docs pages + recipes (Drizzle, server actions)
+- [x] `core/columns`: column kinds + meta
+- [x] `core/filters`: operators per kind, filter model, client evaluation
+- [x] `core/sorting`: multi-sort helpers
+- [x] `core/url`: serialize/parse + property tests
+- [x] `use-data-table` hook: TanStack v9 + nuqs, server & client modes
+- [x] `DataTable`, column header (aria-sort), pagination, view options
+- [x] Toolbar: search, faceted filter, date filter
+- [x] Advanced filter (rule builder, and/or)
+- [x] Row selection + action bar
+- [x] Skeleton + empty states
+- [ ] Playground: one real page from a freelance project (the playground has a sample tasks table and a grid demo, not a real project page)
+- [x] e2e + axe tests (`tests/e2e`: URL state, native table, axe in every base; keyboard-only tests for sorting, the faceted filter and row selection)
+- [ ] Keyboard-only e2e tests for the advanced filter, the date filter, pagination and view options
+- [x] Docs pages (`apps/docs/content/docs/data-table`, `core`, `data-fetching`)
+- [ ] Recipes: Drizzle, server actions
 
 ### Phase 1b: Data Grid (React)
 - [x] `core/keyboard`: key resolution + navigation reducer
@@ -550,11 +553,13 @@ Order only; no dates yet.
 - [x] e2e keyboard suite + axe (`tests/e2e/data-grid.spec.ts`, `axe.spec.ts`)
 
 ### Phase 1c: Distribution
-- [x] `packages/registry`: build shadcn-compatible JSON with version stamps (`bun run registry:build`; not deployed yet)
-- [x] `packages/cli`: `init`, `add`, `list` (not published yet)
+- [x] `packages/registry`: build shadcn-compatible JSON with version stamps (`bun run registry:build`; served by the docs site at `/r`)
+- [x] `packages/cli`: `init`, `add`, `list`
 - [x] `diff`, `update` with edited-file detection (`.tablewright-merge` three-way proposals, saved originals in `.tablewright/base.json`)
-- [ ] Publish CLI `tablewright@0.1.0`, deploy docs
-- [ ] `llms.txt`, benchmarks page, launch post
+- [x] Deploy docs and registry (`table-wright.vercel.app`)
+- [x] Publish CLI `tablewright@0.1.0`
+- [x] `llms.txt`, `llms-full.txt` and `.md` pages
+- [ ] Benchmarks page, launch post
 
 ---
 

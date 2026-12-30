@@ -16,7 +16,7 @@ describe("agentPrompt", () => {
     expect(prompt).toContain("npx shadcn@latest info --json");
   });
 
-  it("never tells an agent to run the CLI, which is not on npm yet", () => {
+  it("keeps an agent on the shadcn route, not the CLI", () => {
     for (const kind of ["table", "grid"] as const) expect(agentPrompt(kind)).not.toMatch(/npx tablewright|tablewright add/);
   });
 

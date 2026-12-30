@@ -34,6 +34,15 @@ describe("base command tabs", () => {
   });
 });
 
+describe("the CLI", () => {
+  it("is run with npx, with the clone steps left to DEVELOPMENT.md", async () => {
+    const docs = await read("cli.mdx");
+    expect(docs).toContain("npx tablewright init\nnpx tablewright add data-table");
+    expect(docs).toContain("packages/cli/DEVELOPMENT.md#local-use");
+    for (const text of [docs, await read("updating.mdx")]) expect(text).not.toMatch(/TW_CLI|not on npm/);
+  });
+});
+
 describe("updating", () => {
   it("opens with which install methods the CLI can update, and a path for registry users", async () => {
     const docs = await read("updating.mdx");
@@ -48,7 +57,7 @@ describe("updating", () => {
 });
 
 describe("AI agents and MCP", () => {
-  it("gives one @tablewright line per base, the mcp init command and no `npx tablewright`", async () => {
+  it("gives one @tablewright line per base and the mcp init command, and installs for agents through shadcn", async () => {
     const docs = await read("ai-agents.mdx");
     const route = await readFile(join(__dirname, "../../../app/llms.txt/route.ts"), "utf8");
     for (const base of ["base", "radix", "aria"]) {
@@ -57,7 +66,9 @@ describe("AI agents and MCP", () => {
     }
     expect(docs).toContain("npx shadcn@latest mcp init --client claude");
     expect(route).toContain("npx shadcn@latest mcp init --client claude");
-    expect(docs + route).not.toContain("npx tablewright");
+    // The CLI is on npm, but the agent route stays with shadcn: /llms.txt only names the CLI in its status line.
+    expect(docs).not.toContain("npx tablewright");
+    expect(route.split("\n").filter((line) => line.includes("npx tablewright"))).toEqual([expect.stringMatching(/^Status:/)]);
     expect(await read("meta.json")).toContain('"ai-agents"');
   });
 

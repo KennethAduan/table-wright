@@ -67,7 +67,7 @@ export function Ownership() {
         />
         <Points items={POINTS} cols={4} />
         <p className="mx-auto mt-8 max-w-2xl text-center text-base text-pretty text-muted-foreground">
-          The CLI is not on npm yet, so it runs from a clone. Files added with <code className={code}>shadcn add</code> have no stamp, so{" "}
+          Run the CLI with <code className={code}>npx tablewright</code>. Files added with <code className={code}>shadcn add</code> have no stamp, so{" "}
           <code className={code}>diff</code> and <code className={code}>update</code> do not apply to them. The two stamp lines belong to the CLI, which may rewrite them.
         </p>
         <Press className="mx-auto mt-6 w-full sm:w-fit">

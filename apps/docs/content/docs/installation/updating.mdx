@@ -7,7 +7,7 @@ You own the copied files, so a new Tablewright release never changes them behind
 
 | You installed with | `diff` and `update` |
 | --- | --- |
-| The `tablewright` CLI (`init` and `add`, run from a clone) | Work. The CLI stamps each file and saves the original in `.tablewright/base.json`. |
+| The `tablewright` CLI (`npx tablewright init` and `add`) | Work. The CLI stamps each file and saves the original in `.tablewright/base.json`. |
 | `shadcn add` from the registry URL, or by copying files | Do not work. Those files have no stamp, so the CLI cannot tell what you edited. |
 
 Installed from the registry? You have two ways to update:
@@ -15,17 +15,15 @@ Installed from the registry? You have two ways to update:
 - **Review the diff in a branch.** Create a branch, run the same `shadcn add <url> --overwrite` command from [Installation](/docs/installation#run-the-command-for-your-base), then read `git diff`. Keep the lines you edited and take the rest, or discard the branch.
 - **Switch to the CLI.** The CLI never overwrites a file without its stamp, so commit your work, delete the `tablewright` folders the registry made, run `init` and `add data-table` from [the CLI page](/docs/installation/cli), then copy your edits back by hand. From then on `diff` and `update` work.
 
-For files the CLI installed, two commands bring the changes over. They are available now from a clone (`TW_CLI` is the path to the CLI entry file from [the CLI page](/docs/installation/cli)):
+For files the CLI installed, two commands bring the changes over. Run them in your project:
 
 ```bash
-node "$TW_CLI" diff                # what changed upstream, file by file
-node "$TW_CLI" update              # apply it
-node "$TW_CLI" update --dry-run
+npx tablewright diff              # what changed upstream, file by file
+npx tablewright update            # apply it
+npx tablewright update --dry-run
 ```
 
-After the npm release, `npx tablewright diff` and `npx tablewright update` will replace the `node "$TW_CLI"` prefix.
-
-Name items to limit them (`node "$TW_CLI" update data-table`); without names they use every item you have installed.
+Name items to limit them (`npx tablewright update data-table`); without names they use every item you have installed.
 
 | State | What it means | `update` |
 | --- | --- | --- |
@@ -34,7 +32,7 @@ Name items to limit them (`node "$TW_CLI" update data-table`); without names the
 | `restamp` | You edited it into exactly the upstream body, so only the stamp is old | rewrites the stamp (no exit 1) |
 | `user-edited` | You edited it, upstream did not change it | leaves it |
 | `new` | A file the item did not have when you installed it | copies it |
-| `missing` | You deleted it | reports it; `tablewright add <item>` restores it |
+| `missing` | You deleted it | reports it; `npx tablewright add <item>` restores it |
 | `removed` | Upstream dropped a file you still have | reports it; you delete it |
 
 `diff` prints a unified diff of what upstream changed, for the files `update` would change. Its exit code is **0** when there is nothing to update, **1** when `update` has something to do (so CI can check, a new npm package or shadcn component included) and **2** on an error, a bad option included. `--json` prints the same result for tools: `{ "files": [{ "item", "path", "state", "installed", "upstream" }], "dependencies": { "packages": [], "components": [] }, "updates": true }`.

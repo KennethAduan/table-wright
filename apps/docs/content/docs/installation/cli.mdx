@@ -1,24 +1,18 @@
 ---
 title: The CLI
-description: Run tablewright init and add from a clone of the repository. It is not on npm yet.
+description: Run npx tablewright init and add to copy Tablewright into your project.
 ---
 
-`tablewright init` and `tablewright add` do the install for you, **except the nuqs adapter**. After `add data-table` the CLI prints the adapter step when it recognizes your setup and finds exactly one root file, and otherwise links the [install step](/docs/installation#add-the-nuqs-adapter). You add it yourself: the CLI never edits your layout or root files. The CLI is **not on npm yet**, so `npx tablewright` does not work today. Build it from the repository and run its entry file. It reads the live registry by default:
+Run the CLI with `npx` in your app (Next.js, Vite, TanStack or React Router), with shadcn already initialised. It needs Node 22 or newer and reads the live registry by default:
 
 ```bash
-git clone https://github.com/KennethAduan/table-wright
-cd table-wright && bun install
-(cd packages/cli && bun run build)
-TW_CLI="$PWD/packages/cli/dist/index.js"   # absolute, so it still works after `cd`
-
-cd ../your-app                    # React (Next.js, Vite, TanStack, React Router), shadcn already initialised
-node "$TW_CLI" init
-node "$TW_CLI" add data-table
+npx tablewright init
+npx tablewright add data-table
 ```
 
-Keep `TW_CLI` set in the same shell for the other commands (`node "$TW_CLI" diff`, `node "$TW_CLI" update`). To use the files of your clone instead of the live site, run `bun run registry:build` in the clone, set `TW_REGISTRY="$PWD/apps/docs/public/r"` next to `TW_CLI`, and add `--registry "$TW_REGISTRY"` to each command.
+`init` and `add` do the install for you, **except the nuqs adapter**. After `add data-table` the CLI prints the adapter step when it recognizes your setup and finds exactly one root file, and otherwise links the [install step](/docs/installation#add-the-nuqs-adapter). You add it yourself: the CLI never edits your layout or root files.
 
-After the npm release, `npx tablewright init` and `npx tablewright add data-table` will replace the two `node "$TW_CLI"` lines.
+To run the CLI from a clone of the repository, for example to contribute, see [DEVELOPMENT.md](https://github.com/KennethAduan/table-wright/blob/main/packages/cli/DEVELOPMENT.md#local-use).
 
 ## What the commands do
 

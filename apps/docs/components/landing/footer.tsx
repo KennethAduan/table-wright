@@ -44,7 +44,7 @@ export function Footer() {
             Tablewright
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            Data tables you copy into your project and own. v0.1: APIs can still change before 1.0.
+            Data tables you copy into your project and own.
           </p>
         </div>
         {COLUMNS.map(({ title, links }) => (

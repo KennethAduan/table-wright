@@ -33,7 +33,7 @@ Measurably not slop: accessibility and correctness are tested in CI, and the sit
 - Install: `npx shadcn@latest add <registry-url>/r/react/<base>/data-table.json`, where `<base>` is `base` (default), `radix` or `aria`. The user must set `aliases.lib` in `components.json` first, or the copied imports do not resolve.
 - The site shows the real Data Table in client mode on seeded demo tasks (fake data). Sort, filters, page and base live in the URL (nuqs): `?sort=`, `?filters=` (with `?join=`), `?page=`, `?perPage=`, `?base=`. Column visibility and row selection are local state, not in the URL.
 - The docs site (`apps/docs`, Fumadocs) is hosted at https://table-wright.vercel.app. The registry is served at `/r`. The CLI (`tablewright`) is on npm; run it with `npx tablewright`.
-- Released as v0.1, MIT licensed. APIs can still change before 1.0.
+- Released as v0.1, MIT licensed.
 
 ## Capabilities and Constraints
 

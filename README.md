@@ -10,7 +10,7 @@ Data Table and Data Grid components for React that you copy into your project as
 
 Docs and live demos: **https://table-wright.vercel.app/docs**
 
-> **Status: pre-release.** The shadcn registry is live. The `tablewright` CLI is on npm: run it with `npx tablewright`. React is supported on Next.js, Vite (no router), TanStack Router, TanStack Start and React Router v7 (framework mode). The end-to-end tests run the Next.js App Router, and one fixture each (`tests/frameworks`) for the others; nuqs calls its TanStack Router adapter experimental. There is no Next.js Pages Router fixture, and React Router v8 is guidance only, not a fixture. Other frameworks are not built.
+> **Status: released (v0.1).** The shadcn registry is live. The `tablewright` CLI is on npm: run it with `npx tablewright`. React is supported on Next.js, Vite (no router), TanStack Router, TanStack Start and React Router v7 (framework mode). The end-to-end tests run the Next.js App Router, and one fixture each (`tests/frameworks`) for the others; nuqs calls its TanStack Router adapter experimental. There is no Next.js Pages Router fixture, and React Router v8 is guidance only, not a fixture. Other frameworks are not built.
 
 ## Install
 

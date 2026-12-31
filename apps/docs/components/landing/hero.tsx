@@ -41,7 +41,7 @@ export function Hero() {
             href="/docs/installation#check-your-base"
             className="group inline-flex items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 text-sm text-muted-foreground transition-colors hover:text-foreground max-sm:min-h-11"
           >
-            <span className="rounded-full bg-brand/15 px-2.5 py-0.5 font-medium text-brand">Pre-release</span>{" "}
+            <span className="rounded-full bg-brand/15 px-2.5 py-0.5 font-medium text-brand">v0.1</span>{" "}
             <span className="text-foreground/80">Base UI, Radix and React Aria</span>
             <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden />
           </Link>

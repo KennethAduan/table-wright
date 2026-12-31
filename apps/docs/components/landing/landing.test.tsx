@@ -395,7 +395,7 @@ describe("Hero", () => {
 
   it("opens with a true announcement pill, not a count or a claim of newness", () => {
     show(<Hero />);
-    const pill = screen.getByRole("link", { name: /Pre-release Base UI, Radix and React Aria/ });
+    const pill = screen.getByRole("link", { name: /v0\.1 Base UI, Radix and React Aria/ });
     expect(pill).toHaveAttribute("href", "/docs/installation#check-your-base");
   });
 
